@@ -787,6 +787,21 @@
 .lb-step-pips > span.is-on {
   background: var(--set-pip-on);
 }
+/* The default's pip is outlined, so it can be found from any value. */
+.lb-step-pips > span.is-default:not(.is-on) {
+  box-shadow: inset 0 0 0 1.5px var(--set-pip-on);
+}
+.lb-step-default {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  opacity: 0.6;
+}
+.lb-step-default.is-hidden {
+  visibility: hidden;
+}
 @media (prefers-reduced-motion: reduce) {
   .lb-step-label {
     animation: none;

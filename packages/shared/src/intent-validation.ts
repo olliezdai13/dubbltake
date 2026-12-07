@@ -8,7 +8,7 @@
 import type { SubmitTakeIntent } from "./actions.js"
 import { MAX_SCENES, type DubbableRole, type GameSettings, type RoleBallot, type SceneStatus, type SelectedScene } from "./game-state.js"
 import { isPlayableMode } from "./modes.js"
-import { isPaceLevel } from "./pace.js"
+import { isDubbingTime, isPaceLevel } from "./pace.js"
 import { SCENE_LIMITS } from "./scene.js"
 import { oneLine, TEXT_LIMITS } from "./text.js"
 
@@ -38,11 +38,13 @@ export function cleanSettings(value: unknown): Partial<GameSettings> | null {
     if (value.roleAssignment !== "vote" && value.roleAssignment !== "random") return null
     out.roleAssignment = value.roleAssignment
   }
-  for (const key of ["pace", "dubbingTime"] as const) {
-    if (!(key in value)) continue
-    const level = value[key]
-    if (!isPaceLevel(level)) return null
-    out[key] = level
+  if ("pace" in value) {
+    if (!isPaceLevel(value.pace)) return null
+    out.pace = value.pace
+  }
+  if ("dubbingTime" in value) {
+    if (!isDubbingTime(value.dubbingTime)) return null
+    out.dubbingTime = value.dubbingTime
   }
   return Object.keys(out).length > 0 ? out : null
 }

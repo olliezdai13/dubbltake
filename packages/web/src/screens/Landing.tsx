@@ -223,7 +223,7 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
                   <Button variant="ghost" size="md" className="dt-landing-host" disabled={joining} onClick={host}>
                     Host a game
                   </Button>
-                  <p className="dt-landing-host-note">Pick the scenes, then send friends your room code.</p>
+                  <p className="dt-landing-host-note">Pick the scenes, then send friends your room code. Or play Solo to try it out.</p>
                 </motion.section>
               )}
             </AnimatePresence>

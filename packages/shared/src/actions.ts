@@ -321,6 +321,12 @@ export interface ShowRoundResultsAction {
   record: RoundRecord
 }
 
+/** Solo, which has no round results: the round's record is kept, for downloads. No points. */
+export interface RecordRoundAction {
+  type: "RECORD_ROUND"
+  record: RoundRecord
+}
+
 /** After the last round. The trophies are already worked out. */
 export interface ShowFinalResultsAction {
   type: "SHOW_FINAL_RESULTS"
@@ -362,6 +368,7 @@ export type Action =
   | StartVotingAction
   | CastRoundVoteAction
   | ShowRoundResultsAction
+  | RecordRoundAction
   | ShowFinalResultsAction
   | SetReadyAction
   | ReturnToLobbyAction

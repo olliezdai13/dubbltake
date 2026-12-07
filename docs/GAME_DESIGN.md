@@ -27,14 +27,14 @@ This doc covers the game's design, core rules, architecture, privacy guarantees,
 
 > Landing -> Lobby & setup -> [ Watch original -> Role assignment -> Dubbing -> Waiting room -> Reveal -> Voting -> Round results ] x N rounds -> Final results & awards -> back to Lobby
 
-Each round plays one scene. After all rounds finish, winners and trophies are announced and players return to the lobby (where the last game's dubs remain downloadable until the next game starts).
+Each round plays one scene. Solo skips the phases that need other players: a round is Watch original -> Dubbing -> Reveal, with no role assignment, voting or round results. After all rounds finish, winners and trophies are announced and players return to the lobby (where the last game's dubs remain downloadable until the next game starts).
 
 ### Game Modes
 
 | Mode | Status | How it plays | Voting |
 | --- | --- | --- | --- |
 | **Collaborate** | Playable | Players split character roles within one shared scene dub | Best player each round |
-| **Solo** | Future (open source) | One player dubs a whole scene | None (automated audio match) |
+| **Solo** | Playable | One player voices every role of a scene | None yet (automated "closest to original" score planned) |
 | **Versus** | Future (open source) | Each player dubs their own full copy of a scene | Best player each round |
 | **Team Versus** | Future (open source) | Teams each collaborate on one dub and compete | Best team each round |
 
@@ -42,7 +42,7 @@ Each round plays one scene. After all rounds finish, winners and trophies are an
 
 ## 3. Core Game Rules
 
-- **Host & lobby setup:** The room creator acts as host, choosing the mode, scenes, role-assignment method (vote or random), voting pace, and dubbing time. Settings preview live and lock when the game starts. Rooms close to new players once a game begins.
+- **Host & lobby setup:** The room creator acts as host, choosing the mode, scenes, role-assignment method (vote or random), voting pace, and dubbing time (Solo can also record with no time limit). The lobby marks each setting's default. Settings preview live and lock when the game starts. Rooms close to new players once a game begins.
 - **Host disconnection:** Because the host runs the room, if the host closes or disconnects, the game ends for everyone. (Host transfer is future work.)
 - **Resilience & rejoin:** Phases advance when every connected player finishes or the phase timer expires; the game never stalls on a disconnected player. Dropped players can rejoin mid-game using their browser-held session identity and pick up where they left off.
 - **Role assignment & spectators:** Every role is filled each round (a player can hold multiple roles when there are more roles than players). When there are more players than roles, extras spectate, rotating fairly so no one sits out twice before everyone has sat out once. Spectators track progress in the waiting room, watch the reveal, and vote normally.
@@ -111,7 +111,7 @@ Each round plays one scene. After all rounds finish, winners and trophies are an
 
 **Roadmap** (see the [issue tracker](https://github.com/olliezdai13/dubbltake/issues) for what's being worked on):
 
-- **New game modes:** Solo, Versus, and Team Versus built on the existing shared engine.
+- **New game modes:** Versus and Team Versus built on the existing shared engine, and an automated score that completes Solo.
 - **Networking & hosting:** A self-hostable signaling server with shorter room codes and room passwords, optional relay fallback for strict NATs/VPNs, and an extensible transport for server-hosted rooms.
 - **Host & room controls:** Host transfer (manual or automatic on disconnect) and kicking/moderation tools.
 - **Audio & editing:** Automated "closest to original" audio scoring, per-scene voice filters, video trimming, and optional larger speech models.

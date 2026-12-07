@@ -13,6 +13,8 @@ export interface OptionStepperProps<T extends string> {
   /** In order, e.g. Short, Normal, Long. */
   options: readonly StepperOption<T>[]
   value: T
+  /** The setting's default: its pip is outlined, and "Default" shows under the pips while it's chosen. */
+  defaultValue?: T
   /** Null shows the choice without letting this player change it (everyone but the host). */
   onChange: ((value: T) => void) | null
 }
@@ -24,7 +26,7 @@ export interface OptionStepperProps<T extends string> {
  * and right arrow keys step it too. Read-only players see the value and
  * pips with no arrows.
  */
-export function OptionStepper<T extends string>({ label, options, value, onChange }: OptionStepperProps<T>) {
+export function OptionStepper<T extends string>({ label, options, value, defaultValue, onChange }: OptionStepperProps<T>) {
   const index = Math.max(
     0,
     options.findIndex((o) => o.value === value),
@@ -60,9 +62,15 @@ export function OptionStepper<T extends string>({ label, options, value, onChang
         </span>
         <span className="lb-step-pips" aria-hidden="true">
           {options.map((o, i) => (
-            <span key={o.value} className={i === index ? "is-on" : undefined} />
+            <span key={o.value} className={[i === index && "is-on", o.value === defaultValue && "is-default"].filter(Boolean).join(" ") || undefined} />
           ))}
         </span>
+        {/* Always takes its line, so stepping on and off the default doesn't move the stepper. */}
+        {defaultValue !== undefined && (
+          <span className={`lb-step-default${value === defaultValue ? "" : " is-hidden"}`} aria-hidden={value !== defaultValue}>
+            Default
+          </span>
+        )}
       </span>
       {!readOnly && (
         <button

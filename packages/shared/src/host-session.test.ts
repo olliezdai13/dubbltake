@@ -284,7 +284,7 @@ describe("HostSession", () => {
         { scenes: [{ ...sceneA, lineMs: { ...sceneA.lineMs, c1: -5 } }] },
         { scenes: [{ ...sceneA, durationMs: 0 }] },
         { scenes: sceneA },
-        { pace: "fast", mode: "solo" },
+        { pace: "fast", mode: "team-versus" },
       ]
       for (const settings of bad) as(HOST, { type: "UPDATE_SETTINGS", settings } as Intent)
       expect(state().settings).toBe(before)

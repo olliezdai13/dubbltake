@@ -289,6 +289,16 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     },
   },
   {
+    id: "lobby-host-solo",
+    group: "Lobby",
+    title: "Solo, on their own",
+    notes: "2 scenes, Solo picked: ready to start.",
+    build: () => {
+      const g = new MockGame({ players: room(1), scenes: [DINER, LIGHTHOUSE], settings: { mode: "solo", dubbingTime: "unlimited" } })
+      return { state: g.state, ownId: "olive", at: g.now }
+    },
+  },
+  {
     id: "lobby-guest-empty",
     group: "Lobby",
     title: "Player, no scenes",
@@ -551,6 +561,17 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     },
   },
   {
+    id: "desk-solo",
+    group: "Dubbing",
+    title: "Solo, no time limit",
+    notes: "Every role is the player's; no timer bar.",
+    build: () => {
+      const g = new MockGame({ players: room(1), scenes: [DINER], settings: { mode: "solo", dubbingTime: "unlimited" } }).allScenesReady()
+      g.enter("watching").enter("dubbing")
+      return { state: g.state, ownId: "olive", at: g.afterStart(25_000) }
+    },
+  },
+  {
     id: "desk-settings",
     group: "Dubbing",
     title: "Settings cog while dubbing",
@@ -760,6 +781,19 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     build: () => {
       const g = finalFour().ready("jo", "priya")
       return { state: g.state, ownId: "olive", at: g.afterStart(12_000) }
+    },
+  },
+  {
+    id: "final-solo",
+    group: "Final results",
+    title: "Solo: that's a wrap",
+    notes: "2 rounds played alone: no board or trophies, just the dubs.",
+    build: () => {
+      const g = new MockGame({ players: room(1), scenes: [DINER, LIGHTHOUSE], settings: { mode: "solo" } }).allScenesReady()
+      g.enter("watching").enter("dubbing").takes("all").enter("reveal")
+      g.enter("watching").enter("dubbing").takes("all").enter("reveal")
+      g.enter("final-results")
+      return { state: g.state, ownId: "olive", at: g.afterStart(3_000) }
     },
   },
   {

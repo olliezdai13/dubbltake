@@ -23,6 +23,11 @@
  * | round-results  | swap                      | round results (pace)               |                                     | watching, or final-results |
  * | final-results  | curtains                  | final results (pace)               | every connected player is ready     | lobby                      |
  *
+ * Solo (modes.ts) skips role selection, voting and round results: watching
+ * goes straight to dubbing, where the one player is cast in every role, and
+ * the reveal goes on to the next round's watching, or final results. The
+ * round's record is kept as it leaves the reveal.
+ *
  * The host itself only keeps the timer and calls these (host-session.ts).
  */
 
@@ -38,6 +43,7 @@ import {
   type PhaseTiming,
   type RoundRecord,
 } from "./game-state.js"
+import { isSolo } from "./modes.js"
 import { dubbingTimeMs, LEAD_IN_MS, PACE_MS } from "./pace.js"
 import { reduce } from "./reducer.js"
 import { scoreRound } from "./scoring.js"
@@ -97,7 +103,7 @@ export function phaseEndSplash(state: GameState): PhaseEndSplash | null {
   if (endsAt === null) return null
   const at = endsAt - LEAD_IN_MS.splash
   if (state.phase === "role-selection" && (state.roleVote === null || state.roleVote.closed)) return { kind: "cast", at }
-  if (state.phase === "reveal") return { kind: "voting", at }
+  if (state.phase === "reveal" && !isSolo(state.settings.mode)) return { kind: "voting", at }
   return null
 }
 
@@ -120,16 +126,18 @@ export function graceMs(phase: Phase): number {
 
 /** Where the game goes when the phase in progress ends. */
 export function nextPhase(state: GameState): Phase {
+  const solo = isSolo(state.settings.mode)
   switch (state.phase) {
     case "lobby":
       return "watching"
     case "watching":
-      return "role-selection"
+      return solo ? "dubbing" : "role-selection"
     case "role-selection":
       return "dubbing"
     case "dubbing":
       return "reveal"
     case "reveal":
+      if (solo) return isLastRound(state) ? "final-results" : "watching"
       return "voting"
     case "voting":
       return "round-results"
@@ -169,6 +177,9 @@ export function phaseDone(state: GameState): boolean {
 export function enterPhase(state: GameState, phase: Phase, now: number, random: () => number): Action[] {
   const pace = state.settings.pace
   const leadInMs = PHASE_LEAD_IN_MS[phase]
+  // Solo has no round results to keep the round's record, so it's kept as the reveal ends.
+  const soloRoundOver = state.phase === "reveal" && isSolo(state.settings.mode)
+  const recording: Action[] = soloRoundOver ? [{ type: "RECORD_ROUND", record: roundRecord(state) }] : []
   const timed = (durationMs: number): PhaseTiming => ({
     enteredAt: now,
     startsAt: now + leadInMs,
@@ -183,7 +194,7 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
       const roundIndex = state.phase === "lobby" ? 0 : state.roundIndex + 1
       const scene = state.settings.scenes[roundIndex]
       const timing = timed(scene?.durationMs ?? 0)
-      return [{ type: "START_WATCHING", roundIndex, timing: { ...timing, endsAt: timing.endsAt! } }]
+      return [...recording, { type: "START_WATCHING", roundIndex, timing: { ...timing, endsAt: timing.endsAt! } }]
     }
 
     case "role-selection": {
@@ -197,13 +208,15 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
 
     case "dubbing": {
       // Roles are already dealt: when the vote closed (wrapUpPhase), or when random role selection started.
-      // A vote still open here (the host skipped its wrap-up) is counted now.
-      const casting = state.roleVote && !state.roleVote.closed ? [castAction(state, random)] : []
+      // A vote still open here (the host skipped its wrap-up) is counted now, and so is Solo, which has no role selection.
+      const uncast = state.cast.length === 0 || (state.roleVote !== null && !state.roleVote.closed)
+      const casting = uncast ? [castAction(state, random)] : []
       const cast = casting.reduce(reduce, state)
       const lineMs = currentScene(cast)?.lineMs ?? {}
       const dubbers = [...new Set(cast.cast.map((c) => c.playerId))]
       const perPlayer = dubbers.map((id) => clipIdsOf(cast, id).reduce((sum, clipId) => sum + (lineMs[clipId] ?? 0), 0))
-      const timing = timed(dubbingTimeMs(perPlayer, state.settings.dubbingTime))
+      const durationMs = dubbingTimeMs(perPlayer, state.settings.dubbingTime)
+      const timing = durationMs === null ? { ...timed(0), endsAt: null } : timed(durationMs)
       return [...casting, { type: "START_DUBBING", timing }]
     }
 
@@ -223,8 +236,8 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
       return [{ type: "SHOW_ROUND_RESULTS", timing: timed(PACE_MS.roundResults[pace]), record: roundRecord(state) }]
 
     case "final-results": {
-      const trophies = awardTrophies(gameStats(state.rounds.map(trophyRecord)))
-      return [{ type: "SHOW_FINAL_RESULTS", timing: timed(PACE_MS.finalResults[pace]), trophies }]
+      const trophies = isSolo(state.settings.mode) ? [] : awardTrophies(gameStats(state.rounds.map(trophyRecord)))
+      return [...recording, { type: "SHOW_FINAL_RESULTS", timing: timed(PACE_MS.finalResults[pace]), trophies }]
     }
   }
 }

@@ -381,6 +381,38 @@ describe("a whole game", () => {
     expect(ann.client.getView().dubs.map((d) => d.roundNumber)).toEqual([1])
   })
 
+  it("plays Solo alone: every role, two rounds with no voting, and every dub kept", async () => {
+    await room.openScene(packDubbl(pkg))
+    await room.openScene(packDubbl(pkg2))
+    await network.flush()
+    await send(host, { type: "UPDATE_SETTINGS", settings: { mode: "solo" } })
+    expect(state().settings.mode).toBe("solo")
+    await send(host, { type: "START_GAME" })
+
+    for (const round of [0, 1]) {
+      expect(state()).toMatchObject({ phase: "watching", roundIndex: round })
+      await skipWatch()
+      expect(state().phase).toBe("dubbing")
+      expect(new Set(state().cast.map((c) => c.playerId))).toEqual(new Set(["hosty"]))
+      for (const [i, clipId] of ["c1", "c2", "c3", "c4"].entries()) await sendTake(host, clipId, i + 1 + round * 10, 0)
+      await send(host, { type: "SET_DONE_DUBBING" })
+      expect(state().phase).toBe("reveal")
+      await runPhaseTimer()
+    }
+
+    expect(state().phase).toBe("final-results")
+    expect(state().scores).toEqual({})
+    expect(state().final?.trophies).toEqual([])
+    expect(state().rounds.map((r) => Object.keys(r.dubs).sort())).toEqual([
+      ["c1", "c2", "c3", "c4"],
+      ["c1", "c2", "c3", "c4"],
+    ])
+    expect(host.client.getView().dubs.map((d) => d.roundNumber)).toEqual([1, 2])
+    expectInSync()
+    await send(host, { type: "SET_READY", ready: true })
+    expect(state().phase).toBe("lobby")
+  })
+
   it("ends dubbing at the deadline plus grace, keeping takes that made it, and stays in sync", async () => {
     const ann = await join("Ann", "ann")
     await room.openScene(packDubbl(pkg))

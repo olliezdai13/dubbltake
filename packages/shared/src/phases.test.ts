@@ -304,3 +304,72 @@ describe("phaseEndSplash", () => {
     expect(phaseEndSplash(lobby())).toBeNull()
   })
 })
+
+function soloLobby(overrides: Partial<GameState["settings"]> = {}): GameState {
+  const initial = createInitialState()
+  return {
+    ...initial,
+    players: [testPlayer("p1", { isHost: true })],
+    settings: { ...initial.settings, mode: "solo", scenes: [sceneA, sceneB], ...overrides },
+  }
+}
+
+describe("Solo", () => {
+  it("skips role selection, voting and round results", () => {
+    const seen: Phase[] = []
+    let state = soloLobby()
+    while (seen.length < 16) {
+      state = enter(state)
+      seen.push(state.phase)
+      if (state.phase === "lobby") break
+    }
+    const round: Phase[] = ["watching", "dubbing", "reveal"]
+    expect(seen).toEqual([...round, ...round, "final-results", "lobby"])
+  })
+
+  it("casts the one player in every role as dubbing starts", () => {
+    const state = enter(enter(soloLobby(), "watching"))
+    expect(state.phase).toBe("dubbing")
+    expect(state.cast.map((c) => c.playerId)).toEqual(["p1", "p1"])
+    expect(state.cast.map((c) => c.roleId).sort()).toEqual(["a", "b"])
+    expect(state.spectators).toEqual([])
+  })
+
+  it("keeps each round's record, takes included, with no points or trophies", () => {
+    let state = enter(enter(enter(soloLobby(), "watching")), "reveal")
+    state = reduce(state, { type: "TAKE_RECEIVED", clipId: "a1", dub: testDub("p1") })
+    state = enter(state)
+    expect(state.phase).toBe("watching")
+    expect(state.roundIndex).toBe(1)
+    expect(state.rounds).toHaveLength(1)
+    expect(state.rounds[0].dubs.a1?.playerId).toBe("p1")
+    expect(state.rounds[0].points).toEqual({})
+    state = enter(enter(enter(state)))
+    expect(state.phase).toBe("final-results")
+    expect(state.rounds.map((r) => r.scene.sceneHash)).toEqual([sceneA.sceneHash, sceneB.sceneHash])
+    expect(state.scores).toEqual({})
+    expect(state.final?.trophies).toEqual([])
+  })
+
+  it("has no voting splash after the reveal", () => {
+    const state = enter(enter(enter(soloLobby(), "watching")), "reveal")
+    expect(phaseEndSplash(state)).toBeNull()
+  })
+})
+
+describe("No limit on dubbing time", () => {
+  it("gives Solo dubbing no deadline, so it lasts until the player is done", () => {
+    const state = enter(enter(soloLobby({ dubbingTime: "unlimited" }), "watching"))
+    expect(state.phase).toBe("dubbing")
+    expect(state.phaseTiming).toEqual({ enteredAt: NOW, startsAt: NOW + PHASE_LEAD_IN_MS.dubbing, endsAt: null })
+    expect(phaseDone(state)).toBe(false)
+    expect(phaseDone(reduce(state, { type: "SET_DONE_DUBBING", playerId: "p1" }))).toBe(true)
+  })
+
+  it("is Solo only: any other mode goes back to the default", () => {
+    const solo = reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { mode: "solo", dubbingTime: "unlimited" } })
+    expect(solo.settings.dubbingTime).toBe("unlimited")
+    expect(reduce(solo, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } }).settings.dubbingTime).toBe("normal")
+    expect(reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } }).settings.dubbingTime).toBe("normal")
+  })
+})

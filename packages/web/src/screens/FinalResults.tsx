@@ -1,4 +1,4 @@
-import { readyCount } from "@dubbltake/shared"
+import { isSolo, readyCount } from "@dubbltake/shared"
 import { AnimatePresence, LayoutGroup, motion } from "motion/react"
 import { useMemo } from "react"
 import { DubList } from "../download/DubList"
@@ -22,7 +22,11 @@ const MARQUEE_MOVE_MS = 450
  * sends them from the settings cog. Every round's dub can be downloaded, here
  * or from the lobby until the next game starts.
  */
-export function FinalResults({ client, state, ownId, submit, hostNow }: ScreenProps) {
+export function FinalResults(props: ScreenProps) {
+  return isSolo(props.state.settings.mode) ? <SoloWrap {...props} /> : <Podium {...props} />
+}
+
+function Podium({ client, state, ownId, submit, hostNow }: ScreenProps) {
   const { dubs } = useClientView(client)
   const final = state.final!
   const { startsAt, endsAt } = state.phaseTiming
@@ -150,6 +154,61 @@ export function FinalResults({ client, state, ownId, submit, hostNow }: ScreenPr
           </motion.div>
         )}
       </LayoutGroup>
+    </div>
+  )
+}
+
+/**
+ * Solo's ending: nobody to beat, so no drumroll, board or trophies. The
+ * player's name goes up in lights with a fanfare, over their dubs to
+ * download and a button back to the lobby.
+ */
+function SoloWrap({ client, state, ownId, submit, hostNow }: ScreenProps) {
+  const { dubs } = useClientView(client)
+  const { startsAt, endsAt } = state.phaseTiming
+  const now = useHostTime(hostNow, startsAt + 100)
+  const beats = useMemo(() => [startsAt], [startsAt])
+  useCrossings(now, beats, () => playSfx("fanfare"))
+  const player = ownId ?? state.players[0]?.id
+  const look = player ? playerLook(state, player) : null
+
+  return (
+    <div className="fr fr--solo">
+      <div className="fr-marquee-slot is-up">
+        <motion.div
+          className="fr-marquee"
+          initial={{ scale: 0.2, opacity: 0, rotate: -6 }}
+          animate={{ scale: 1, opacity: 1, rotate: 0 }}
+          transition={POP_SPRING}
+        >
+          <span className="fr-bulbs" aria-hidden="true" />
+          <span className="fr-marquee-kicker">That&apos;s a wrap!</span>
+          {look && player && (
+            <span className="fr-marquee-names">
+              <span className="fr-marquee-winner">
+                <Avatar avatar={look.avatar} seed={player} size="md" />
+                <span className="fr-marquee-name">{look.name}</span>
+              </span>
+            </span>
+          )}
+        </motion.div>
+      </div>
+
+      <motion.div className="fr-body" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3, duration: 0.3 }}>
+        <div className="fr-dubs">
+          <h3 className="fr-dubs-title">Your dubs</h3>
+          <p className="fr-dubs-note">Kept until your next game starts. Download one to share it.</p>
+          <DubList dubs={dubs} getTake={client.getTake} />
+        </div>
+        <aside className="fr-side">
+          <div className="fr-return">
+            <ReturnTimer endsAt={endsAt} hostNow={hostNow} />
+            <Button variant="mint" size="lg" icon="play" onClick={() => submit({ type: "SET_READY", ready: true })}>
+              Back to lobby
+            </Button>
+          </div>
+        </aside>
+      </motion.div>
     </div>
   )
 }

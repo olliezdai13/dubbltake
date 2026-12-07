@@ -17,7 +17,7 @@
 import type { AvatarSpec } from "./avatar.js"
 
 import { MODES, type GameMode } from "./modes.js"
-import type { PaceLevel } from "./pace.js"
+import type { DubbingTime, PaceLevel } from "./pace.js"
 import { sortClips, type SceneClip, type SceneManifest } from "./scene.js"
 import type { Trophy } from "./trophies.js"
 import type { RoundVote } from "./voting.js"
@@ -257,7 +257,8 @@ export interface GameSettings {
   scenes: SelectedScene[]
   roleAssignment: "vote" | "random"
   pace: PaceLevel
-  dubbingTime: PaceLevel
+  /** "unlimited" only in Solo: the reducer puts any other mode back to the default. */
+  dubbingTime: DubbingTime
 }
 
 /** The most scenes, and so rounds, a game can have. */
@@ -339,18 +340,21 @@ export function emptyGame(): Pick<
   }
 }
 
+/** A new room's settings. The lobby marks these as the defaults. */
+export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
+  mode: "collaborate",
+  scenes: [],
+  roleAssignment: "vote",
+  pace: "normal",
+  dubbingTime: "normal",
+}
+
 export function createInitialState(): GameState {
   return {
     phase: "lobby",
     phaseTiming: LOBBY_TIMING,
     players: [],
-    settings: {
-      mode: "collaborate",
-      scenes: [],
-      roleAssignment: "vote",
-      pace: "normal",
-      dubbingTime: "normal",
-    },
+    settings: { ...DEFAULT_SETTINGS, scenes: [] },
     chat: [],
     sceneVotes: {},
     ...emptyGame(),
