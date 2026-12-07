@@ -22,6 +22,7 @@ Follow [Getting started](README.md#getting-started) in the README. You'll need N
    npm test
    npm run lint -w packages/web
    ```
+   CI runs these same checks, plus `npm run build`, on every pull request, and they must pass before it can merge.
 4. For UI changes, look at the affected screens on `#mocks` at both desktop and phone widths.
 5. Open a pull request against `main` describing what changed and why. Screenshots help for anything visual.
 
