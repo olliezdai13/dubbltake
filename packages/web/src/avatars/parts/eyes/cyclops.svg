@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Eyes: Cyclops</title>
+  <g id="eyes">
+    <circle cx="60" cy="64" r="12.5" fill="#ffffff" stroke="#14101f" stroke-width="3"/>
+    <circle cx="61" cy="65" r="6" fill="#14101f"/>
+    <circle cx="63" cy="62" r="2" fill="#ffffff"/>
+  </g>
+</svg>

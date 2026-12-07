@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Spikes</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M25.7 56L23 34L31 36L31 19L42 27L47 9L56 20L64 7L68 21L80 12L80 27L93 25L94.3 56L88 56Q82 42 60 42Q38 42 32 56Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

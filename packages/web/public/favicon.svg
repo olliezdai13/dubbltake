@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- The site icon: a clapperboard on Cinema Red. Hand-drawn, flat colours, thick Ink outlines . -->
+  <rect width="64" height="64" rx="14" fill="#D90429"/>
+  <!-- Scaled in from the edges so the open stick clears the top. -->
+  <g transform="translate(32 36) scale(0.86) translate(-32 -34)">
+  <!-- Board -->
+  <rect x="11" y="29" width="42" height="24" rx="4" fill="#FFFFFF" stroke="#14101F" stroke-width="4"/>
+  <!-- Hinged strip on top of the board, striped -->
+  <path d="M11 29h42v-6a2 2 0 0 0-2-2H13a2 2 0 0 0-2 2z" fill="#FFFFFF" stroke="#14101F" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M19 21l6 8h7l-6-8zM33 21l6 8h7l-6-8z" fill="#14101F"/>
+  <!-- Clapper stick, open -->
+  <g transform="rotate(-13 12 20)">
+    <rect x="11" y="11" width="42" height="9" rx="2" fill="#FFFFFF" stroke="#14101F" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M19 11l6 9h7l-6-9zM33 11l6 9h7l-6-9z" fill="#14101F"/>
+  </g>
+  </g>
+</svg>

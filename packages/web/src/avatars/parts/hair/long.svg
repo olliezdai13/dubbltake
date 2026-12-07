@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Long</title>
+  <!-- Deep side part. The back is two falls joined behind the face, so the neck gap shows under the chin. -->
+  <g id="back">
+    <path d="M34 112C38 104 40 96 42 88L78 88C80 98 82 106 84 112C88 114 91 115 94 114C96 112 98 111 100 110C103 112 107 114 111 113C108 104 107 95 107 86C107 72 107 60 105 48C102 30 86 16 64 16C42 16 26 26 21 44C17 58 18 72 17 86C16 96 13 104 9 112C13 114 17 113 20 111C23 113 26 115 29 114C31 114 33 113 34 112Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="front">
+    <path d="M34 112C32 100 31 88 31 76C31 64 33 54 36 47C38 42 40 38 42 34C46 40 54 45 64 48C72 51 80 54 85 60C88 64 89 70 88 76C87 86 85 98 84 112C88 114 91 115 94 114C96 112 98 111 100 110C103 112 107 114 111 113C108 104 107 95 107 86C107 72 107 60 105 48C102 30 86 16 64 16C42 16 26 26 21 44C17 58 18 72 17 86C16 96 13 104 9 112C13 114 17 113 20 111C23 113 26 115 29 114C31 114 33 113 34 112Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

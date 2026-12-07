@@ -1,0 +1,696 @@
+/*
+ * Watch original (the dark studio) and Role assignment (bright). Main-area
+ * content only; the frame is room/.
+ */
+
+/* ---------- Watch original ---------- */
+
+.wo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-height: 100%;
+}
+
+.wo-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.wo-eyebrow {
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-mint);
+}
+.wo-source {
+  color: var(--c-ice-muted);
+}
+.wo-title {
+  margin: 0;
+  font: 400 26px/1.1 var(--font-display);
+  color: var(--stage-title);
+}
+
+/* The screen: black letterbox, thick ink frame, like a cinema screen in the dark. */
+.wo-screen {
+  position: relative;
+  flex: 1;
+  min-height: 240px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #000;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+.wo-video {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.wo-video > .scene-video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-height: 62vh;
+  object-fit: contain;
+  background: #000;
+}
+.wo-loading {
+  margin: 0;
+  color: var(--stage-muted);
+  font-weight: 800;
+}
+.wo-blocked {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  background: rgb(0 0 0 / 0.7);
+  color: var(--c-ice);
+  font-weight: 800;
+}
+.wo-blocked p {
+  margin: 0;
+}
+
+.wo-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.wo-progress-track {
+  flex: 1;
+  height: 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  overflow: hidden;
+}
+.wo-progress-fill {
+  height: 100%;
+  background: var(--c-mint);
+  transform-origin: left center;
+}
+.wo-progress-time {
+  min-width: 3.5em;
+  text-align: right;
+  font: 800 14px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-muted);
+}
+
+.wo-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.wo-roles {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+.wo-roles-label {
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stage-muted);
+}
+.wo-roles-list {
+  display: flex;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+/* Character tags are butter. */
+.wo-role-tag {
+  padding: 3px 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font: 800 13px/1.2 var(--font-body);
+}
+/* Their line is playing: mint, with a ring, like the Reveal's cast chips (reveal.css). */
+.wo-role-tag.is-speaking {
+  background: var(--c-mint);
+  /* The shadow is spread as wide as the ring, so it's cast by the ringed shape. */
+  box-shadow:
+    0 0 0 3px var(--c-white),
+    3px 3px 0 3px var(--c-ink);
+}
+
+.wo-skip {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.wo-skip-count {
+  font: 400 20px/1 var(--font-display);
+  color: var(--stage-text);
+  font-variant-numeric: tabular-nums;
+}
+.wo-pips {
+  display: flex;
+  gap: 4px;
+}
+.wo-pip {
+  position: relative;
+  display: inline-flex;
+}
+.wo-pip-check {
+  position: absolute;
+  right: -3px;
+  bottom: -3px;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-mint);
+  color: var(--c-ink);
+}
+
+/*
+ * A phone held upright: the video takes the full width at its own shape,
+ * with everything else below it. The title is held to two lines, and the
+ * skip voters' faces give way to the count.
+ */
+@container stage (max-width: 560px) {
+  .wo {
+    gap: 10px;
+  }
+  .wo-head {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .wo-eyebrow {
+    white-space: nowrap;
+  }
+  .wo-title {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    overflow: hidden;
+    font-size: 22px;
+  }
+  .wo-screen {
+    flex: none;
+    min-height: 160px;
+  }
+  .wo-video {
+    height: auto;
+  }
+  .wo-video > .scene-video {
+    height: auto;
+  }
+  .wo-blocked {
+    padding: var(--space-4);
+    text-align: center;
+  }
+  .wo-foot {
+    flex-direction: column;
+    align-items: stretch;
+    gap: var(--space-3);
+  }
+  .wo-skip {
+    justify-content: flex-end;
+  }
+  .wo-pips {
+    display: none;
+  }
+}
+
+/*
+ * A phone held sideways: the video fills the height the stage has, under
+ * no title (the film leader just showed it).
+ */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .wo {
+  height: 100%;
+  min-height: 0;
+  gap: 8px;
+}
+.dt-frame--sideways .wo-head,
+.dt-frame--sideways .wo-roles-label {
+  display: none;
+}
+.dt-frame--sideways .wo-screen {
+  min-height: 0;
+}
+.dt-frame--sideways .wo-video > .scene-video {
+  max-height: none;
+}
+.dt-frame--sideways .wo-blocked {
+  padding: var(--space-3);
+  text-align: center;
+}
+.dt-frame--sideways .wo-foot {
+  flex-wrap: nowrap;
+}
+
+
+/* ---------- Role assignment ---------- */
+
+.ra {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  min-height: 100%;
+}
+
+.ra-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.ra-title {
+  margin: 0;
+  font: 400 34px/1.05 var(--font-display);
+  color: var(--stage-title);
+}
+.ra-sub {
+  margin: var(--space-1) 0 0;
+  font-weight: 800;
+  color: var(--stage-muted);
+}
+
+/* Two columns at every width (--ra-cols is 1 for a lone role): the cards scale down instead of stacking. */
+.ra-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(var(--ra-cols, 2), minmax(0, 320px));
+  justify-content: center;
+  align-content: center;
+  gap: var(--space-5);
+  /* Room for the selected outline and lift. */
+  padding: 8px;
+}
+
+.ra-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-height: 190px;
+  padding: var(--space-5);
+  user-select: none;
+}
+.ra-card:focus-visible {
+  outline: 4px solid var(--c-butter);
+  outline-offset: 3px;
+}
+.ra-card.is-mine {
+  outline: 4px solid var(--c-mint);
+  outline-offset: 3px;
+}
+.ra-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+.ra-card-name {
+  font: 400 28px/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.ra-card-check {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--c-mint);
+  color: var(--c-ink);
+}
+.ra-card-lines {
+  align-self: flex-start;
+  padding: 2px 9px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  font: 800 12px/1.3 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+
+.ra-card-seats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-2);
+  margin-top: auto;
+  min-height: 58px;
+}
+.ra-seat {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  max-width: 64px;
+}
+.ra-seat-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font: 800 11px/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.ra-card-empty {
+  font: 800 13px/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.ra-seat-empty {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 3px dashed var(--c-paper-line);
+  border-radius: 50%;
+  font: 400 20px/1 var(--font-display);
+  color: var(--c-paper-muted);
+}
+
+/* Crowded: avatars overlap without names, so a popular role doesn't grow its card. */
+.ra-card-seats.is-crowded {
+  gap: 0;
+  padding-right: 10px;
+}
+.ra-card-seats.is-crowded .ra-seat {
+  margin-right: -10px;
+}
+.ra-card-seats.is-crowded .ra-seat-name {
+  display: none;
+}
+.ra-card-seats.is-crowded .dt-avatar {
+  --size: 34px;
+}
+
+/* Compact cards, for more than four roles: the line count sits beside the name, and the seats are a size smaller. */
+.ra-grid.is-dense {
+  gap: var(--space-3);
+}
+.ra-grid.is-dense .ra-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top lines"
+    "seats seats";
+  align-items: center;
+  gap: 6px var(--space-2);
+  min-height: 0;
+  padding: var(--space-3) 14px;
+}
+.ra-grid.is-dense .ra-card-top {
+  grid-area: top;
+  align-items: center;
+  min-width: 0;
+}
+.ra-grid.is-dense .ra-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 22px;
+}
+.ra-grid.is-dense .ra-card-check {
+  width: 26px;
+  height: 26px;
+}
+.ra-grid.is-dense .ra-card-lines {
+  grid-area: lines;
+  align-self: center;
+  white-space: nowrap;
+}
+.ra-grid.is-dense .ra-card-seats {
+  grid-area: seats;
+  min-height: 52px;
+}
+.ra-grid.is-dense .ra-seat .dt-avatar,
+.ra-grid.is-dense .ra-seat-empty {
+  --size: 38px;
+  width: 38px;
+  height: 38px;
+}
+.ra-grid.is-dense .ra-card-seats.is-crowded .dt-avatar {
+  --size: 34px;
+  width: 34px;
+  height: 34px;
+}
+
+/* A narrow stage: smaller type and spacing, so two columns still fit. */
+@container stage (max-width: 760px) {
+  .ra-title {
+    font-size: 30px;
+  }
+  .ra-grid {
+    gap: var(--space-4);
+  }
+  .ra-grid.is-dense {
+    gap: var(--space-3);
+  }
+  .ra-card {
+    min-height: 160px;
+    padding: var(--space-4);
+  }
+  .ra-card-name {
+    font-size: 24px;
+  }
+  .ra-grid.is-dense .ra-card-name {
+    font-size: 19px;
+  }
+  .ra-grid.is-dense .ra-card-lines {
+    padding: 1px 7px;
+    font-size: 11px;
+  }
+}
+
+.ra-foot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+}
+.ra-waiting {
+  margin: 0;
+  font-weight: 800;
+  color: var(--stage-muted);
+}
+
+/* Random: everyone waits in the pool, then drifts into their roles. */
+.ra-pool {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: 64px;
+  padding: var(--space-2) var(--space-4);
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: rgb(0 0 0 / 0.14);
+}
+.ra-pool-label {
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--stage-text);
+}
+.ra-pool-avatars {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/*
+ * A phone held upright: one column of short cards, each a full-width tap
+ * target (name and line count on top, its players below), top-aligned so
+ * the list scrolls. Lock in stays in reach at the bottom of the stage.
+ */
+@container stage (max-width: 560px) {
+  .ra {
+    gap: var(--space-3);
+  }
+  .ra-head {
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+  .ra-title {
+    font-size: 28px;
+  }
+  .ra-sub {
+    font-size: 14px;
+  }
+  .ra-grid,
+  .ra-grid.is-dense {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    align-content: start;
+    gap: var(--space-3);
+    padding: 6px 8px 6px 6px;
+  }
+  .ra-grid .ra-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "top lines"
+      "seats seats";
+    align-items: center;
+    gap: 6px var(--space-2);
+    min-height: 0;
+    padding: 12px 14px;
+  }
+  .ra-grid .ra-card-top {
+    grid-area: top;
+    align-items: center;
+    min-width: 0;
+  }
+  /* Two lines before it's cut, since the name is what a player picks by. */
+  .ra-grid .ra-card-name,
+  .ra-grid.is-dense .ra-card-name {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    min-width: 0;
+    overflow: hidden;
+    overflow-wrap: break-word;
+    white-space: normal;
+    font-size: 22px;
+  }
+  .ra-grid .ra-card-check {
+    width: 26px;
+    height: 26px;
+  }
+  .ra-grid .ra-card-lines,
+  .ra-grid.is-dense .ra-card-lines {
+    grid-area: lines;
+    align-self: center;
+    padding: 2px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  .ra-grid .ra-card-seats {
+    grid-area: seats;
+    min-height: 0;
+    margin-top: 0;
+  }
+  .ra-grid .ra-seat .dt-avatar,
+  .ra-grid .ra-seat-empty {
+    --size: 38px;
+    width: 38px;
+    height: 38px;
+  }
+  .ra-grid .ra-card-seats.is-crowded .dt-avatar {
+    --size: 34px;
+    width: 34px;
+    height: 34px;
+  }
+  .ra-foot {
+    position: sticky;
+    bottom: -14px;
+    z-index: 1;
+    flex-direction: column;
+    gap: var(--space-2);
+    margin: auto -14px -14px;
+    padding: var(--space-3) 14px 14px;
+    background: linear-gradient(to bottom, transparent, var(--stage-bg) 24px);
+  }
+  .ra-waiting {
+    font-size: 14px;
+    text-align: center;
+  }
+  .ra-pool {
+    flex-wrap: wrap;
+    gap: var(--space-2);
+    min-height: 0;
+    padding: var(--space-2) var(--space-3);
+    border-radius: var(--radius-lg);
+  }
+}
+
+/*
+ * Held sideways: the title row shrinks, and every card takes the compact
+ * layout (as for more than four roles), so two rows show at once.
+ */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .ra {
+  gap: var(--space-3);
+}
+.dt-frame--sideways .ra-title {
+  font-size: 26px;
+}
+.dt-frame--sideways .ra-sub {
+  display: none;
+}
+.dt-frame--sideways .ra-grid {
+  flex: none;
+  grid-template-columns: repeat(var(--ra-cols, 2), minmax(0, 1fr));
+  align-content: start;
+  gap: var(--space-3);
+}
+.dt-frame--sideways .ra-card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "top lines"
+    "seats seats";
+  align-items: center;
+  gap: 6px var(--space-2);
+  min-height: 0;
+  padding: var(--space-3) 14px;
+}
+.dt-frame--sideways .ra-card-top {
+  grid-area: top;
+  align-items: center;
+  min-width: 0;
+}
+.dt-frame--sideways .ra-card-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20px;
+}
+.dt-frame--sideways .ra-card-lines {
+  grid-area: lines;
+  align-self: center;
+  white-space: nowrap;
+}
+.dt-frame--sideways .ra-card-seats {
+  grid-area: seats;
+  min-height: 0;
+  margin-top: 0;
+}
+.dt-frame--sideways .ra-foot {
+  position: sticky;
+  bottom: -14px;
+  z-index: 1;
+  margin: 0 -14px -14px;
+  padding: var(--space-2) 14px 14px;
+  background: linear-gradient(to bottom, transparent, var(--stage-bg) 16px);
+}
+
+
+/* A tap leaves no lift behind on a touch screen: only picked cards stay raised. */
+@media (hover: none) {
+  .ra-card.is-interactive:not(.is-selected):hover {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+}
+

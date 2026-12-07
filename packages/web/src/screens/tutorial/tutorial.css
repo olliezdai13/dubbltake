@@ -1,0 +1,529 @@
+/*
+ * The tutorial (Tutorial.tsx): a "Tutorial" heading on the landing
+ * page's red stage, then one white card with progress dots and Skip on top,
+ * a picture, a few lines, and Back and Next at the bottom. Then the mic
+ * setup prompt (mic-setup/MicWizard.tsx), a dark modal of its own.
+ */
+
+/* A dialog over the landing page. Flex with auto margins: taller than the window, it scrolls instead of being cut off at the top. */
+.tt-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  overflow-y: auto;
+  padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom))
+    max(16px, env(safe-area-inset-left));
+  background: rgb(20 16 31 / 0.82);
+}
+.tt {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-4);
+  width: min(640px, 100%);
+  margin: auto;
+}
+.tt:focus {
+  outline: none;
+}
+
+.tt-header-title {
+  margin: 0;
+  font-size: 52px;
+  color: var(--stage-text);
+  text-shadow: 4px 4px 0 var(--c-ink);
+  text-align: center;
+}
+
+.dt-card.tt-card {
+  width: min(640px, 100%);
+  background: var(--surface);
+  color: var(--surface-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding-block: 18px;
+}
+
+.tt-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-height: 36px;
+}
+
+.tt-dots {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tt-dot {
+  width: 10px;
+  height: 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  transition:
+    width var(--dur) var(--ease-out),
+    background var(--dur) var(--ease-out);
+}
+.tt-dot.is-done {
+  background: var(--c-ink);
+}
+.tt-dot.is-now {
+  width: 26px;
+  background: var(--c-red);
+}
+
+.tt-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.tt-card .tt-title {
+  margin: 0;
+  font-size: 34px;
+  color: var(--c-red);
+  outline: none;
+}
+
+.tt-body p {
+  margin: 0 0 var(--space-2);
+  line-height: 1.5;
+}
+.tt-body p:last-child {
+  margin-bottom: 0;
+}
+
+.tt-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.tt-nav .dt-btn {
+  white-space: nowrap;
+}
+
+/* ---- The pictures (TutorialArt.tsx) ---- */
+
+.tt-art {
+  position: relative;
+  height: 190px;
+  overflow: hidden;
+  border: var(--outline);
+  border-radius: var(--radius);
+  display: grid;
+  place-items: center;
+  /* Pictures, not controls: no hover or press looks from the kit's buttons. */
+  pointer-events: none;
+  user-select: none;
+}
+.tt-art--host,
+.tt-art--join {
+  background: var(--c-butter);
+}
+.tt-art--scenes {
+  background: var(--c-ice);
+}
+.tt-art--play,
+.tt-art--reveal {
+  background: var(--c-marquee);
+}
+.tt-art--dub {
+  background: var(--c-navy);
+}
+.tt-art--privacy {
+  background: var(--c-mint);
+}
+
+/* Things arriving one by one. */
+.tt-pop {
+  display: inline-block;
+  animation: tt-pop 0.45s var(--ease-bounce) both;
+}
+@keyframes tt-pop {
+  from {
+    transform: scale(0);
+    opacity: 0;
+  }
+}
+
+/* A button being pressed, now and then. */
+.tt-press {
+  display: inline-block;
+  animation: tt-press 2.4s ease-in-out infinite;
+}
+@keyframes tt-press {
+  0%,
+  70%,
+  100% {
+    transform: none;
+  }
+  78% {
+    transform: translate(3px, 3px);
+  }
+}
+.tt-press .dt-btn {
+  white-space: nowrap;
+}
+
+/* Host: you, crowned, and the Create private lobby button. */
+.tt-host {
+  display: flex;
+  align-items: center;
+  gap: var(--space-5);
+}
+.tt-host-you {
+  position: relative;
+  display: inline-block;
+}
+.tt-host-crown {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--c-butter);
+  z-index: 1;
+}
+
+/* Join: the ticket's code, typed into the Room code box. */
+.tt-join {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.tt-join-ticket {
+  width: 200px;
+  flex: none;
+}
+.tt-join-ticket .dt-ticket {
+  width: 100%;
+}
+.tt-join-arrow {
+  display: grid;
+  place-items: center;
+  color: var(--c-ink);
+}
+.tt-join-field {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-width: 128px;
+  height: 46px;
+  padding: 0 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  font: 400 20px/1 var(--font-display);
+  letter-spacing: 0.15em;
+}
+.tt-join-typed {
+  display: inline-block;
+  overflow: hidden;
+  white-space: nowrap;
+  width: 5.4ch;
+  animation: tt-type 3.2s steps(6) infinite;
+}
+@keyframes tt-type {
+  0% {
+    width: 0;
+  }
+  55%,
+  100% {
+    width: 5.4ch;
+  }
+}
+.tt-join-caret {
+  width: 2px;
+  height: 22px;
+  background: var(--c-ink);
+  animation: tt-blink 0.9s steps(1) infinite;
+}
+@keyframes tt-blink {
+  50% {
+    opacity: 0;
+  }
+}
+
+/* Scenes: the lobby's scene list, with its Add scene row. */
+.tt-scenes {
+  display: grid;
+  gap: 8px;
+  width: min(300px, 86%);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.tt-scenes-row,
+.tt-scenes-add {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 42px;
+  padding: 0 10px;
+  border-radius: var(--radius-sm);
+  font-weight: 800;
+}
+.tt-scenes-row {
+  border: var(--outline);
+  background: var(--c-white);
+}
+.tt-scenes-thumb {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--c-ink);
+  border-radius: 6px;
+  color: var(--c-ink);
+}
+.tt-scenes-add {
+  border: var(--outline-w) dashed var(--c-ink);
+  background: var(--c-butter);
+  animation: tt-glow 1.6s ease-in-out infinite alternate;
+}
+@keyframes tt-glow {
+  to {
+    transform: scale(1.04);
+  }
+}
+.tt-scenes-plus {
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-white);
+  font: 400 20px/1 var(--font-display);
+}
+
+/* Play: the room, and Start game. */
+.tt-play {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-4);
+}
+.tt-play-crowd {
+  display: flex;
+  gap: var(--space-2);
+}
+
+/* The dubbing desk, small: role, line, timeline and record button. */
+.tt-desk {
+  position: relative;
+  width: min(360px, 88%);
+  display: grid;
+  gap: 8px;
+  padding: var(--space-3);
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-dim-panel);
+  color: var(--c-dim-text);
+}
+.tt-desk-top {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.tt-desk-role {
+  flex: 1;
+  font: 400 18px/1 var(--font-display);
+}
+.tt-desk-line {
+  margin: 0;
+  font: 800 17px/1.25 var(--font-body);
+  padding-right: 48px;
+}
+.tt-desk-timeline {
+  position: relative;
+  height: 16px;
+  border: 2px solid var(--c-ink);
+  border-radius: 6px;
+  background: var(--c-slate);
+  margin-right: 48px;
+}
+.tt-desk-take {
+  position: absolute;
+  inset: 2px 20% 2px 30%;
+  border-radius: 3px;
+  background: var(--c-red);
+}
+.tt-desk-playhead {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 3px;
+  background: var(--c-white);
+  animation: tt-playhead 3s linear infinite;
+}
+@keyframes tt-playhead {
+  from {
+    left: 18%;
+  }
+  to {
+    left: 84%;
+  }
+}
+.tt-desk-record {
+  position: absolute;
+  right: var(--space-3);
+  bottom: var(--space-3);
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--c-red);
+  color: var(--c-white);
+  box-shadow: var(--shadow-xs);
+}
+
+/* The reveal: a screen, and the room reacting under it. */
+.tt-reveal {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+}
+.tt-screen {
+  width: 190px;
+}
+.tt-screen-picture {
+  aspect-ratio: 16 / 7;
+  display: grid;
+  place-items: center;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--c-near-black);
+  color: var(--c-ice);
+  box-shadow: var(--shadow-sm);
+}
+.tt-reveal-crowd {
+  display: flex;
+  gap: var(--space-3);
+}
+
+/* Three players joined straight to each other. */
+.tt-p2p {
+  position: relative;
+  width: 300px;
+  height: 150px;
+}
+.tt-p2p-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.tt-p2p-lines line {
+  stroke: var(--c-ink);
+  stroke-width: 4;
+  stroke-dasharray: 10 8;
+  stroke-linecap: round;
+  animation: tt-dash 1.2s linear infinite;
+}
+@keyframes tt-dash {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+.tt-p2p-node {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+.tt-p2p-node--top {
+  left: 50%;
+  top: 23%;
+}
+.tt-p2p-node--left {
+  left: 21%;
+  top: 77%;
+}
+.tt-p2p-node--right {
+  left: 79%;
+  top: 77%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tt-pop,
+  .tt-press,
+  .tt-join-typed,
+  .tt-join-caret,
+  .tt-scenes-add,
+  .tt-desk-playhead,
+  .tt-p2p-lines line {
+    animation: none;
+  }
+  .tt-desk-playhead {
+    left: 40%;
+  }
+}
+
+/* Phones: smaller pictures and title. */
+.dt-frame--compact .tt-backdrop {
+  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom))
+    max(10px, env(safe-area-inset-left));
+}
+.dt-frame--compact .tt-header-title {
+  font-size: 40px;
+}
+.dt-frame--compact .tt-art {
+  height: 170px;
+}
+.dt-frame--compact .tt-host {
+  flex-direction: column;
+  gap: var(--space-4);
+}
+/* The kit's big buttons are too wide for a phone's picture. */
+.dt-frame--compact .tt-press .dt-btn--lg {
+  font-size: 19px;
+  padding: 10px 20px;
+}
+/* The ticket keeps its full size (its code and stub are sized for it), with the box under it. */
+.dt-frame--compact .tt-join {
+  flex-direction: column;
+  gap: 6px;
+}
+.dt-frame--compact .tt-join-arrow {
+  transform: rotate(90deg);
+}
+.dt-frame--compact .tt-join-field {
+  height: 40px;
+}
+.dt-frame--compact .tt-play-crowd .dt-avatar--md {
+  --size: 38px;
+}
+.dt-frame--compact .tt-desk-line {
+  font-size: 15px;
+}
+.dt-frame--compact .tt-screen {
+  width: 130px;
+}
+.dt-frame--compact .tt-screen-picture {
+  aspect-ratio: 16 / 6;
+}
+.dt-frame--compact .tt-reveal-crowd {
+  gap: var(--space-2);
+}
+.dt-frame--compact .tt-p2p {
+  transform: scale(0.8);
+}
+.dt-frame--compact .tt-card .tt-title {
+  font-size: 28px;
+}
+.dt-frame--compact .tt-body p {
+  font-size: 15px;
+}

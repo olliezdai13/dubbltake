@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Bowl cut</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+
+  </g>
+  <!-- The whole cut goes over the eyes, so they peek out under it (README, "Layers"). -->
+  <g id="fringe">
+    <path d="M22.6 56A38 47 0 0 1 97.4 56Q98 62 92 61Q88 54 84 53H78L74.5 42L71 53H61L58 45L55 53H36Q32 54 28 61Q22 62 22.6 56Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="miter" stroke-miterlimit="6"/>
+  </g>
+</svg>

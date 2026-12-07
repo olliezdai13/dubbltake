@@ -1,0 +1,168 @@
+/*
+ * The settings cog's Microphone section (MicSettings.tsx): pick a mic, hear
+ * yourself, Volume and Latency correction, run mic setup. The meter is also in the mic
+ * setup wizard.
+ */
+
+/* The mic calibration's level meter, in the settings cog. */
+.dt-mic-meter {
+  position: relative;
+  flex: 1;
+  height: 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-paper-line);
+  overflow: hidden;
+}
+.dt-mic-meter-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--c-mint);
+}
+/* Where a normal speaking voice sits. */
+.dt-mic-meter-mid {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c-ink);
+  opacity: 0.45;
+}
+.dt-mic-meter.is-playing .dt-mic-meter-fill {
+  background: var(--c-butter);
+}
+
+/* Grouped by space alone, in the order a player goes through them. */
+.dt-mic-settings {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.dt-mic-levels {
+  display: grid;
+  gap: 4px;
+}
+.dt-mic-picker {
+  display: grid;
+  min-width: 0;
+}
+.dt-mic-select {
+  width: 100%;
+  padding: 7px 12px;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+.dt-mic-picker .dt-cog-note {
+  margin-top: 6px;
+}
+.dt-mic-test,
+.dt-mic-cal {
+  display: grid;
+  gap: var(--space-2);
+}
+
+/* Calibration progress: Mic, Volume, Timing, each a dot that fills in. */
+.dt-mic-steps {
+  display: flex;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+  font-weight: 700;
+}
+.dt-mic-step {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  opacity: 0.45;
+}
+.dt-mic-step.is-now,
+.dt-mic-step.is-ok,
+.dt-mic-step.is-warn,
+.dt-mic-step.is-failed {
+  opacity: 1;
+}
+.dt-mic-step-dot {
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+.dt-mic-step.is-now .dt-mic-step-dot {
+  background: var(--c-red);
+  animation: dt-mic-step-pulse 0.9s ease-in-out infinite alternate;
+}
+.dt-mic-step.is-ok .dt-mic-step-dot {
+  background: var(--c-mint);
+}
+.dt-mic-step.is-warn .dt-mic-step-dot {
+  background: var(--c-butter);
+}
+.dt-mic-step.is-failed .dt-mic-step-dot {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+@keyframes dt-mic-step-pulse {
+  to {
+    transform: scale(0.8);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dt-mic-step.is-now .dt-mic-step-dot {
+    animation: none;
+  }
+}
+.dt-mic-cal-now {
+  margin: 0;
+  font-weight: 800;
+}
+
+/* A setting slider: label, slider, value. */
+.dt-mic-slider {
+  display: grid;
+  /* minmax(0, ...): a range input's built-in width would otherwise push the row past the popover. */
+  grid-template-columns: var(--cog-row-cols, 76px minmax(0, 1fr) 52px);
+  /* As tall as a mix row's mute button, so every slider row is spaced alike. */
+  min-height: 40px;
+  align-items: center;
+  column-gap: 10px;
+}
+.dt-mic-slider .dt-slider {
+  width: 100%;
+  min-width: 0;
+}
+/* A long name ("Latency correction") wraps onto two lines rather than squeezing the slider. */
+.dt-mic-slider-label {
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.15;
+}
+.dt-mic-slider-value {
+  text-align: right;
+  font-size: 13px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+/* On a phone the mic picker is a 44px touch target, like the cog's other controls. */
+.dt-frame--compact .dt-mic-select {
+  min-height: 44px;
+  font-size: 16px;
+}
+.dt-frame--compact .dt-mic-slider {
+  min-height: 48px;
+}
+
+/* Test mic and Run mic setup side by side; they wrap onto two lines if the cog is too narrow. */
+.dt-mic-test-row {
+  flex-wrap: wrap;
+  gap: 10px;
+}

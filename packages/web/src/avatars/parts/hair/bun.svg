@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Bun</title>
+  <g id="back">
+    <circle cx="60" cy="18" r="12" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="front">
+    <path d="M25.7 56A35 41 0 0 1 94.3 56L88 56Q84 38 60 36Q36 38 32 56Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

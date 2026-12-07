@@ -1,0 +1,444 @@
+/*
+ * Landing: the hero on the red stage, and one compact white card in two
+ * halves: who you are (avatar and name), then where you're going (join or
+ * host). Side by side on a computer, stacked on a phone.
+ */
+
+.dt-landing {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100%;
+}
+
+.dt-landing-hero {
+  text-align: center;
+}
+/* The hero shrinks with the stage, so a small window still sees the card. */
+.dt-landing-hero .dt-wordmark--xl {
+  font-size: clamp(44px, 11cqi, 76px);
+  text-shadow: 5px 5px 0 var(--c-ink);
+}
+.dt-landing-title {
+  margin: var(--space-2) 0 0;
+  font: 400 clamp(20px, 3.6cqi, 30px)/1.1 var(--font-display);
+  color: var(--stage-text);
+  text-shadow: 3px 3px 0 var(--c-ink);
+}
+.dt-landing-tagline {
+  max-width: 560px;
+  margin: var(--space-1) auto 0;
+  font: 700 clamp(14px, 2cqi, 16px)/1.35 var(--font-body);
+  color: var(--stage-text);
+}
+
+/* ---------- The card ---------- */
+
+.dt-card.dt-landing-form {
+  width: min(730px, 100%);
+  display: grid;
+  grid-template-columns: 280px minmax(0, 1fr);
+  padding: 0;
+  background: var(--surface);
+  color: var(--surface-text);
+}
+
+/* Who you are: the avatar over the name and its two buttons. */
+.dt-landing-you {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+  padding: 22px 20px;
+}
+.dt-landing-preview {
+  align-self: center;
+  /* Tall hair rises a little over the head's box. */
+  padding-top: 10px;
+}
+.dt-landing-preview .dt-avatar {
+  --size: 132px;
+}
+.dt-landing-you-fields {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  min-width: 0;
+}
+.dt-landing-avatar-btns {
+  display: flex;
+  gap: var(--space-2);
+}
+.dt-landing-avatar-btns .dt-btn svg {
+  flex: none;
+}
+.dt-landing-avatar-btns .dt-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 40px;
+  padding-inline: 10px;
+}
+
+/* Where you're going, or the part pickers while Edit is open. A rule down the middle splits the halves. */
+.dt-landing-side {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-3);
+  min-width: 0;
+  padding: 22px 24px;
+  border-left: 3px solid var(--surface-line);
+}
+.dt-landing-parts {
+  justify-content: flex-start;
+  padding-block: 12px;
+}
+
+.dt-landing-field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin: 0;
+}
+.dt-landing-label {
+  font: 800 13px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--surface-muted);
+}
+
+/*
+ * Inputs are rounded boxes with an inset shadow, never pills, so nothing you
+ * type into looks like a button. Both fields share one height with Join.
+ */
+.dt-landing .dt-landing-input {
+  min-height: 52px;
+  border-radius: var(--radius);
+  font-size: 17px;
+}
+
+/* The room code and Join: one row, one height. */
+.dt-landing-join {
+  display: flex;
+  align-items: stretch;
+  gap: var(--space-2);
+}
+.dt-landing-code {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.dt-landing-code svg {
+  position: absolute;
+  left: 14px;
+  top: 50%;
+  translate: 0 -50%;
+  color: var(--surface-muted);
+  pointer-events: none;
+}
+.dt-landing-code .dt-landing-input {
+  padding-left: 46px;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+}
+/* The placeholder reads like the name field's; only a typed code gets the display face. */
+.dt-landing-code .dt-landing-input::placeholder {
+  font: 700 16px/1.2 var(--font-body);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.dt-btn.dt-landing-join-btn {
+  flex: none;
+  min-height: 52px;
+  padding: 0 22px 0 18px;
+  font-size: 24px;
+  white-space: nowrap;
+}
+
+/* "or", between two rules. */
+.dt-landing-or {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  margin: 0;
+  font: 800 13px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--surface-muted);
+}
+.dt-landing-or::before,
+.dt-landing-or::after {
+  content: "";
+  flex: 1;
+  border-top: 2px solid var(--surface-line);
+}
+
+.dt-landing-host-note {
+  margin: 0;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--surface-muted);
+}
+
+.dt-btn.dt-landing-host {
+  min-height: 48px;
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 20px;
+}
+
+/* A missing field, said under it; and join or host errors, under the code. */
+.dt-landing-hint,
+.dt-landing-error {
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-butter);
+  font-weight: 700;
+  line-height: 1.3;
+}
+.dt-landing-hint {
+  font-size: 14px;
+}
+
+/*
+ * The plain card the other pages built like this one use (Game ended, the
+ * phone note for desktop-only pages): a column of copy and buttons.
+ */
+.dt-landing-card {
+  width: min(730px, 100%);
+  background: var(--surface);
+  color: var(--surface-text);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.dt-card.dt-landing-card {
+  padding-block: 20px;
+}
+.dt-landing-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-3);
+}
+.dt-landing-actions .dt-btn {
+  white-space: nowrap;
+}
+/* Beats room.css's white stage headings: this one sits on the white card. */
+.dt-landing-card .dt-ended-title {
+  margin: 0;
+  font-size: 34px;
+  color: var(--c-red);
+}
+
+/* ---------- Under the card ---------- */
+
+.dt-landing-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-3);
+  margin: 0;
+}
+
+/* The scene editor needs a computer: a compact (phone) frame drops its button. */
+.dt-frame--compact .dt-landing-editor {
+  display: none;
+}
+
+/* iOS zooms into a text field under 16px. */
+.dt-frame--compact .dt-landing .dt-input {
+  font-size: max(16px, 1em);
+}
+
+/* ---------- Short windows ---------- */
+
+/*
+ * Placed before the width rules below, so a phone's own sizes win. A
+ * laptop's browser window (about 600 to 760 tall) tightens up so the page
+ * still fits without scrolling.
+ */
+@media (max-height: 760px) {
+  .dt-landing {
+    gap: 12px;
+  }
+  .dt-landing-hero .dt-wordmark--xl {
+    font-size: clamp(44px, 9cqi, 60px);
+  }
+  .dt-landing-preview .dt-avatar {
+    --size: 104px;
+  }
+  .dt-landing-you,
+  .dt-landing-side {
+    padding-block: 16px;
+  }
+}
+
+@media (max-height: 620px) {
+  .dt-landing-hero .dt-wordmark--xl {
+    font-size: clamp(44px, 9cqi, 50px);
+  }
+}
+
+/*
+ * A quarter of a screen, or a phone held sideways: the hero becomes one
+ * line (the tagline stays in the page for search engines and screen
+ * readers, out of sight), the avatar sits beside the name, and the card
+ * keeps its two halves.
+ */
+@media (max-height: 500px) {
+  .dt-landing {
+    gap: 8px;
+  }
+  .dt-landing-hero {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    column-gap: 14px;
+  }
+  .dt-landing-hero .dt-wordmark--xl {
+    font-size: 36px;
+    text-shadow: 3px 3px 0 var(--c-ink);
+  }
+  .dt-landing-title {
+    margin: 0;
+    font-size: 20px;
+  }
+  .dt-landing-tagline {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+  .dt-card.dt-landing-form {
+    grid-template-columns: 340px minmax(0, 1fr);
+  }
+  .dt-landing-you {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 14px 16px;
+  }
+  .dt-landing-preview {
+    padding-top: 6px;
+  }
+  .dt-landing-preview .dt-avatar {
+    --size: 76px;
+  }
+  .dt-landing-you-fields {
+    flex: 1;
+  }
+  .dt-landing-side {
+    gap: 10px;
+    padding: 14px 18px;
+  }
+  .dt-landing-host-note {
+    display: none;
+  }
+}
+
+/* ---------- Narrow stages and phones ---------- */
+
+/*
+ * Too thin for two columns (a phone, or a third of a computer screen): the
+ * halves stack, and "who you are" becomes one row, a small avatar beside
+ * the name, so the whole card fits well inside one phone screen.
+ */
+@container stage (max-width: 680px) {
+  .dt-card.dt-landing-form {
+    grid-template-columns: minmax(0, 1fr);
+    width: min(480px, 100%);
+  }
+  .dt-landing-you {
+    flex-direction: row;
+    align-items: center;
+    gap: var(--space-3);
+    padding: 14px 16px 12px;
+  }
+  .dt-landing-preview {
+    align-self: flex-start;
+    padding-top: 6px;
+  }
+  .dt-landing-preview .dt-avatar {
+    --size: 84px;
+  }
+  .dt-landing-you-fields {
+    flex: 1;
+  }
+  .dt-landing-side {
+    gap: 10px;
+    padding: 12px 16px 16px;
+    border-left: 0;
+    border-top: 3px solid var(--surface-line);
+  }
+  .dt-landing-parts {
+    padding-block: 4px 10px;
+  }
+  /* Every pixel counts here; the host's lobby explains itself. */
+  .dt-landing-host-note {
+    display: none;
+  }
+}
+
+/* A phone-wide stage: a smaller hero, and touch-sized controls. */
+@container stage (max-width: 560px) {
+  .dt-landing {
+    gap: 10px;
+  }
+  .dt-landing-hero .dt-wordmark--xl {
+    font-size: 40px;
+    text-shadow: 4px 4px 0 var(--c-ink);
+  }
+  .dt-landing-title {
+    margin-top: 4px;
+    font-size: 20px;
+  }
+  .dt-landing-tagline {
+    font-size: 14px;
+  }
+  .dt-card.dt-landing-card {
+    padding: 18px 16px;
+  }
+  .dt-landing-card .dt-ended-title {
+    font-size: 28px;
+  }
+  .dt-landing .dt-landing-input {
+    min-height: 48px;
+  }
+  .dt-landing-avatar-btns .dt-btn {
+    min-height: 44px;
+  }
+  .dt-btn.dt-landing-join-btn {
+    min-height: 48px;
+    padding: 0 16px 0 14px;
+    font-size: 22px;
+  }
+}
+
+/* The narrowest phones: a smaller head, and the code field drops its icon to keep its placeholder whole. */
+@container stage (max-width: 340px) {
+  .dt-landing-preview .dt-avatar {
+    --size: 64px;
+  }
+  .dt-landing-code svg {
+    display: none;
+  }
+  .dt-landing-code .dt-landing-input {
+    padding-left: 12px;
+  }
+  .dt-btn.dt-landing-join-btn {
+    padding-inline: 12px;
+  }
+}

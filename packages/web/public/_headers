@@ -1,0 +1,17 @@
+# Cloudflare static asset headers. Vite copies this file into dist/.
+
+# Cross-origin isolation, so the scene editor's voice and speech models can use
+# WebAssembly threads. Mirrored for the dev server in vite.config.ts.
+/*
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: credentialless
+
+# Bundled files have a content hash in their name, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# The page itself is always revalidated, so a new deploy reaches players at once.
+/
+  Cache-Control: no-cache
+/index.html
+  Cache-Control: no-cache

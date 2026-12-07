@@ -1,0 +1,325 @@
+/*
+ * The auto scene debug view (#autodebug): a developer tool on the editor's
+ * dark stage. Dense on purpose; clarity over polish.
+ */
+
+.adb {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-5);
+  color: var(--stage-text);
+}
+.adb-head p {
+  margin: var(--space-2) 0 var(--space-3);
+  max-width: 80ch;
+}
+.adb-actions,
+.adb-section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.adb-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.adb-status {
+  font-weight: 700;
+}
+.adb-link {
+  color: var(--c-mint);
+  font-weight: 700;
+}
+.adb-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.adb-select {
+  width: auto;
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.adb-warn {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius);
+  background: var(--surface);
+  border-left: 4px solid var(--c-butter);
+}
+.adb-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4);
+  margin: 0;
+}
+.adb-fact dd {
+  margin: 4px 0 0;
+  font-weight: 700;
+}
+
+/* ---------- Timeline ---------- */
+
+.adb-timeline {
+  display: flex;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-near-black);
+  overflow: hidden;
+}
+.adb-labels {
+  flex: 0 0 150px;
+  border-right: 2px solid var(--c-ink);
+  background: var(--surface);
+}
+.adb-label {
+  display: flex;
+  align-items: center;
+  padding: 0 var(--space-2);
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--stage-muted);
+}
+.adb-ruler-label,
+.adb-ruler {
+  height: 22px;
+}
+.adb-scroll {
+  flex: 1;
+  overflow-x: auto;
+}
+.adb-content {
+  position: relative;
+  cursor: crosshair;
+}
+.adb-ruler {
+  position: relative;
+  border-bottom: 1px solid rgb(255 255 255 / 0.15);
+}
+.adb-tick {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  padding-left: 3px;
+  border-left: 1px solid rgb(255 255 255 / 0.25);
+  font-size: 11px;
+  line-height: 22px;
+  color: var(--stage-muted);
+}
+.adb-track {
+  position: relative;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+}
+.adb-wave {
+  display: block;
+}
+.adb-bar {
+  position: absolute;
+  height: 20px;
+  padding: 0 4px;
+  overflow: hidden;
+  border: 1px solid rgb(0 0 0 / 0.5);
+  border-radius: 4px;
+  background: var(--c-slate);
+  color: var(--c-ink);
+  font: 700 11px/18px var(--font-body);
+  text-align: left;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.adb-bar.is-selected {
+  outline: 2px solid var(--c-white);
+  outline-offset: 1px;
+  z-index: 2;
+}
+.adb-bar.is-speech {
+  background: rgb(6 214 160 / 0.45);
+  cursor: default;
+}
+.adb-bar.is-window {
+  background: transparent;
+  border: 2px dashed #8ecdf8;
+  color: #8ecdf8;
+  cursor: default;
+}
+.adb-bar.is-word {
+  background: var(--c-ice);
+}
+.adb-bar.is-dropped {
+  background: #ff5d73;
+  color: var(--c-white);
+  text-decoration: line-through;
+}
+.adb-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: var(--c-mint);
+  pointer-events: none;
+  display: none;
+  z-index: 3;
+}
+
+/* ---------- Knobs ---------- */
+
+.adb-knobs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: var(--space-4);
+  align-items: start;
+}
+.adb-knobset {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: var(--space-3);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.adb-knobset p {
+  margin: 0 0 4px;
+  font-size: 13px;
+}
+.adb-knob {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  align-items: center;
+  gap: var(--space-2);
+  font: 600 13px/1.2 ui-monospace, monospace;
+}
+.adb-knob .dt-input {
+  padding: 4px 8px;
+  font-size: 14px;
+}
+.adb-knob > span {
+  overflow-wrap: anywhere;
+}
+.adb-knob.is-changed span {
+  color: var(--c-butter);
+}
+
+/* ---------- Tables ---------- */
+
+.adb-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.adb-table--compact {
+  width: auto;
+}
+.adb-table th,
+.adb-table td {
+  padding: 4px 8px;
+  border-bottom: 1px solid rgb(255 255 255 / 0.08);
+  text-align: left;
+  vertical-align: top;
+}
+.adb-table th {
+  position: sticky;
+  top: 0;
+  background: var(--surface);
+  font-weight: 800;
+  color: var(--stage-muted);
+}
+.adb-table tbody tr {
+  cursor: pointer;
+}
+.adb-table tbody tr:hover {
+  background: rgb(255 255 255 / 0.05);
+}
+.adb-table tr.is-selected {
+  background: rgb(6 214 160 / 0.18);
+}
+.adb-table tr.is-dropped td {
+  color: #ff8fa3;
+}
+.adb-scroll-table {
+  max-height: 420px;
+  overflow: auto;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: var(--radius);
+}
+.adb-chip {
+  display: inline-block;
+  min-width: 28px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  color: var(--c-ink);
+  font-weight: 800;
+  text-align: center;
+}
+
+/* ---------- Speakers ---------- */
+
+.adb-speakers {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--space-5);
+  align-items: start;
+}
+.adb-matrix-wrap {
+  overflow-x: auto;
+}
+.adb-matrix {
+  display: grid;
+  gap: 1px;
+}
+.adb-matrix-head,
+.adb-matrix-row {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--stage-muted);
+  font: 700 10px/1 var(--font-body);
+  cursor: pointer;
+}
+.adb-matrix-head {
+  border-bottom: 4px solid;
+}
+.adb-matrix-row {
+  border-right: 4px solid;
+  text-align: right;
+  padding-right: 4px;
+}
+.adb-matrix-row.is-selected {
+  color: var(--c-white);
+}
+.adb-cell {
+  display: grid;
+  place-items: center;
+  font-size: 9px;
+  color: rgb(0 0 0 / 0.75);
+}
+.adb-cell.is-hot {
+  outline: 1px solid var(--c-white);
+  outline-offset: -1px;
+}
+.adb-cell.is-cross {
+  filter: brightness(1.25);
+}
+.adb-legend {
+  max-width: 60ch;
+  font-size: 12px;
+}
+.adb-speakers p {
+  font-size: 13px;
+}
+.adb-steps {
+  margin: 0;
+  padding-left: 1.4em;
+  font-size: 13px;
+  line-height: 1.6;
+}

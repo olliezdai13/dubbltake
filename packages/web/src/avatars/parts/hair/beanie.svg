@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Beanie</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M27 46Q27 16 60 16Q93 16 93 46Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="60" cy="13" r="6" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <!-- The band goes over the eyes, like a real hat (README, "Layers"). -->
+  <g id="fringe">
+    <rect x="22" y="44" width="76" height="12" rx="5" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M32 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M40 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M48 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M56 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M64 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M72 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M80 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+    <path d="M88 47v6" fill="none" stroke="#14101f" stroke-width="2" stroke-opacity="0.35"/>
+  </g>
+</svg>

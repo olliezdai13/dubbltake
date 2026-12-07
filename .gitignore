@@ -1,0 +1,57 @@
+# Dependencies
+node_modules/
+.venv/
+venv/
+__pycache__/
+*.pyc
+*.egg-info/
+
+# Build output
+dist/
+build/
+*.tsbuildinfo
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+
+# Logs and caches
+*.log
+.cache/
+.pytest_cache/
+.ruff_cache/
+coverage/
+
+# Media (scenes are hosted separately; never commit video or audio)
+*.mp4
+*.mov
+*.mkv
+*.webm
+*.wav
+*.mp3
+*.m4a
+*.aac
+*.ogg
+*.opus
+*.flac
+
+# Local starter pack build (npm run scenes:build)
+.starter-pack/
+
+# OS and editors
+.DS_Store
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
+# Cloudflare Wrangler local state
+.wrangler/
+
+# Local AI agent instructions and settings
+CLAUDE.md
+GEMINI.md
+AGENTS.md
+.claude/
+.gemini/
+.cursor/

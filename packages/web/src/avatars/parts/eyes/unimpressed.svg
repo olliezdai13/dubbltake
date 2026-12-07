@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Eyes: Unimpressed</title>
+  <g id="eyes">
+    <path d="M41 63h18a9 7 0 0 1 -18 0z" fill="#ffffff" stroke="#14101f" stroke-width="3"/>
+    <circle cx="54" cy="66" r="3.5" fill="#14101f"/>
+    <path d="M61 63h18a9 7 0 0 1 -18 0z" fill="#ffffff" stroke="#14101f" stroke-width="3"/>
+    <circle cx="74" cy="66" r="3.5" fill="#14101f"/>
+  </g>
+</svg>

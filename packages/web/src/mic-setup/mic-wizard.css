@@ -1,0 +1,627 @@
+/*
+ * The mic setup wizard (MicWizard.tsx, MicWizardView.tsx): a dark card with
+ * a butter shadow, unlike the bright landing page, so it reads as a setting
+ * that matters. Light panels inside it hold results and lists.
+ */
+
+.mw-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  /* Flex with auto margins: a card taller than the screen scrolls instead of being cut off at the top. */
+  display: flex;
+  overflow-y: auto;
+  /* The top leaves room for the badge sticking out of the card. */
+  padding: max(52px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+  background: rgb(20 16 31 / 0.72);
+}
+.mw-dialog {
+  width: min(500px, 100%);
+  margin: auto;
+  animation: mw-in 0.4s var(--ease-bounce) both;
+}
+.mw-dialog:focus {
+  outline: none;
+}
+@keyframes mw-in {
+  from {
+    transform: scale(0.85) translateY(20px);
+    opacity: 0;
+  }
+}
+
+.mw-card {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  padding: 44px 24px 22px;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  background: var(--c-near-black);
+  color: var(--c-ice);
+  box-shadow: 8px 8px 0 var(--c-butter);
+  text-align: center;
+  font-family: var(--font-body);
+}
+.mw-badge {
+  position: absolute;
+  top: -36px;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: var(--outline-thick);
+  border-radius: 50%;
+  background: var(--c-butter);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+.mw-kicker {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 900;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-butter);
+}
+.mw-title {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.05;
+  color: var(--c-white);
+}
+.mw-title:focus {
+  outline: none;
+}
+.mw-body {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-3);
+  width: 100%;
+}
+.mw-sr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* ---- Progress: Mic, Volume, Sync ---- */
+
+.mw-progress {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  margin: 0 0 var(--space-1);
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  font-weight: 800;
+}
+.mw-progress-step {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ice-muted);
+}
+.mw-progress-step.is-now,
+.mw-progress-step.is-done {
+  color: var(--c-white);
+}
+.mw-progress-step.is-skipped {
+  opacity: 0.6;
+}
+.mw-progress-dot {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid currentColor;
+  border-radius: 50%;
+  color: var(--c-ink);
+}
+.mw-progress-step.is-todo .mw-progress-dot,
+.mw-progress-step.is-skipped .mw-progress-dot {
+  border-color: var(--c-ice-muted);
+}
+.mw-progress-step.is-skipped .mw-progress-dot {
+  border-style: dashed;
+}
+.mw-progress-step.is-now .mw-progress-dot {
+  border-color: var(--c-butter);
+  background: var(--c-butter);
+  box-shadow: 0 0 0 0 rgb(255 209 102 / 0.6);
+  animation: mw-now 1.4s ease-out infinite;
+}
+.mw-progress-step.is-done .mw-progress-dot {
+  border-color: var(--c-mint);
+  background: var(--c-mint);
+}
+.mw-progress-note {
+  font-weight: 700;
+}
+@keyframes mw-now {
+  to {
+    box-shadow: 0 0 0 8px rgb(255 209 102 / 0);
+  }
+}
+
+/* ---- Text ---- */
+
+.mw-lede {
+  max-width: 38ch;
+  margin: 0;
+  line-height: 1.45;
+  font-weight: 700;
+  color: var(--c-ice);
+}
+.mw-instruction {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--c-white);
+}
+.mw-question {
+  margin: var(--space-2) 0 0;
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--c-white);
+}
+.mw-tip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-weight: 800;
+  color: var(--c-white);
+}
+.mw-tip svg {
+  flex: none;
+  color: var(--c-butter);
+}
+.mw-footnote {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-ice-muted);
+}
+
+/* ---- Start: what's coming, then speakers or headphones ---- */
+
+.mw-preview {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mw-preview-item {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 12px 8px 10px;
+  border: 2px solid var(--c-slate);
+  border-radius: var(--radius);
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--c-ice);
+}
+.mw-preview-icon {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: var(--c-slate);
+  color: var(--c-butter);
+}
+.mw-preview-n {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 11px;
+  font-weight: 900;
+  color: var(--c-ice-muted);
+}
+
+.mw-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--space-3);
+  width: 100%;
+}
+.mw-choice {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 16px 10px 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: 4px 4px 0 var(--c-butter);
+  font: inherit;
+  cursor: pointer;
+  transition:
+    transform 0.12s var(--ease-out),
+    box-shadow 0.12s var(--ease-out),
+    background 0.12s;
+}
+.mw-choice:hover {
+  transform: translate(-1px, -1px);
+  box-shadow: 5px 5px 0 var(--c-butter);
+  background: #fffaf0;
+}
+.mw-choice:active {
+  transform: translate(3px, 3px);
+  box-shadow: 1px 1px 0 var(--c-butter);
+}
+.mw-choice:focus-visible {
+  outline: 3px solid var(--c-mint);
+  outline-offset: 3px;
+}
+.mw-choice svg {
+  margin-bottom: 4px;
+}
+.mw-choice-name {
+  font-family: var(--font-display);
+  font-size: 22px;
+}
+.mw-choice-note {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+
+/* ---- Mic check ---- */
+
+.mw-device {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: 100%;
+  margin: 0;
+  padding: 6px 14px;
+  border: 2px solid var(--c-slate);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  color: var(--c-white);
+  transition: border-color 0.2s;
+}
+.mw-device span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-device svg {
+  flex: none;
+  color: var(--c-butter);
+}
+.mw-device.is-found {
+  border-color: var(--c-mint);
+}
+.mw-device.is-found svg {
+  color: var(--c-mint);
+}
+
+.mw-listening-mic {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--c-slate);
+  color: var(--c-butter);
+}
+.mw-listening {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: min(340px, 100%);
+}
+
+/* ---- Volume: "one, two, three" ---- */
+
+.mw-count {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 0.3em;
+  margin: 0;
+  font-size: 44px;
+  line-height: 1.1;
+}
+.mw-count-word {
+  display: inline-block;
+  color: var(--c-white);
+  opacity: 0.35;
+  transition:
+    opacity 0.15s,
+    color 0.15s;
+}
+.mw-count-word.is-lit {
+  opacity: 1;
+  color: var(--c-butter);
+  animation: mw-pop 0.35s var(--ease-bounce);
+}
+@keyframes mw-pop {
+  from {
+    transform: scale(0.7);
+  }
+}
+
+/* ---- Sync: five clicks ---- */
+
+.mw-clicks {
+  display: flex;
+  gap: 12px;
+  padding: 6px 0;
+}
+.mw-click {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--c-ice-muted);
+  border-radius: 50%;
+}
+.mw-click.is-on {
+  border-color: var(--c-butter);
+  background: var(--c-butter);
+  animation: mw-pop 0.3s var(--ease-bounce);
+}
+
+/* ---- Sync on headphones: listen to the low beats, clap on the high ones ---- */
+
+.mw-beats {
+  display: flex;
+  justify-content: center;
+  gap: 18px;
+  padding: 4px 0;
+}
+.mw-beat-group {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.mw-beat-dots {
+  display: flex;
+  gap: 8px;
+}
+.mw-beat-label {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-ice-muted);
+}
+.mw-beat {
+  width: 22px;
+  height: 22px;
+  border: 3px solid var(--c-ice-muted);
+  border-radius: 50%;
+}
+.mw-beat.is-listen {
+  width: 16px;
+  height: 16px;
+  margin: 3px 0;
+}
+.mw-beat.is-on {
+  border-color: var(--c-butter);
+  background: var(--c-butter);
+}
+.mw-beat.is-listen.is-on {
+  border-color: var(--c-ice);
+  background: var(--c-ice);
+}
+.mw-beat.is-now {
+  animation: mw-pop 0.3s var(--ease-bounce);
+}
+.mw-cue {
+  margin: 0;
+  font-size: 36px;
+  line-height: 1.1;
+  color: var(--c-ice);
+}
+.mw-cue.is-clap {
+  color: var(--c-butter);
+  animation: mw-pop 0.25s var(--ease-bounce);
+}
+
+/* ---- Results, problems and the summary, on light panels ---- */
+
+.mw-result,
+.mw-problem,
+.mw-summary,
+.mw-hear {
+  width: 100%;
+  margin: 0;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+}
+.mw-result {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  padding: 18px 16px 16px;
+  animation: mw-pop 0.3s var(--ease-bounce);
+}
+.mw-result-icon {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--c-mint);
+  font: 900 30px/1 var(--font-display);
+}
+.mw-result.is-warn .mw-result-icon {
+  background: var(--c-butter);
+}
+.mw-result-headline {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 900;
+  line-height: 1.3;
+}
+.mw-result-detail {
+  margin: 0;
+  max-width: 36ch;
+  line-height: 1.4;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.mw-result.is-warn .mw-result-detail {
+  color: var(--c-ink);
+}
+
+.mw-problem {
+  padding: 14px 18px;
+  border-left: 10px solid var(--c-red);
+  text-align: left;
+}
+.mw-problem-message {
+  margin: 0 0 6px;
+  font-weight: 900;
+}
+.mw-problem-tips {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding-left: 1.2em;
+  font-weight: 700;
+  line-height: 1.35;
+  color: var(--c-paper-muted);
+}
+
+.mw-summary {
+  display: grid;
+  padding: 4px 16px;
+}
+.mw-summary-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-3);
+  padding: 10px 0;
+}
+.mw-summary-row + .mw-summary-row {
+  border-top: 1px dashed var(--c-paper-line);
+}
+.mw-summary dt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 900;
+}
+.mw-summary-mark {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-mint);
+}
+.mw-summary-mark.is-skipped {
+  border: 2px dashed var(--c-paper-muted);
+  background: none;
+}
+.mw-summary dd {
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+
+.mw-hear {
+  display: grid;
+  gap: var(--space-2);
+  padding: 14px 16px;
+  text-align: left;
+}
+.mw-hear-title {
+  margin: 0;
+  font-weight: 900;
+}
+.mw-hear-text {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+
+.mw-actions {
+  display: flex;
+  min-height: 56px;
+  justify-content: center;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mw-dialog,
+  .mw-result,
+  .mw-count-word.is-lit,
+  .mw-click.is-on,
+  .mw-beat.is-now,
+  .mw-cue.is-clap {
+    animation: none;
+  }
+  .mw-progress-step.is-now .mw-progress-dot {
+    animation: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .mw-card {
+    padding: 42px 16px 18px;
+    box-shadow: 5px 5px 0 var(--c-butter);
+  }
+  .mw-title {
+    font-size: 30px;
+  }
+  .mw-count {
+    font-size: 34px;
+  }
+  .mw-beats {
+    gap: 12px;
+  }
+  .mw-beat-dots {
+    gap: 5px;
+  }
+  .mw-beat {
+    width: 18px;
+    height: 18px;
+  }
+  .mw-beat.is-listen {
+    width: 14px;
+    height: 14px;
+    margin: 2px 0;
+  }
+  .mw-preview-item {
+    font-size: 12px;
+  }
+  .mw-choice-name {
+    font-size: 19px;
+  }
+  .mw-choice-note {
+    font-size: 12px;
+  }
+}

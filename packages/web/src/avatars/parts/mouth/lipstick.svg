@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Mouth: Lipstick</title>
+  <g id="mouth">
+    <path d="M50 86.5Q54 82 57.5 83.2Q60 84.2 62.5 83.2Q66 82 70 86.5Q60 88.5 50 86.5Z" fill="#d90429" stroke="#14101f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M50 86.5Q60 88.5 70 86.5Q67 93.5 60 93.5Q53 93.5 50 86.5Z" fill="#d90429" stroke="#14101f" stroke-width="2.5" stroke-linejoin="round"/>
+    <path d="M51 86.6Q60 88.8 69 86.6" fill="none" stroke="#14101f" stroke-width="2" stroke-linecap="round"/>
+  </g>
+</svg>

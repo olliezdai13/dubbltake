@@ -1,0 +1,730 @@
+/*
+ * Dubbing desk and waiting room: the dark recording studio. The stage is Navy,
+ * raised surfaces Slate, and the script card is the brightest, most readable
+ * thing on screen. Motion is kept low-key: this is the quiet room.
+ */
+
+.dt-dub {
+  height: 100%;
+}
+.dt-dub-notice {
+  display: grid;
+  place-items: center;
+  min-height: 240px;
+  margin: 0;
+  font: 400 24px/1.2 var(--font-display);
+  color: var(--stage-muted);
+}
+
+/* ---------- Desk ---------- */
+
+.dt-desk {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  max-width: 860px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+
+.dt-desk-top {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dt-desk-progress {
+  font: 400 24px/1 var(--font-display);
+  color: var(--c-mint);
+  white-space: nowrap;
+}
+.dt-desk-progress-of {
+  color: var(--stage-muted);
+}
+
+.dt-desk-pips {
+  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.dt-desk-pip {
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 2px solid var(--c-ice-muted);
+  border-radius: 50%;
+  background: transparent;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+/* Only where there's a real hover, so a tapped pip doesn't stay big. */
+@media (hover: hover) {
+  .dt-desk-pip:hover:not(:disabled) {
+    transform: scale(1.2);
+  }
+}
+.dt-desk-pip:disabled {
+  cursor: default;
+}
+.dt-desk-pip.is-recorded {
+  background: var(--c-butter);
+}
+.dt-desk-pip.is-sent {
+  background: var(--c-mint);
+}
+.dt-desk-pip.is-failed {
+  background: var(--c-red);
+}
+/* Each role's lines are a run of pips; a wider gap starts the next role. */
+.dt-desk-pip.is-role-start {
+  margin-left: 10px;
+}
+.dt-desk-pip.is-current {
+  outline: 3px solid var(--c-ice);
+  outline-offset: 2px;
+}
+
+/* The clip, with a red frame while the mic is live. */
+.dt-desk-video {
+  position: relative;
+  align-self: center;
+  /* Sized by the window's height, so the whole desk fits without scrolling on a laptop. */
+  width: clamp(270px, calc((100vh - 600px) * 1.778), 640px);
+  border-radius: var(--radius);
+  transition: box-shadow var(--dur) var(--ease-out);
+}
+.dt-desk-video.is-live {
+  box-shadow: 0 0 0 5px var(--c-red);
+}
+.dt-desk-video-slot > .scene-video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: contain;
+  background: #000;
+  border: var(--outline-thick);
+  border-radius: var(--radius);
+}
+
+.dt-desk-chip {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-slate);
+  color: var(--c-ice);
+  font-weight: 800;
+  font-size: 14px;
+}
+.dt-desk-chip.is-rec {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+
+/* The script: the most readable text on the screen. */
+/*
+ * A fixed height, so the controls below stay put from line to line. Long
+ * lines shrink until the whole line fits instead (script-fit.ts measures them).
+ */
+.dt-desk-script {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  height: 146px;
+  overflow: hidden;
+  align-self: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 12px 22px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--c-ice);
+  color: var(--c-ink);
+  box-shadow: var(--shadow);
+}
+.dt-desk-role {
+  display: inline-block;
+  padding: 3px 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dt-desk-role--sm {
+  padding: 1px 9px;
+  font-size: 11px;
+}
+/*
+ * The chip's slot: one chip tall, with the old and new chips stacked in the
+ * same cell while they slide past each other, so the script never shifts.
+ */
+.dt-desk-role {
+  align-self: flex-start;
+  flex: none;
+}
+.dt-desk-role-slot {
+  flex: none;
+  display: grid;
+  justify-items: start;
+}
+.dt-desk-role-slot > .dt-desk-role {
+  grid-area: 1 / 1;
+  white-space: nowrap;
+}
+.dt-desk-line {
+  flex: 1;
+  min-height: 0;
+  margin: 8px 0 0;
+  /* The starting size; script-fit.ts sets the size that fits. */
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+  /* Measured while sizing. Only a line too long for the smallest size scrolls. */
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.dt-desk-line-empty {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+
+/* The waveforms of the original line and the take, quietly under the script. */
+.dt-desk-timeline {
+  align-self: center;
+  width: 100%;
+  max-width: 760px;
+  padding: 8px 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+  background: var(--c-slate);
+  color: var(--stage-muted);
+}
+.dt-desk-timeline .voice-timeline {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.dt-desk-timeline .voice-timeline-track {
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: var(--c-navy);
+  overflow: hidden;
+}
+.dt-desk-timeline .voice-timeline-playhead {
+  background: var(--c-mint);
+}
+
+.dt-desk-controls {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.dt-desk-status {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 4px 14px;
+  min-height: 24px;
+  font-weight: 700;
+  color: var(--stage-text);
+  text-align: center;
+}
+.dt-desk-muted {
+  color: var(--stage-muted);
+}
+.dt-desk-ok {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-mint);
+}
+.dt-desk-message {
+  color: var(--c-butter);
+}
+
+/* Finishing with lines unrecorded asks first. */
+/* It takes the controls' place, so the choice is the only thing to do. */
+.dt-desk-confirm {
+  align-self: center;
+  min-height: 82px;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 12px 18px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  box-shadow: var(--shadow);
+  animation: dt-desk-confirm-in var(--dur) var(--ease-out) both;
+}
+@keyframes dt-desk-confirm-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.dt-desk-confirm p {
+  margin: 0;
+}
+.dt-desk-confirm-actions {
+  display: flex;
+  gap: 10px;
+}
+
+.dt-desk-footer {
+  margin-top: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+/* ---------- Waiting room ---------- */
+
+.dt-wait {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 860px;
+  min-height: 100%;
+  margin: 0 auto;
+}
+.dt-wait-head {
+  text-align: center;
+}
+.dt-wait-title {
+  margin: 0;
+  font: 400 40px/1.05 var(--font-display);
+  color: var(--stage-title);
+}
+.dt-wait-sub {
+  margin: 6px 0 0;
+  font-weight: 800;
+  color: var(--c-mint);
+}
+
+.dt-wait-own {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin: 0;
+  padding: 10px 14px 10px 18px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+  background: var(--c-slate);
+  color: var(--stage-text);
+  font-weight: 700;
+}
+.dt-wait-own svg {
+  margin-right: 4px;
+  vertical-align: -3px;
+  color: var(--c-mint);
+}
+.dt-wait-own--spectate {
+  justify-content: center;
+}
+
+.dt-wait-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dt-wait-card {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  padding: 14px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--c-slate);
+  color: var(--stage-text);
+  box-shadow: var(--shadow-sm);
+  transition: background var(--dur) var(--ease-out);
+}
+.dt-wait-card.is-you {
+  outline: 3px solid var(--c-mint);
+  outline-offset: -1px;
+}
+.dt-wait-card.is-done {
+  background: color-mix(in srgb, var(--c-mint) 22%, var(--c-slate));
+}
+.dt-wait-card.is-away {
+  opacity: 0.6;
+}
+.dt-wait-card-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.dt-wait-card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 18px;
+}
+.dt-wait-card-name > span:first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-wait-card-state {
+  margin-left: auto;
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--stage-muted);
+}
+.dt-wait-card-state.is-done {
+  color: var(--c-mint);
+}
+.dt-wait-card-roles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.dt-wait-pips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+}
+.dt-wait-pip {
+  width: 12px;
+  height: 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-navy);
+  transition: background var(--dur) var(--ease-out);
+}
+.dt-wait-pip.is-sent {
+  background: var(--c-mint);
+}
+.dt-wait-count {
+  margin-left: 4px;
+  font: 400 15px/1 var(--font-display);
+  color: var(--stage-muted);
+}
+
+.dt-wait-spectators {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  color: var(--stage-muted);
+  font-weight: 700;
+}
+.dt-wait-spectators-label {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dt-wait-spectator {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.dt-wait-timer {
+  margin-top: auto;
+}
+
+/* ---------- Phones ---------- */
+
+/*
+ * Pips are small dots, but on a touchscreen each one is a bigger target: an
+ * invisible ring around the dot takes the tap.
+ */
+@media (pointer: coarse) {
+  .dt-desk-pip {
+    position: relative;
+  }
+  .dt-desk-pip::after {
+    content: "";
+    position: absolute;
+    inset: -8px -4px;
+  }
+}
+
+/*
+ * Portrait phone (the stage is about 330 to 400px wide). Top to bottom: line
+ * progress, the clip at full width, the script (it takes whatever height is
+ * left), a slim timeline, the status, then the transport at the bottom where
+ * a thumb reaches it. The side buttons drop their captions so all five fit
+ * in a row; the record button keeps its caption ("Record", "Re-record",
+ * "Stop") and stays the biggest thing in the row.
+ */
+@container stage (max-width: 560px) {
+  .dt-desk {
+    gap: 8px;
+  }
+  .dt-desk > * {
+    order: 1;
+  }
+  .dt-desk-top {
+    order: 0;
+    gap: 10px;
+  }
+  .dt-desk-progress {
+    font-size: 20px;
+  }
+  .dt-desk-top .dt-rec {
+    padding: 4px 10px 4px 8px;
+    font-size: 16px;
+  }
+
+  .dt-desk-video {
+    /* The full width, unless the phone is short: then smaller, so the record button stays on screen. */
+    width: min(100%, max(200px, calc((100dvh - 520px) * 1.778)));
+  }
+  .dt-desk-chip {
+    top: 8px;
+    left: 8px;
+  }
+  /* The script grows into the room left over, so a long line gets more lines instead of smaller text. */
+  .dt-desk-script {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 120px;
+    max-height: 240px;
+    padding: 10px 14px 12px;
+    border-radius: var(--radius);
+  }
+  .dt-desk-role-slot {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .dt-desk-role-slot > .dt-desk-role {
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .dt-desk-line {
+    margin-top: 6px;
+  }
+  .dt-desk-line-empty {
+    font-size: 16px;
+  }
+
+  .dt-desk-timeline {
+    --voice-lane-h: 26px;
+    padding: 4px 8px;
+  }
+
+  .dt-desk-status {
+    order: 2;
+    font-size: 14px;
+  }
+
+  .dt-desk-controls,
+  .dt-desk-confirm {
+    order: 3;
+    margin-top: auto;
+  }
+  .dt-desk-controls {
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 4px;
+  }
+  .dt-desk-controls .dt-icon-btn {
+    width: 48px;
+    height: 48px;
+  }
+  .dt-desk-controls .dt-icon-btn.dt-desk-record {
+    width: 72px;
+    height: 72px;
+  }
+  /* Side buttons: icon only, centred on the record button. Their names stay as their labels. */
+  .dt-desk-controls .dt-icon-btn-wrap:not(:has(.dt-desk-record)) {
+    margin-top: 12px;
+  }
+  .dt-desk-controls .dt-icon-btn-wrap:not(:has(.dt-desk-record)) .dt-icon-btn-caption {
+    display: none;
+  }
+
+  .dt-desk-confirm {
+    align-self: stretch;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px 14px;
+    text-align: center;
+  }
+  .dt-desk-confirm-actions {
+    width: 100%;
+  }
+  .dt-desk-confirm-actions > .dt-btn {
+    flex: 1;
+    min-height: 44px;
+    justify-content: center;
+  }
+
+  .dt-desk-footer {
+    order: 4;
+    margin-top: 0;
+  }
+
+  /* Waiting room: one column of compact cards. */
+  .dt-wait {
+    gap: 12px;
+  }
+  .dt-wait-title {
+    font-size: 30px;
+  }
+  .dt-wait-own {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+  .dt-wait-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  .dt-wait-card {
+    gap: 12px;
+    padding: 10px 12px;
+    border-radius: var(--radius);
+  }
+  .dt-wait-card .dt-avatar--lg {
+    --size: 52px;
+  }
+  .dt-wait-card-name {
+    font-size: 16px;
+  }
+  .dt-wait-spectators {
+    gap: 8px 12px;
+  }
+}
+
+/*
+ * A phone held sideways: the clip on the left, the script and the controls
+ * on the right, so the record button is on screen without scrolling.
+ */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .dt-desk {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto auto;
+  grid-template-areas:
+    "top top"
+    "video script"
+    "video timeline"
+    "status controls"
+    "footer controls";
+  gap: 6px 14px;
+  max-width: none;
+  height: 100%;
+  min-height: 0;
+}
+.dt-frame--sideways .dt-desk-top {
+  grid-area: top;
+}
+.dt-frame--sideways .dt-desk-progress {
+  font-size: 20px;
+}
+.dt-frame--sideways .dt-desk-top .dt-rec {
+  padding: 4px 10px 4px 8px;
+  font-size: 16px;
+}
+.dt-frame--sideways .dt-desk-video {
+  grid-area: video;
+  align-self: start;
+  width: min(100%, calc((100dvh - 190px) * 1.778));
+}
+.dt-frame--sideways .dt-desk-script {
+  grid-area: script;
+  align-self: stretch;
+  height: auto;
+  min-height: 72px;
+  max-width: none;
+  padding: 8px 14px 10px;
+  border-radius: var(--radius);
+}
+.dt-frame--sideways .dt-desk-role-slot {
+  min-width: 0;
+  max-width: 100%;
+}
+.dt-frame--sideways .dt-desk-role-slot > .dt-desk-role {
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dt-frame--sideways .dt-desk-line {
+  margin-top: 4px;
+}
+.dt-frame--sideways .dt-desk-timeline {
+  grid-area: timeline;
+  max-width: none;
+  --voice-lane-h: 22px;
+  padding: 4px 8px;
+}
+.dt-frame--sideways .dt-desk-status {
+  grid-area: status;
+  font-size: 14px;
+}
+.dt-frame--sideways .dt-desk-controls,
+.dt-frame--sideways .dt-desk-confirm {
+  grid-area: controls;
+}
+.dt-frame--sideways .dt-desk-controls {
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 4px;
+}
+.dt-frame--sideways .dt-desk-controls .dt-icon-btn {
+  width: 48px;
+  height: 48px;
+}
+.dt-frame--sideways .dt-desk-controls .dt-icon-btn.dt-desk-record {
+  width: 64px;
+  height: 64px;
+}
+.dt-frame--sideways .dt-desk-controls .dt-icon-btn-wrap:not(:has(.dt-desk-record)) {
+  margin-top: 8px;
+}
+.dt-frame--sideways .dt-desk-controls .dt-icon-btn-wrap:not(:has(.dt-desk-record)) .dt-icon-btn-caption {
+  display: none;
+}
+.dt-frame--sideways .dt-desk-confirm {
+  align-self: stretch;
+  min-height: 0;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px 12px;
+}
+.dt-frame--sideways .dt-desk-footer {
+  grid-area: footer;
+  margin-top: 0;
+  align-self: end;
+}
+
+.dt-frame--sideways .dt-wait-title {
+  font-size: 30px;
+}
+

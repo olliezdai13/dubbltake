@@ -1,0 +1,1896 @@
+/*
+ * The Scene library (SceneBrowser.tsx). One layout everywhere: a red
+ * header with Done, shelves of big thumbnail cards that swipe sideways (or
+ * one page's grid), and the host's In the game tray or a player's vote bar
+ * along the bottom. A large dialog on wide screens, full screen on
+ * phones. It hangs off <body>, outside the stage, so the shell follows the
+ * viewport (@media); what's inside follows the browser's own width
+ * (@container sb).
+ */
+
+.sb-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgb(20 16 31 / 0.6);
+}
+
+.sb {
+  --sb-pad: 24px;
+  container: sb / inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: min(1120px, 100%);
+  /* A fixed height, not a cap: the tiles always scroll inside, and the dialog doesn't jump as filters change. */
+  height: min(860px, calc(100vh - 48px));
+  height: min(860px, calc(100dvh - 48px));
+  overflow: hidden;
+  color: var(--c-ink);
+  font-family: var(--font-body);
+  background: var(--c-white);
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: sb-pop var(--dur) var(--ease-bounce);
+}
+.sb *,
+.sb *::before,
+.sb *::after {
+  box-sizing: border-box;
+}
+.sb:focus {
+  outline: none;
+}
+
+@keyframes sb-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+@keyframes sb-up {
+  from {
+    transform: translateY(40px);
+    opacity: 0;
+  }
+}
+
+/* ---------- Header: always on top, so Done never scrolls away ---------- */
+
+.sb-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 12px 16px 12px var(--sb-pad);
+  color: var(--c-white);
+  background: var(--c-red);
+  border-bottom: var(--outline-thick);
+}
+.sb-title {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font: 400 1.75rem/1 var(--font-display);
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  overflow: hidden;
+}
+/* Phones: the back button keeps just its arrow, and All scenes just its magnifier, so the title has room. */
+@container sb (max-width: 480px) {
+  .sb-back-text,
+  .sb-head-btn-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .sb-back {
+    padding: 0 12px;
+  }
+  .sb-head-btn {
+    padding: 0 12px;
+  }
+  .sb-count {
+    padding: 4px 10px;
+    font-size: 0.8rem;
+  }
+}
+/* The narrowest phones: a smaller title, no icon. */
+@container sb (max-width: 360px) {
+  .sb-head .sb-title {
+    font-size: 1.2rem;
+  }
+  .sb-title .lb-icon {
+    display: none;
+  }
+  .sb-head {
+    gap: 8px;
+  }
+}
+/* On details the back button takes its place; the title still names the dialog. */
+.sb-title.is-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.sb-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-height: 44px;
+  padding: 0 16px 0 12px;
+  font: 800 15px/1 var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+}
+.sb-back:active {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.sb-back:focus-visible,
+.sb-head-btn:focus-visible,
+.sb-link:focus-visible,
+.sb-seg-opt:focus-visible,
+.sb-browse-all:focus-visible,
+.sb-more-btn:focus-visible,
+.sb-slot-remove:focus-visible,
+.sb-add:focus-visible,
+.sb-search-clear:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+.sb-count {
+  flex: none;
+  padding: 6px 11px;
+  font: 900 0.9rem/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  white-space: nowrap;
+}
+/* All the game's rounds are picked: Mint, like a finished thing. */
+.sb-count.is-full {
+  background: var(--c-mint);
+}
+/* A try to add with the game full: the count shakes, as it's what says why. */
+.sb-count.is-nudged {
+  animation: sb-shake 380ms var(--ease-out);
+}
+@keyframes sb-shake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  20% {
+    transform: translateX(-5px) rotate(-2deg);
+  }
+  40% {
+    transform: translateX(5px) rotate(2deg);
+  }
+  60% {
+    transform: translateX(-3px);
+  }
+  80% {
+    transform: translateX(3px);
+  }
+}
+.sb-done.dt-btn {
+  flex: none;
+  min-height: 44px;
+}
+
+/* ---------- Search, and All scenes' quiet controls ---------- */
+
+.sb-tools {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 18px 0 4px;
+}
+.sb-tools--shelf {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+.sb-search {
+  position: relative;
+  display: flex;
+  align-items: center;
+  max-width: 560px;
+  min-width: 0;
+}
+/* Beside Get all on a shelf's page, the search takes the room. */
+.sb-tools--shelf .sb-search {
+  flex: 1 1 280px;
+}
+.sb-search > .lb-icon {
+  position: absolute;
+  left: 15px;
+  color: var(--c-paper-muted);
+  pointer-events: none;
+}
+/* Flat, not chunky: it's a place to type, not a button. 16px, so iPhone doesn't zoom in on it. */
+.sb-search-input.dt-input {
+  padding: 11px 46px;
+  font-size: 16px;
+  appearance: none;
+  background: var(--c-paper-line);
+  border-color: transparent;
+  box-shadow: none;
+}
+.sb-search-input.dt-input:focus {
+  background: var(--c-white);
+  border-color: var(--c-ink);
+}
+.sb-search-input::-webkit-search-cancel-button {
+  appearance: none;
+}
+.sb-search-clear {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  color: var(--c-paper-muted);
+  background: none;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sb-search-clear .lb-icon {
+  transform: rotate(45deg);
+}
+
+/* One row of plain-text controls; the order sits at the far end. */
+.sb-filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+}
+/* All / Public / Custom: a small switch, as it's one of three. */
+.sb-seg {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  background: var(--c-paper-line);
+  border-radius: 12px;
+}
+.sb-seg-opt {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 14px;
+  font: 800 0.9rem/1 var(--font-body);
+  color: var(--c-paper-muted);
+  background: none;
+  border: 0;
+  border-radius: 9px;
+  cursor: pointer;
+}
+.sb-seg-opt.is-on {
+  color: var(--c-ink);
+  background: var(--c-white);
+  box-shadow: 0 0 0 1.5px var(--c-ink);
+}
+/* A native select drawn as text with a caret; filled grey while it narrows the list. */
+.sb-quiet {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 10px;
+}
+.sb-quiet::after {
+  content: "";
+  position: absolute;
+  right: 10px;
+  width: 7px;
+  height: 7px;
+  border-right: 2.5px solid currentColor;
+  border-bottom: 2.5px solid currentColor;
+  transform: translateY(-2px) rotate(45deg);
+  pointer-events: none;
+}
+.sb-quiet.is-on {
+  background: var(--c-paper-line);
+}
+.sb-quiet-select {
+  min-height: 34px;
+  padding: 0 28px 0 10px;
+  font: 800 0.95rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: none;
+  border: 0;
+  border-radius: 10px;
+  appearance: none;
+  cursor: pointer;
+}
+.sb-quiet-select:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 1px;
+}
+.sb-sort {
+  margin-left: auto;
+}
+/* Text-only actions: See all, Get all, Clear. */
+.sb-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 0 4px;
+  font: 800 0.92rem/1 var(--font-body);
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sb-link:hover {
+  text-decoration: underline;
+}
+.sb-clear {
+  color: var(--c-paper-muted);
+  text-decoration: underline;
+}
+.sb-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---------- The tiles ---------- */
+
+.sb-scroll {
+  flex: 1;
+  min-height: 0;
+  padding: 0 var(--sb-pad) 32px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+
+.sb-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr));
+  gap: 28px 22px;
+  margin: 20px 0 0;
+  /* Room for the tiles' hard shadows. */
+  padding: 0 8px 8px 0;
+  list-style: none;
+}
+
+.sb-tile {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+/*
+ * A card's picture has no drop shadow, so its outline (Mint in the game,
+ * Butter for this player's vote) is the only thing round it.
+ */
+.sb-tile-pic {
+  --pic-ring: 0px;
+  --pic-ring-colour: transparent;
+  position: relative;
+  display: block;
+  border-radius: var(--radius);
+  box-shadow: 0 0 0 var(--pic-ring) var(--pic-ring-colour);
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    filter var(--dur-fast) var(--ease-out);
+}
+.lb-thumb.sb-tile-thumb {
+  display: grid;
+  width: 100%;
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+.sb-detail-thumb.is-missing .lb-icon {
+  width: 56px;
+  height: 56px;
+}
+.sb-tile-thumb.is-missing .lb-icon {
+  width: 34px;
+  height: 34px;
+}
+/* The role count and length, as two dark chips in the thumbnail's corner. */
+.sb-tile-badges {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  display: flex;
+  gap: 5px;
+}
+.sb-tile-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  font: 900 0.82rem/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-white);
+  background: rgb(20 16 31 / 0.85);
+  border-radius: 8px;
+}
+.sb-tile-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 0 2px;
+}
+.sb-tile-text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+/* The title is the tile's button; it stretches over the whole tile, so a tap anywhere opens the details. */
+.sb-tile-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  padding: 0;
+  font: 400 1.25rem/1.15 var(--font-display);
+  letter-spacing: 0.01em;
+  color: var(--c-ink);
+  text-align: left;
+  overflow-wrap: anywhere;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.sb-tile-name::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius);
+}
+.sb-tile-name:focus-visible {
+  outline: none;
+}
+.sb-tile:has(.sb-tile-name:focus-visible) .sb-tile-pic {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+@media (hover: hover) {
+  /* The card lifts when it's the card being pointed at, not one of its buttons or chips, which have their own hover. */
+  .sb-tile:not(.sb-tile--skeleton):hover:not(:has(.sb-add:hover, .sb-vote:hover, .sb-own:hover)) .sb-tile-pic {
+    transform: translateY(-3px);
+    filter: brightness(1.06);
+  }
+}
+/* The film it's from, plain and small over the name (scene-source.ts). */
+.sb-tile-source {
+  font: 800 0.8rem/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-add {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-mint);
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast);
+}
+.sb-add:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--c-ink);
+}
+.sb-add:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  background: var(--c-mint-deep);
+  box-shadow: none;
+}
+.sb-add:disabled {
+  cursor: default;
+}
+.sb-add.is-added {
+  color: var(--c-mint-deep);
+  background: var(--c-white);
+  border-color: var(--c-mint-deep);
+  box-shadow: none;
+}
+/* A tick: pressing it takes the scene out. Where there's a mouse, hovering shows that with a red x. */
+.sb-add.is-added:hover:not(:disabled),
+.sb-add.is-added:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+.sb-add-on,
+.sb-add-off {
+  display: grid;
+  place-items: center;
+}
+.sb-add-off {
+  display: none;
+}
+@media (hover: hover) {
+  .sb-add.is-added:hover:not(:disabled) {
+    color: var(--c-red);
+    background: color-mix(in srgb, var(--c-red) 10%, white);
+    border-color: var(--c-red);
+  }
+  .sb-add.is-added:hover .sb-add-on {
+    display: none;
+  }
+  .sb-add.is-added:hover .sb-add-off {
+    display: grid;
+  }
+}
+/* The game is full: greyed, but pressing it still answers, with a shake. */
+.sb-add.is-blocked,
+.sb-add.is-blocked:hover,
+.sb-add.is-blocked:active {
+  opacity: 0.4;
+  cursor: not-allowed;
+  transform: none;
+  background: var(--c-mint);
+  box-shadow: none;
+}
+.sb-detail-add.dt-btn.is-blocked,
+.sb-detail-add.dt-btn.is-blocked:hover,
+.sb-detail-add.dt-btn.is-blocked:active {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+  box-shadow: var(--shadow-xs);
+}
+.sb-detail-add.dt-btn.is-shaking,
+.sb-add.is-blocked.is-shaking {
+  animation: sb-shake 380ms var(--ease-out);
+}
+.sb-spinner {
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--c-ink);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: sb-spin 0.8s linear infinite;
+}
+@keyframes sb-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.sb-skel {
+  display: block;
+  background: var(--c-paper-line);
+  border-radius: var(--radius-sm);
+}
+.sb-skel-pic {
+  aspect-ratio: 16 / 9;
+  border-radius: var(--radius);
+}
+.sb-skel-line {
+  width: 70%;
+  height: 18px;
+}
+.sb-skel-line.is-short {
+  width: 35%;
+  height: 14px;
+  margin-top: -4px;
+}
+
+.sb-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  font-weight: 800;
+  background: color-mix(in srgb, var(--c-butter) 35%, white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+}
+.sb-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 16px;
+  text-align: center;
+}
+.sb-empty-title {
+  margin: 0;
+  font: 400 1.4rem/1.1 var(--font-display);
+  color: var(--c-paper-muted);
+}
+
+.sb-toast {
+  position: absolute;
+  left: 50%;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  z-index: 3;
+  width: max-content;
+  max-width: calc(100% - 32px);
+  margin: 0;
+  padding: 10px 18px;
+  font-weight: 800;
+  color: var(--c-white);
+  background: var(--c-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-sm);
+  transform: translateX(-50%);
+}
+
+/* ---------- Details ---------- */
+
+.sb-detail {
+  display: grid;
+  gap: 24px;
+  padding-top: 22px;
+  animation: sb-drop var(--dur) var(--ease-out);
+}
+@container sb (min-width: 760px) {
+  .sb-detail {
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    align-items: start;
+    gap: 32px;
+  }
+}
+.lb-thumb.sb-detail-thumb {
+  display: grid;
+  width: 100%;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.sb-detail-title {
+  margin: 4px 0 0;
+}
+.sb-detail-thumb + .sb-detail-title {
+  margin-top: 20px;
+}
+.sb-detail-title {
+  font: 400 2rem/1.05 var(--font-display);
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.sb-detail-pack {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 20px 0 0;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+.sb-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 20px;
+  padding: 0;
+  list-style: none;
+}
+.sb-stats li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 12px;
+  font: 800 0.88rem/1 var(--font-body);
+  background: var(--c-paper-line);
+  border-radius: var(--radius-pill);
+}
+.sb-detail-add.dt-btn {
+  min-width: 200px;
+}
+.sb-detail-side {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+.sb-panel {
+  padding: 16px 18px 18px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.sb-panel-title {
+  margin: 0 0 12px;
+  font: 400 1.25rem/1.1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+.sb-panel-note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.sb-roles {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.sb-role {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 5px 10px;
+  align-items: baseline;
+}
+.sb-role-name {
+  font-weight: 900;
+  overflow-wrap: anywhere;
+}
+.sb-role-lines {
+  font: 800 0.82rem/1 var(--font-body);
+  color: var(--c-paper-muted);
+  font-variant-numeric: tabular-nums;
+}
+.sb-role-bar {
+  grid-column: 1 / -1;
+  height: 12px;
+  overflow: hidden;
+  background: var(--c-paper-line);
+  border-radius: var(--radius-pill);
+}
+.sb-role-bar span {
+  display: block;
+  height: 100%;
+  min-width: 12px;
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.sb-licence {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sb-licence p {
+  margin: 0;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.sb-licence a {
+  color: var(--c-ink);
+  text-underline-offset: 3px;
+}
+.sb-licence-name {
+  padding: 5px 12px;
+  font-weight: 900;
+  text-decoration: none;
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.sb-licence-credit {
+  font-size: 0.9rem;
+  color: var(--c-paper-muted);
+}
+
+/* ---------- Phones: full screen ---------- */
+
+@media (max-width: 640px), (max-height: 500px) {
+  .sb-backdrop {
+    padding: 0;
+    align-items: stretch;
+  }
+  .sb {
+    --sb-pad: max(16px, env(safe-area-inset-left), env(safe-area-inset-right));
+    width: 100%;
+    height: 100%;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    animation-name: sb-up;
+  }
+  .sb-head {
+    min-height: 0;
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px var(--sb-pad);
+  }
+  .sb-title {
+    gap: 8px;
+    font-size: 1.4rem;
+  }
+  .sb-search {
+    max-width: none;
+  }
+  .sb-scroll {
+    padding-bottom: max(32px, calc(env(safe-area-inset-bottom) + 16px));
+  }
+  .sb-grid {
+    gap: 26px 18px;
+  }
+  .sb-detail-title {
+    font-size: 1.7rem;
+  }
+  .sb-detail-add.dt-btn {
+    width: 100%;
+  }
+}
+
+/*
+ * Short screens (a phone held sideways): the header alone stays put, with
+ * Done; everything else scrolls, which would otherwise get a sliver of
+ * the height. The tray and vote bar scroll with it too.
+ */
+@media (max-height: 500px) {
+  .sb {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .sb-head {
+    position: sticky;
+    top: 0;
+    z-index: 4;
+  }
+  .sb-scroll {
+    flex: none;
+    min-height: auto;
+    overflow: visible;
+  }
+  .sb-toast {
+    position: fixed;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sb-count.is-nudged,
+  .sb-detail-add.dt-btn.is-shaking,
+  .sb-add.is-blocked.is-shaking {
+    animation: none;
+  }
+  .sb,
+  .sb-detail,
+  .sb-refresh-spin {
+    animation: none;
+  }
+  .sb-spinner {
+    animation-duration: 2.4s;
+  }
+}
+
+/* ---------- Yours, and the room's scenes ---------- */
+
+/* Your custom scenes with none yet: what the page is for, under the upload card. */
+.sb-empty-sub.sb-custom-about {
+  max-width: 420px;
+  margin: 18px auto 0;
+  text-align: center;
+}
+.sb-empty-sub {
+  margin: 0;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+
+/* Files dragged over the browser: the whole of it takes them. */
+.sb.is-drop {
+  outline: 4px dashed var(--c-mint-deep);
+  outline-offset: -10px;
+}
+.sb-drop {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 10px;
+  font: 400 1.5rem/1.1 var(--font-display);
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-mint) 30%, rgb(255 255 255 / 0.9));
+  pointer-events: none;
+}
+
+/* New to Yours this visit, or a host's scene the player already has. */
+
+/* Details: the add or get button, and a library scene's facts. */
+.sb-detail-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+.sb-detail-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 16px;
+  font-weight: 800;
+  background: var(--c-paper-line);
+  border-radius: var(--radius-pill);
+}
+.sb-detail-note {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.sb-facts-list {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 16px;
+  margin: 0 0 14px;
+}
+.sb-facts-list dt {
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.sb-facts-list dd {
+  margin: 0;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.sb-facts-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.sb-facts-actions .dt-btn {
+  min-height: 40px;
+}
+.sb-facts-remove.dt-btn:hover:not(:disabled) {
+  --btn-bg: var(--c-red);
+  --btn-fg: var(--c-white);
+}
+.sb-facts-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  background: color-mix(in srgb, var(--c-red) 12%, white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+}
+.sb-facts-confirm p {
+  margin: 0;
+  font-weight: 800;
+}
+@media (pointer: coarse) {
+  .sb-facts-actions .dt-btn,
+  .sb-link,
+  .sb-seg-opt,
+  .sb-quiet-select {
+    min-height: 44px;
+  }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .sb-detail-actions .dt-btn {
+    width: 100%;
+  }
+}
+
+/* ---------- Header: All scenes ---------- */
+
+/* Quieter than Done: white text on the red, a light outline. */
+.sb-head-btn {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  padding: 0 14px;
+  font: 800 15px/1 var(--font-body);
+  color: var(--c-white);
+  background: rgb(255 255 255 / 0.14);
+  border: 2px solid rgb(255 255 255 / 0.55);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.sb-head-btn:hover {
+  background: rgb(255 255 255 / 0.24);
+}
+
+/* ---------- Shelves ---------- */
+
+/* Three bands, each the dialog's full width with its own background, ruled in Ink between. */
+.sb-shelves {
+  display: flex;
+  flex-direction: column;
+  margin: 0 calc(-1 * var(--sb-pad));
+}
+.sb-shelf {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  margin: 0 calc(-1 * var(--sb-pad));
+  padding: 12px var(--sb-pad) 4px;
+}
+.sb-shelf + .sb-shelf {
+  border-top: 1px solid color-mix(in srgb, var(--c-ink) 10%, transparent);
+}
+.sb-shelf--fit {
+  background: color-mix(in srgb, var(--c-mint) 6%, var(--c-white));
+}
+.sb-shelf--quick {
+  background: color-mix(in srgb, var(--c-paper-line) 65%, var(--c-white));
+}
+.sb-shelf--yours {
+  background: color-mix(in srgb, var(--c-skin-lilac) 18%, var(--c-white));
+}
+.sb-shelf--others {
+  background: color-mix(in srgb, var(--c-skin-lilac) 34%, var(--c-white));
+}
+.sb-shelf-head {
+  display: flex;
+  align-items: center;
+  gap: 6px 14px;
+}
+/* A shelf inside a section: a plain body-font title, so it never reads like a scene's name. */
+.sb-shelf-title {
+  margin: 0 auto 0 0;
+  font: 900 1.05rem/1.2 var(--font-body);
+  letter-spacing: 0.01em;
+}
+.sb-shelf-head .sb-skel-line {
+  width: 200px;
+}
+/* A row that swipes sideways, bleeding to the dialog's edges. */
+.sb-row {
+  display: flex;
+  gap: 20px;
+  margin: 0 calc(-1 * var(--sb-pad));
+  padding: 6px var(--sb-pad) 12px;
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+  list-style: none;
+}
+.sb-row::-webkit-scrollbar {
+  display: none;
+}
+/* Big enough on any desktop for the picture to show past its chips: about three across a full-size library, never under 270px. */
+.sb-row > * {
+  flex: 0 0 clamp(270px, 34cqi, 380px);
+}
+.sb-row-upload,
+.sb-grid-upload {
+  display: grid;
+  align-content: start;
+}
+@container sb (max-width: 480px) {
+  .sb-shelf {
+    padding-top: 10px;
+  }
+  .sb-row {
+    gap: 14px;
+  }
+  .sb-row > * {
+    flex-basis: 70cqi;
+  }
+  .sb-shelf-title {
+    font-size: 1rem;
+  }
+  .sb-section-title {
+    gap: 10px;
+    padding: 16px var(--sb-pad) 12px;
+    font-size: 1.65rem;
+  }
+  .sb-section-badge {
+    width: 38px;
+    height: 38px;
+  }
+}
+/* After the last shelf: the way to every scene, with search and filters. */
+.sb-browse-all {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 52px;
+  padding: 0 18px;
+  font: 800 1rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: none;
+  border: 2px solid var(--c-paper-line);
+  border-radius: var(--radius);
+  cursor: pointer;
+}
+.sb-browse-all:hover {
+  background: var(--c-paper-line);
+}
+
+/* ---------- Cards: votes, played, your ⋯ menu, a player's Vote ---------- */
+
+/* Who voted: their avatars, then the count, bottom-left on the picture. */
+.sb-tile-votes {
+  position: absolute;
+  left: 10px;
+  bottom: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 11px 3px 3px;
+  font: 900 0.88rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+}
+.sb-tile-voters {
+  display: inline-flex;
+}
+.sb-tile-voters .dt-avatar {
+  width: 32px;
+  height: 32px;
+}
+.sb-tile-voters .dt-avatar + .dt-avatar {
+  margin-left: -10px;
+}
+.sb-tile-played {
+  font: 700 0.78rem/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+}
+/* A player's Vote: a pill that says it. Outlined "Vote", then filled Butter "✓ Voted". */
+.sb-vote {
+  position: relative;
+  z-index: 1;
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 16px;
+  font: 900 0.95rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2.5px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+}
+/* Like the game's other buttons: up and out on hover, pressed down on click. */
+.sb-vote {
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+.sb-vote:hover:not(.is-blocked) {
+  transform: translate(-1px, -1px);
+  box-shadow: 3px 3px 0 var(--c-ink);
+}
+.sb-vote:active:not(.is-blocked) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.sb-vote.is-voted {
+  background: var(--c-butter);
+}
+.sb-vote.is-blocked {
+  color: var(--c-paper-muted);
+  border-color: var(--c-paper-muted);
+  box-shadow: none;
+}
+.sb-vote.is-shaking {
+  animation: sb-shake 380ms var(--ease-out);
+}
+.sb-vote:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+/* A scene this player voted for: a Butter ring around its picture. */
+.sb-tile.is-my-vote .sb-tile-pic {
+  --pic-ring: 4px;
+  --pic-ring-colour: var(--c-butter);
+}
+
+/* Your own scene's ⋯, top-right on the picture, and its little menu. */
+.sb-more {
+  position: relative;
+}
+.sb-more-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  display: grid;
+  gap: 2px;
+  width: max-content;
+  max-width: 240px;
+  padding: 5px;
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.sb-more-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 10px;
+  font: 800 0.92rem/1 var(--font-body);
+  color: var(--c-ink);
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.sb-more-item:hover,
+.sb-more-item:focus-visible {
+  background: var(--c-paper-line);
+  outline: none;
+}
+.sb-more-item.is-danger {
+  color: var(--c-red-deep, var(--c-red));
+}
+.sb-more-confirm {
+  display: grid;
+  gap: 8px;
+  padding: 6px;
+  font: 800 0.88rem/1.3 var(--font-body);
+}
+.sb-more-actions {
+  display: flex;
+  gap: 6px;
+}
+.sb-more-pill {
+  min-height: 34px;
+  padding: 0 12px;
+  font: 800 0.85rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  cursor: pointer;
+}
+.sb-more-pill.is-danger {
+  color: var(--c-white);
+  background: var(--c-red);
+}
+.sb-more-error {
+  padding: 4px 8px;
+  font: 700 0.82rem/1.3 var(--font-body);
+  color: var(--c-red);
+}
+
+/* ---------- Along the bottom: the host's tray, a player's votes ---------- */
+
+.sb-tray,
+.sb-votebar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px var(--sb-pad);
+  padding-bottom: max(10px, env(safe-area-inset-bottom));
+  background: var(--c-white);
+  border-top: var(--outline-thick);
+}
+.sb-tray-label {
+  flex: none;
+  font: 400 1.05rem/1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+.sb-slots {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  gap: 12px;
+  margin: 0;
+  /* Room above and to the right for each slot's ×, which sits over its corner: the row scrolls, so it would clip it. */
+  padding: 10px 10px 4px 0;
+  overflow-x: auto;
+  list-style: none;
+}
+.sb-slot {
+  flex: none;
+  display: grid;
+  /* Don't stretch an empty slot's picture to a filled slot's height (picture and name). */
+  align-content: start;
+  gap: 4px;
+  width: 104px;
+}
+/* The width is set outright: a grid item with an aspect-ratio doesn't stretch, and an empty one would size itself. */
+.sb-slot-pic {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+}
+.lb-thumb.sb-slot-thumb {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border: 2px solid var(--c-ink);
+  border-radius: 10px;
+}
+.sb-slot.is-empty .sb-slot-pic {
+  border: 2px dashed var(--c-paper-line);
+}
+.sb-slot-num {
+  position: absolute;
+  top: 4px;
+  left: 4px;
+  min-width: 20px;
+  padding: 3px 5px;
+  font: 900 0.75rem/1 var(--font-body);
+  text-align: center;
+  color: var(--c-white);
+  background: var(--c-red);
+  border-radius: 6px;
+}
+.sb-slot.is-empty .sb-slot-num {
+  color: var(--c-paper-muted);
+  background: var(--c-paper-line);
+}
+.sb-slot-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.sb-slot-name {
+  overflow: hidden;
+  font: 800 0.75rem/1.2 var(--font-body);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/* Phones: bigger slots with their names; the row swipes sideways when all five don't fit. */
+@container sb (max-width: 480px) {
+  .sb-tray-label {
+    display: none;
+  }
+  .sb-slot {
+    width: 108px;
+  }
+}
+/* The tray slides up from the bottom when the first scene is picked. */
+.sb-tray-wrap {
+  flex: none;
+}
+.sb-vote-dots {
+  display: inline-flex;
+  gap: 6px;
+}
+.sb-vote-dot {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+}
+.sb-vote-dot.is-used {
+  background: var(--c-butter);
+  animation: sb-dot-pop 420ms var(--ease-bounce);
+}
+@keyframes sb-dot-pop {
+  from {
+    transform: scale(2);
+  }
+}
+/* The big callout that pops over the vote bar with each vote, so the change is seen. */
+.sb-votebar {
+  position: relative;
+}
+.sb-vote-callout {
+  position: absolute;
+  bottom: calc(100% + 12px);
+  left: 50%;
+  z-index: 6;
+  padding: 12px 22px;
+  font: 400 1.35rem/1.1 var(--font-display);
+  white-space: nowrap;
+  color: var(--c-ink);
+  background: var(--c-butter);
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow);
+  transform: translateX(-50%);
+  animation: sb-callout 1600ms var(--ease-out) forwards;
+  pointer-events: none;
+}
+.sb-vote-callout.is-back {
+  background: var(--c-white);
+}
+.sb-vote-callout.is-out {
+  color: var(--c-white);
+  background: var(--c-red);
+}
+@keyframes sb-callout {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.7);
+  }
+  14% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1.06);
+  }
+  22% {
+    transform: translate(-50%, 0) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -8px) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-vote-callout,
+  .sb-vote-dot.is-used,
+  .sb-vote.is-shaking {
+    animation: none;
+  }
+}
+.sb-votebar-left {
+  font: 900 1rem/1 var(--font-body);
+}
+.sb-votebar-note {
+  margin-left: auto;
+  font: 700 0.88rem/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+  text-align: right;
+}
+
+/* ---------- Your custom scenes: kept in this browser only ---------- */
+
+.sb-yours {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 18px;
+}
+.sb-yours .sb-grid {
+  margin-top: 4px;
+}
+.sb-keep {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 12px 14px;
+  background: var(--c-paper-line);
+  border-radius: var(--radius);
+}
+.sb-keep-what {
+  flex: 1 1 260px;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+  font: 700 0.9rem/1.35 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.sb-keep-what strong {
+  font-weight: 900;
+  color: var(--c-ink);
+}
+.sb-keep-export {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font: 800 0.9rem/1 var(--font-body);
+}
+.sb-keep-bar {
+  width: 90px;
+  height: 10px;
+  overflow: hidden;
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.sb-keep-bar > span {
+  display: block;
+  height: 100%;
+  background: var(--c-mint);
+}
+.sb-keep-note {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 700 0.9rem/1.35 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.sb-keep-note.is-warn {
+  color: var(--c-ink);
+}
+
+/* ---------- Refreshing: the player count changed under the shelves ---------- */
+
+.sb-refresh {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  background: color-mix(in srgb, var(--c-white) 80%, transparent);
+  backdrop-filter: blur(2px);
+  animation: sb-fade var(--dur-fast) ease-out;
+}
+.sb-refresh strong {
+  font: 400 1.4rem/1.1 var(--font-display);
+}
+.sb-refresh > span:last-child {
+  font: 700 0.95rem/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.sb-refresh-spin {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  color: var(--c-ink);
+  background: var(--c-mint);
+  border: var(--outline);
+  border-radius: 50%;
+  animation: sb-spin 1.2s linear infinite;
+}
+@keyframes sb-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Sideways phones: the tray and vote bar scroll with everything else. */
+@media (max-height: 500px) {
+  .sb-tray,
+  .sb-votebar {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+  }
+}
+
+
+
+/* ---------- A card's marks: one colour, one meaning ---------- */
+
+/*
+ * Mint: yours, and in the game. Red: something you don't have yet, with
+ * the button that fixes it. Butter: the starter pack, New, and votes.
+ * Dark chips: facts (roles, length).
+ */
+
+/* Where it's from, always top-left on the picture: an icon and "Starter Pack" or "Custom Scene". */
+.sb-origin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 28px;
+  padding: 0 10px 0 7px;
+  font: 900 0.78rem/1 var(--font-body);
+  white-space: nowrap;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+}
+.sb-origin.is-starter {
+  background: var(--c-butter);
+}
+
+/* A tab above the picture, like a folder's: In the game (Mint, with its round) or New (Butter). */
+.sb-tile.has-tab {
+  margin-top: -26px;
+}
+.sb-tile-tab {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  margin: 0 0 -12px 14px;
+  padding: 0 12px 10px;
+  font: 900 0.78rem/1 var(--font-body);
+  color: var(--c-ink);
+  border: 2px solid var(--c-ink);
+  border-bottom: 0;
+  border-radius: 10px 10px 0 0;
+  padding-top: 5px;
+}
+.sb-tile-tab.is-in-game {
+  background: var(--c-mint);
+}
+.sb-tile-tab.is-new {
+  background: var(--c-butter);
+}
+/* In the game: the whole picture outlined in Mint, under the tab. */
+.sb-tile.is-added .sb-tile-pic {
+  --pic-ring: 4px;
+  --pic-ring-colour: var(--c-mint);
+}
+/* Rows with a tabbed card and grids leave room above each card for a tab. */
+.sb-row:has(.sb-tile.has-tab) {
+  padding-top: 28px;
+}
+.sb-grid {
+  row-gap: 40px;
+  padding-top: 26px;
+}
+
+
+
+/* The picture's top edge (BrowserTile): the origin chip, then ⋯ or Unsaved pushed right, wrapping under it when there's no room. */
+.sb-tile-top {
+  position: absolute;
+  top: 10px;
+  left: 10px;
+  right: 10px;
+  z-index: 3;
+  display: flex;
+  flex-wrap: wrap;
+  /* Side by side: origin left, the control right. Wrapped: the control alone on the next line, so at the left, under the origin chip. */
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  pointer-events: none;
+}
+.sb-tile-top > * {
+  pointer-events: auto;
+}
+/* On a tile with a tab, the picture starts 26px lower (the tab, less its overlap, plus the tile's gap). */
+.sb-tile.has-tab > .sb-tile-top {
+  top: 36px;
+}
+
+/*
+ * Top-right: whether the scene is in your library, as one joined chip, a
+ * label and a button segment on its right. "Saved to library" with ⋯ (white)
+ * and "Unsaved" (Red) with a Mint download button are parallels.
+ */
+.sb-own {
+  display: inline-flex;
+  align-items: stretch;
+  min-height: 28px;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  box-shadow: var(--shadow-xs);
+}
+.sb-own-label {
+  display: inline-flex;
+  align-items: center;
+  padding: 0 9px 0 11px;
+  font: 900 0.78rem/1 var(--font-body);
+  white-space: nowrap;
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+.sb-own-btn {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  padding: 0 2px 0 0;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 0;
+  border-left: 2px solid var(--c-ink);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+  cursor: pointer;
+}
+.sb-own-btn:hover:not(:disabled) {
+  background: var(--c-paper-line);
+}
+.sb-own-btn:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+.sb-own.is-unsaved .sb-own-label {
+  color: var(--c-white);
+  background: var(--c-red);
+}
+.sb-own-btn.is-save {
+  background: var(--c-mint);
+}
+.sb-own-btn.is-save:hover:not(:disabled) {
+  background: var(--c-mint-deep);
+}
+.sb-own-btn:disabled {
+  cursor: default;
+}
+/* Saving: the label fills with Mint as it comes. */
+.sb-own.is-getting .sb-own-label,
+.sb-own.is-queued .sb-own-label {
+  color: var(--c-ink);
+  background: linear-gradient(to right, var(--c-mint) var(--sb-get, 0%), var(--c-white) 0);
+}
+
+/* Unsaved is one button: hovering, its Mint segment grows leftward to fill the chip and says "Save to library". */
+button.sb-own {
+  display: inline-grid;
+  padding: 0;
+  font: inherit;
+  overflow: hidden;
+  cursor: pointer;
+}
+button.sb-own:disabled {
+  cursor: default;
+}
+.sb-own-rest,
+.sb-own-fill {
+  grid-area: 1 / 1;
+  display: flex;
+  align-items: stretch;
+}
+.sb-own-rest .sb-own-label {
+  flex: 1;
+}
+.sb-own-fill {
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 0 12px;
+  font: 900 0.78rem/1 var(--font-body);
+  white-space: nowrap;
+  color: var(--c-ink);
+  background: var(--c-mint);
+  clip-path: inset(0 0 0 100%);
+  transition: clip-path 220ms var(--ease-out);
+}
+button.sb-own.is-get:is(:hover, :focus-visible) .sb-own-fill,
+button.sb-own.is-failed:is(:hover, :focus-visible) .sb-own-fill {
+  clip-path: inset(0);
+}
+button.sb-own:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+button.sb-own:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .sb-own-fill {
+    transition: none;
+  }
+}
+
+/* ---------- Shelf sections: Players' votes, Recommended, Custom scenes ---------- */
+
+.sb-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0;
+  padding: 0 var(--sb-pad);
+  border-top: 4px solid var(--c-ink);
+}
+.sb-shelves > .sb-section:first-child {
+  border-top: 0;
+}
+.sb-section.is-votes {
+  padding-bottom: 10px;
+  background: color-mix(in srgb, var(--c-butter) 38%, var(--c-white));
+}
+.sb-section.is-votes > .sb-row {
+  padding-top: 14px;
+}
+/* Players' votes sits straight under its ruled banner (no shelf title above it), so tabbed cards need the tab's 26px plus breathing room. */
+.sb-section.is-votes > .sb-row:has(.sb-tile.has-tab) {
+  padding-top: 42px;
+}
+.sb-section.is-recs {
+  background: var(--c-white);
+}
+.sb-section.is-custom {
+  background: color-mix(in srgb, var(--c-skin-lilac) 35%, var(--c-white));
+}
+/* A section's heading: a dramatic full-width zone banner, much larger than any tray or scene name. */
+.sb-section-title {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin: 0 calc(-1 * var(--sb-pad));
+  padding: 22px var(--sb-pad) 16px;
+  font: 400 clamp(1.9rem, 3.2cqi, 2.35rem)/1.05 var(--font-display);
+  letter-spacing: 0.015em;
+  border-bottom: 2px solid color-mix(in srgb, var(--c-ink) 16%, transparent);
+}
+.sb-section.is-votes .sb-section-title {
+  background: color-mix(in srgb, var(--c-butter) 58%, var(--c-white));
+}
+.sb-section.is-recs .sb-section-title {
+  background: color-mix(in srgb, var(--c-mint) 26%, var(--c-white));
+}
+.sb-section.is-custom .sb-section-title {
+  background: color-mix(in srgb, var(--c-skin-lilac) 62%, var(--c-white));
+}
+.sb-section-badge {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: var(--c-ink);
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+.sb-section.is-votes .sb-section-badge {
+  background: var(--c-butter);
+}
+.sb-section.is-recs .sb-section-badge {
+  background: var(--c-mint);
+}
+.sb-section.is-custom .sb-section-badge {
+  background: var(--c-white);
+}
+.sb-shelves > .sb-browse-all {
+  margin: 18px var(--sb-pad) 0;
+}
+
+/*
+ * Pressing moves these buttons down and right a few pixels, and a click
+ * that starts at their very edge would then end outside them, and be lost.
+ * An invisible margin around each, which moves with it, keeps the whole
+ * pressed spot inside the button.
+ */
+.sb-add::before,
+.sb-vote::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: inherit;
+}
+
+/* The narrowest phones: the header keeps its title; how many scenes are saving already shows on their cards. */
+@container sb (max-width: 400px) {
+  .sb-head .sb-count {
+    display: none;
+  }
+}

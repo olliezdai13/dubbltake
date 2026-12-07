@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Side part</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M25.7 56A35 41 0 0 1 94.3 56L88 56Q86 42 73 34Q56 43 31 55Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

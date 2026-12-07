@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Pigtails</title>
+  <g id="back">
+    <path d="M36 30C22 22 6 32 6 50C6 66 12 76 15 88C17 97 15 104 8 109C20 112 28 104 28 92C28 82 25 72 25 62C25 54 27 46 31 42Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M 84 30 C 98 22 114 32 114 50 C 114 66 108 76 105 88 C 103 97 105 104 112 109 C 100 112 92 104 92 92 C 92 82 95 72 95 62 C 95 54 93 46 89 42 Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="front">
+    <path d="M23 62C21 36 38 22 60 22C82 22 99 36 97 62L91 62Q91 55 86 55L34 55Q29 55 29 62Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

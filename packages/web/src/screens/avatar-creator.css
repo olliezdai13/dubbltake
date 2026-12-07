@@ -1,0 +1,176 @@
+/* The landing page's avatar part pickers: a row per part, label then options. */
+
+.dt-creator {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.dt-creator-row {
+  display: grid;
+  grid-template-columns: 88px 1fr;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 38px;
+  padding-block: 2px;
+  border-bottom: 2px solid var(--surface-line);
+}
+.dt-creator-row:last-child {
+  border-bottom: 0;
+}
+.dt-creator-label {
+  font: 800 11px/1.1 var(--font-body);
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+  text-transform: uppercase;
+  color: var(--surface-muted);
+}
+.dt-creator-opts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+/* Radios stay in the page for the keyboard and screen readers, but out of sight. */
+.dt-creator-choice input,
+.dt-creator-swatch input {
+  position: absolute;
+  opacity: 0;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+
+/* Face shapes, styled like the lobby settings' options. */
+.dt-creator-choice {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--choice-height, 0);
+  padding: var(--choice-pad, 4px 10px);
+  font-size: 0.9rem;
+  font-weight: 900;
+  color: var(--c-paper-muted);
+  border: 3px solid transparent;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  user-select: none;
+}
+.dt-creator-choice:hover:not(.is-on) {
+  color: var(--c-ink);
+}
+.dt-creator-choice:active:not(.is-on) {
+  transform: translateY(2px);
+}
+.dt-creator-choice.is-on {
+  color: var(--c-ink);
+  background: var(--c-mint);
+  border-color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+  cursor: default;
+}
+.dt-creator-choice:has(input:focus-visible) {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+
+/* Swatches: Ink-rimmed circles; the picked one gets a white and Ink ring. */
+/* One line at the landing card's full width; a narrower window wraps them rather than overflowing. */
+.dt-creator-swatches {
+  flex-wrap: wrap;
+  gap: var(--swatch-gap, 2px);
+}
+.dt-creator-swatch {
+  position: relative;
+  display: grid;
+  padding: var(--swatch-pad, 2px);
+  border-radius: 50%;
+  cursor: pointer;
+}
+.dt-creator-swatch span {
+  width: var(--swatch-size, 22px);
+  height: var(--swatch-size, 22px);
+  border: 3px solid var(--c-ink);
+  border-radius: 50%;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.dt-creator-swatch:hover span {
+  transform: scale(1.12);
+}
+.dt-creator-swatch.is-on span {
+  box-shadow:
+    0 0 0 2px var(--surface),
+    0 0 0 5px var(--c-ink);
+}
+.dt-creator-swatch:has(input:focus-visible) {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 1px;
+}
+
+/* Steppers: previous and next around the part's name. */
+.dt-creator-stepper {
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+}
+.dt-creator-stepper .dt-icon-btn.dt-btn--sm {
+  width: var(--step-size, 32px);
+  height: var(--step-size, 32px);
+  padding: 0;
+  justify-content: center;
+}
+.dt-creator-part {
+  min-width: 120px;
+  text-align: center;
+  font-weight: 800;
+}
+
+/* A phone-wide stage: each part's label sits over its options. */
+@container stage (max-width: 560px) {
+  .dt-creator-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 4px;
+    padding-block: 8px;
+  }
+  .dt-creator-label {
+    font-size: 12px;
+  }
+  .dt-creator-stepper {
+    justify-content: space-between;
+  }
+  .dt-creator-part {
+    flex: 1;
+    min-width: 0;
+  }
+}
+
+/*
+ * Touch: every option is a 44px target. On a phone (compact frame) or any
+ * touch screen, such as a phone held sideways where the rows sit beside the
+ * landing card as on a computer.
+ */
+.dt-frame--compact .dt-creator {
+  --choice-height: 44px;
+  --choice-pad: 4px 16px;
+  --swatch-size: 32px;
+  --swatch-pad: 6px;
+  --swatch-gap: 0px;
+  --step-size: 44px;
+}
+@media (pointer: coarse) {
+  .dt-creator {
+    --choice-height: 44px;
+    --choice-pad: 4px 16px;
+    --swatch-size: 32px;
+    --swatch-pad: 6px;
+    --swatch-gap: 0px;
+    --step-size: 44px;
+  }
+}
+/* Nothing grows on a hover that would stick after a tap. */
+@media (hover: none) {
+  .dt-creator-swatch:hover span {
+    transform: none;
+  }
+}

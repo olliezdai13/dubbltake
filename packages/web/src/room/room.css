@@ -1,0 +1,41 @@
+/*
+ * The in-room frame's own bits. Screens style their main-area content in
+ * their own files; this is only what the frame adds around them.
+ */
+
+.dt-room-count {
+  font: 400 18px/1 var(--font-display);
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+/* The round's one video, wherever a screen shows it. */
+.scene-video-slot {
+  margin-bottom: var(--space-4);
+}
+.scene-video-slot > .scene-video {
+  display: block;
+  width: 100%;
+  max-height: 48vh;
+  object-fit: contain;
+  background: #000;
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+
+/*
+ * The screens' plain markup on the stage, until each screen is restyled:
+ * readable on both the red and the dark stage.
+ */
+.dt-stage-screen h2,
+.dt-stage-screen h3 {
+  font-family: var(--font-display);
+  font-weight: 400;
+  color: var(--stage-title);
+  margin: 0 0 var(--space-3);
+}
+.dt-stage-screen a {
+  color: inherit;
+}
+

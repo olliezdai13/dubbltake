@@ -1,0 +1,12 @@
+{
+  "name": "dubbltake.io",
+  "short_name": "dubbltake",
+  "start_url": "/",
+  "display": "browser",
+  "background_color": "#2B2D42",
+  "theme_color": "#2B2D42",
+  "icons": [
+    { "src": "/favicon.svg", "type": "image/svg+xml", "sizes": "any" },
+    { "src": "/icon-512.png", "type": "image/png", "sizes": "512x512" }
+  ]
+}

@@ -1,0 +1,14 @@
+// Cloudflare Workers config. The site is static files only, served from
+// Cloudflare's edge: there is no Worker script and no server-side code.
+// Build with `npm run build`, then `npx wrangler deploy` uploads the output.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "dubbltake",
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./packages/web/dist"
+  },
+  // Lets Cloudflare build a preview link for each branch (`wrangler preview`).
+  // Empty: previews use the settings above.
+  "previews": {}
+}

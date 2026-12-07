@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Eyes: Smitten</title>
+  <g id="eyes">
+    <path d="M50 72C39 64 43 56 50 62C57 56 61 64 50 72Z" fill="#d90429" stroke="#14101f" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M70 72C59 64 63 56 70 62C77 56 81 64 70 72Z" fill="#d90429" stroke="#14101f" stroke-width="3" stroke-linejoin="round"/>
+  </g>
+</svg>

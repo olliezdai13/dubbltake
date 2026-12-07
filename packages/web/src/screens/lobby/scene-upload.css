@@ -1,0 +1,95 @@
+/*
+ * Adding your own scenes (SceneUpload.tsx): a dashed slot with a [+], like
+ * the lobby's + Add scene. A tile the size of a scene's picture in the
+ * Scene library's grid, or a thin bar (Your scenes, and the library on a
+ * phone).
+ */
+.su {
+  position: relative;
+  box-sizing: border-box;
+  width: 100%;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 16px;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 3px dashed var(--c-ink);
+  border-radius: var(--radius);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+.su:hover {
+  background: color-mix(in srgb, var(--c-mint) 22%, white);
+}
+.su:has(.su-input:focus-visible) {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+.su.is-busy {
+  cursor: progress;
+  opacity: 0.7;
+}
+.su-input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+.su-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  background: var(--c-mint);
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+}
+.su-text {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.su-title {
+  font: 400 1.15rem/1.1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+.su-hint {
+  font: 700 0.82rem/1.3 var(--font-body);
+  color: var(--c-paper-muted);
+}
+.su-hint strong {
+  font-weight: 900;
+  color: var(--c-ink);
+}
+
+/*
+ * The first tile in the Scene library's grid: the same size as a scene's
+ * picture. The width is set outright: a grid item with an aspect-ratio
+ * doesn't stretch, and would size itself from its text instead.
+ */
+.su--tile {
+  flex-direction: column;
+  justify-content: center;
+  gap: 8px;
+  aspect-ratio: 16 / 9;
+  padding: 14px 18px;
+  text-align: center;
+}
+.su--tile .su-icon {
+  width: 52px;
+  height: 52px;
+}
+.su--tile .su-title {
+  font-size: 1.3rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .su {
+    transition: none;
+  }
+}

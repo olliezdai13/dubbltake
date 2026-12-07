@@ -1,0 +1,1110 @@
+/*
+ * Reveal, Voting, Round results and Final results: the bright, noisy end of a
+ * round. White cards with ink text on the red stage; butter for trophies and
+ * tags, mint for "yours" and points.
+ */
+
+/* ---------- Shared ---------- */
+
+.rs-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-4);
+}
+.rs-title {
+  margin: 0;
+  font: 400 44px/1.05 var(--font-display);
+  color: var(--stage-title);
+  text-shadow: 4px 4px 0 var(--c-ink);
+}
+.rs-note {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--stage-muted);
+}
+.rs-tag {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+/* Leaderboard */
+/* The rows lay out by the board's own width (@container board), wherever it sits on the stage. */
+.rs-board {
+  container: board / inline-size;
+  --score-col: 96px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+/* Every row is the same height at every width: nothing in it wraps (names truncate, badges shrink or drop to a second line). */
+.rs-row {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto var(--score-col);
+  align-items: center;
+  gap: 14px;
+  box-sizing: border-box;
+  height: 68px;
+  padding: 0 18px 0 12px;
+  white-space: nowrap;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+.rs-row.is-top {
+  background: var(--c-butter);
+}
+.rs-rank {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: var(--outline);
+  border-radius: 50%;
+  background: var(--c-white);
+  font: 400 20px/1 var(--font-display);
+}
+.rs-row.is-top .rs-rank {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+/* On top of the board (topScorers): a bigger hard shadow, and a crown on the rank's edge, inside the row so it keeps its height. */
+.rs-row.is-top {
+  box-shadow: var(--shadow);
+}
+.rs-row .rs-rank {
+  position: relative;
+}
+.rs-crown {
+  position: absolute;
+  top: -13px;
+  left: -9px;
+  display: grid;
+  place-items: center;
+  color: var(--c-ink);
+}
+/*
+ * Avatar, name and trophies: one unit on one line. The avatar never shrinks.
+ * Clipped sideways only, so tall hair can still rise above the avatar.
+ */
+.rs-who {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  overflow-x: clip;
+  overflow-y: visible;
+  /* Moves the side clip out past the avatar's box, so hair at its left edge (pigtails) shows too. */
+  margin-left: -10px;
+  padding-left: 10px;
+}
+.rs-who > .dt-avatar {
+  flex: none;
+}
+/* The name and "(you)". The name truncates as a last resort; "(you)" always shows. */
+.rs-name {
+  flex: 0 1 auto;
+  display: flex;
+  align-items: baseline;
+  min-width: 3em;
+  font-size: 20px;
+  font-weight: 900;
+}
+.rs-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-you {
+  flex: none;
+  white-space: pre;
+  font-size: 0.8em;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+/* Trophies and the like. They give way before the name does. */
+.rs-badges {
+  flex: 0 10 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow: hidden;
+}
+.rs-badges:empty {
+  display: none;
+}
+.rs-score {
+  justify-self: end;
+  font: 400 34px/1 var(--font-display);
+  font-variant-numeric: tabular-nums;
+}
+.rs-extra-slot {
+  display: flex;
+  justify-content: flex-end;
+}
+.rs-extra {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rs-points {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  padding: 4px 12px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-mint);
+  box-shadow: var(--shadow-xs);
+  font: 400 22px/1 var(--font-display);
+}
+.rs-points.is-zero {
+  background: var(--c-paper-line);
+}
+.rs-muted-tag {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+/* A trophy: a star and its label. Squeezed for room, the label goes first and the star stays. */
+.rs-trophy {
+  flex: 0 10 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 30px;
+  padding: 2px 10px 2px 4px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 900;
+}
+.rs-trophy > svg {
+  flex: none;
+}
+.rs-trophy-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rs-ready {
+  padding: 3px 10px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-mint);
+  font-size: 12px;
+  font-weight: 900;
+  text-transform: uppercase;
+}
+
+/* A narrower board: tighter spacing and smaller type, still one line. */
+@container board (max-width: 540px) {
+  .rs-row {
+    --score-col: 64px;
+    grid-template-columns: 32px minmax(0, 1fr) auto var(--score-col);
+    gap: 10px;
+    padding: 0 14px 0 10px;
+  }
+  .rs-rank {
+    width: 30px;
+    height: 30px;
+    font-size: 17px;
+  }
+  .rs-who {
+    gap: 8px;
+  }
+  .rs-who > .dt-avatar {
+    --size: 40px;
+  }
+  .rs-name {
+    font-size: 17px;
+  }
+  .rs-score {
+    font-size: 28px;
+  }
+  .rs-points {
+    padding: 3px 10px;
+    font-size: 18px;
+  }
+}
+/*
+ * Narrow: two lines in the same 68px. The name has the top line to itself;
+ * trophies and the extra (points, "Ready") drop below it, beside the avatar.
+ */
+@container board (max-width: 420px) {
+  .rs-row {
+    --score-col: auto;
+    grid-template-columns: 28px auto minmax(0, 1fr) auto auto;
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "rank avatar name name score"
+      "rank avatar badges extra score";
+    align-content: center;
+    column-gap: 8px;
+    row-gap: 3px;
+    padding: 0 12px 0 8px;
+  }
+  .rs-rank {
+    grid-area: rank;
+    width: 28px;
+    height: 28px;
+    font-size: 16px;
+  }
+  .rs-crown {
+    top: -12px;
+    left: -8px;
+  }
+  .rs-who {
+    display: contents;
+  }
+  .rs-who > .dt-avatar {
+    grid-area: avatar;
+    --size: 36px;
+  }
+  .rs-name {
+    grid-area: name;
+    min-width: 0;
+    font-size: 16px;
+  }
+  .rs-badges {
+    grid-area: badges;
+  }
+  .rs-extra-slot {
+    grid-area: extra;
+  }
+  .rs-score {
+    grid-area: score;
+    font-size: 26px;
+  }
+  .rs-trophy {
+    padding-block: 0;
+    font-size: 11px;
+  }
+  .rs-points {
+    padding: 1px 8px;
+    border-width: 2px;
+    box-shadow: none;
+    font-size: 15px;
+  }
+  .rs-ready,
+  .rs-muted-tag {
+    padding-block: 0;
+    font-size: 11px;
+  }
+}
+/* Very narrow: trophies are just their stars. */
+@container board (max-width: 300px) {
+  .rs-trophy {
+    padding-right: 4px;
+  }
+  .rs-trophy-label {
+    display: none;
+  }
+}
+
+/* ---------- Reveal ---------- */
+
+.rv {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: var(--space-4);
+  min-height: 100%;
+}
+.rv-screen {
+  position: relative;
+}
+.rv-video {
+  margin: 0;
+}
+.rv-video > .scene-video {
+  max-height: 60vh;
+  box-shadow: var(--shadow-lg);
+}
+.rv-blocked {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+}
+.rv-blocked {
+  pointer-events: auto;
+}
+.rv-under {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.rv-cast {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.rv-cast-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 14px 4px 5px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-xs);
+}
+.rv-cast-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+}
+.rv-cast-role {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-red);
+}
+.rv-cast-name {
+  font-size: 14px;
+  font-weight: 800;
+}
+.rv-reactions {
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  border: var(--outline-thick);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  box-shadow: var(--shadow);
+}
+.rv-react {
+  width: 52px;
+  height: 52px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast);
+}
+.rv-react:hover {
+  background: var(--c-paper-line);
+  transform: translateY(-3px) scale(1.08);
+}
+.rv-react:focus-visible {
+  outline: 3px solid var(--c-mint);
+}
+.rv-react.is-pressed {
+  animation: rv-boing 260ms var(--ease-bounce);
+}
+@keyframes rv-boing {
+  0% {
+    transform: scale(0.75);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* ---------- Voting ---------- */
+
+.vt {
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
+  min-height: 100%;
+}
+.vt-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr));
+  gap: 22px;
+  padding-top: 10px;
+}
+.vt-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  min-height: 270px;
+  padding: 26px 16px 14px;
+  text-align: center;
+}
+.vt-card.is-interactive {
+  cursor: pointer;
+}
+/* Your own card: greyed, so it reads as "not for you" without the red showing through. */
+.vt-card.is-yours {
+  background: #ece9f2;
+  color: var(--c-paper-muted);
+}
+.vt-pick {
+  position: absolute;
+  top: -14px;
+  left: 50%;
+  transform: translateX(-50%) rotate(-3deg);
+  padding: 3px 12px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-mint);
+  box-shadow: var(--shadow-xs);
+  font: 400 16px/1.1 var(--font-display);
+  white-space: nowrap;
+}
+.vt-pick.is-you {
+  background: var(--c-ink);
+  color: var(--c-white);
+}
+.vt-name {
+  font: 400 26px/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.vt-roles {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.vt-landed {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  width: 100%;
+  min-height: 42px;
+  margin-top: auto;
+  padding-top: 10px;
+  border-top: 2px dashed var(--c-paper-line);
+}
+.vt-chip {
+  display: inline-flex;
+}
+.vt-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin-top: auto;
+}
+.vt-progress {
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--stage-text);
+}
+.vt-progress strong {
+  font: 400 26px/1 var(--font-display);
+}
+
+/* ---------- Round results ---------- */
+
+.rr {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+/* ---------- Final results ---------- */
+
+.fr {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  min-height: 100%;
+}
+.fr-drumroll {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+}
+.fr-drum {
+  font-size: 120px;
+  line-height: 1;
+  animation: fr-roll 90ms linear infinite alternate;
+}
+@keyframes fr-roll {
+  from {
+    transform: translateY(0) rotate(-4deg);
+  }
+  to {
+    transform: translateY(-6px) rotate(4deg);
+  }
+}
+.fr-drumroll-text {
+  font: 400 52px/1 var(--font-display);
+  color: var(--stage-title);
+  text-shadow: 4px 4px 0 var(--c-ink);
+}
+
+/* The marquee: the winner's name in lights. Centered, then up top. */
+.fr-marquee-slot {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.fr-marquee-slot.is-up {
+  flex: 0 0 auto;
+}
+.fr-marquee {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 34px 56px 38px;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  /* A theatre-purple face inside the Ink rim, so the winners' Ink outlines stand out against it. */
+  background: var(--c-marquee);
+  box-shadow: 10px 10px 0 var(--c-red-deep);
+}
+.fr-marquee-slot.is-up .fr-marquee {
+  flex-direction: row;
+  gap: 20px;
+  padding: 16px 34px;
+  box-shadow: var(--shadow-lg);
+}
+/* A ring of bulbs inside the sign's edge. They flicker on as it lands. */
+.fr-bulbs {
+  position: absolute;
+  inset: 8px;
+  border: 7px dotted var(--c-butter);
+  border-radius: calc(var(--radius-lg) - 6px);
+  pointer-events: none;
+  animation: fr-bulbs-on 700ms steps(1) both;
+}
+@keyframes fr-bulbs-on {
+  0%,
+  30%,
+  60% {
+    opacity: 0.25;
+  }
+  15%,
+  45%,
+  100% {
+    opacity: 1;
+  }
+}
+.fr-marquee-kicker {
+  position: relative;
+  font-size: 15px;
+  font-weight: 900;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--c-white);
+}
+.fr-marquee-names {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 18px 34px;
+}
+.fr-marquee-winner {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.fr-marquee-name {
+  font: 400 76px/1 var(--font-display);
+  color: var(--c-butter);
+  text-shadow: 4px 4px 0 var(--c-red);
+  letter-spacing: 0.02em;
+}
+.fr-marquee-slot.is-up .fr-marquee-name {
+  font-size: 40px;
+  text-shadow: 3px 3px 0 var(--c-red);
+}
+/* Up top, the sign is one line: the kicker never wraps, and each winner keeps their avatar beside a name that truncates. */
+.fr-marquee-slot.is-up {
+  max-width: 100%;
+  min-width: 0;
+}
+.fr-marquee-slot.is-up .fr-marquee {
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+.fr-marquee-kicker {
+  flex: none;
+  white-space: nowrap;
+}
+.fr-marquee-slot.is-up .fr-marquee-names {
+  flex-wrap: nowrap;
+  min-width: 0;
+  gap: 24px;
+}
+.fr-marquee-winner {
+  min-width: 0;
+}
+.fr-marquee-winner > .dt-avatar {
+  flex: none;
+}
+.fr-marquee-slot.is-up .fr-marquee-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  /* Room for the hard shadow inside the clip. */
+  padding: 0 4px 4px 0;
+}
+
+.fr-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(260px, 320px);
+  gap: 22px;
+  align-items: start;
+}
+.fr-board {
+  --score-col: 110px;
+}
+.fr-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.fr-return,
+.fr-dubs {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px 18px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow);
+}
+.fr-return {
+  align-items: center;
+  text-align: center;
+}
+.fr-return-timer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.fr-return-label {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--c-paper-muted);
+}
+.fr-return-num {
+  font: 400 76px/1 var(--font-display);
+  color: var(--c-red);
+  font-variant-numeric: tabular-nums;
+}
+.fr-return-num.is-urgent {
+  animation: fr-urgent 1s ease-in-out infinite;
+}
+@keyframes fr-urgent {
+  50% {
+    transform: scale(1.1);
+  }
+}
+.fr-return-ready {
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+/* On a white card, so not the stage's heading colour. */
+.dt-stage-screen .fr-dubs-title {
+  margin: 0;
+  color: var(--c-ink);
+  font: 400 22px/1 var(--font-display);
+}
+.fr-dubs-note {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+/*
+ * A narrow stage (the side panels squeeze it on a laptop): the board takes
+ * the full width, and the timer, ready button and downloads sit below it,
+ * side by side.
+ */
+@container stage (max-width: 700px) {
+  .fr-body {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .fr-side {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    align-items: start;
+  }
+}
+
+/*
+ * ---------- Phones ----------
+ * A stage this narrow only happens in the compact frame (a desktop stage
+ * never drops below 600px), so none of this reaches a laptop.
+ */
+@container stage (max-width: 520px) {
+  /* Shared */
+  .rs-head {
+    align-items: center;
+    gap: var(--space-3);
+  }
+  .rs-title {
+    font-size: 32px;
+    text-shadow: 3px 3px 0 var(--c-ink);
+  }
+  .rs-head .dt-timer-ring {
+    flex: none;
+    width: 58px !important;
+    height: 58px !important;
+  }
+  .rs-head .dt-timer-ring-num {
+    font-size: 22px;
+  }
+  .rs-row {
+    height: 62px;
+  }
+
+  /* Reveal: the video runs edge to edge, the cast and reactions under it. */
+  .rv {
+    justify-content: flex-start;
+    gap: var(--space-3);
+  }
+  .rv-screen {
+    margin: -14px -14px 0;
+  }
+  .rv-video > .scene-video {
+    border-width: 0 0 var(--outline-w);
+    border-radius: 0;
+    box-shadow: none;
+  }
+  /* Eight emojis in two rows of four, each a full-size target. */
+  .rv-reactions {
+    align-self: center;
+    display: grid;
+    grid-template-columns: repeat(4, auto);
+    gap: 4px 10px;
+    padding: 6px 12px;
+    border-radius: var(--radius-lg);
+  }
+
+  /* Voting: one card per row, avatar on the left, the whole card a big target. */
+  .vt {
+    gap: 18px;
+  }
+  .vt-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+  }
+  .vt-card {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-areas:
+      "avatar name"
+      "avatar roles"
+      "landed landed";
+    align-items: center;
+    justify-items: start;
+    column-gap: 14px;
+    row-gap: 6px;
+    min-height: 0;
+    padding: 16px 14px 10px;
+    text-align: left;
+  }
+  .vt-card > .dt-avatar {
+    grid-area: avatar;
+    --size: 60px;
+  }
+  .vt-name {
+    grid-area: name;
+    align-self: end;
+    max-width: 100%;
+    overflow: hidden;
+    overflow-wrap: normal;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 22px;
+  }
+  .vt-roles {
+    grid-area: roles;
+    align-self: start;
+    justify-content: flex-start;
+  }
+  .vt-landed {
+    grid-area: landed;
+    justify-content: flex-start;
+    min-height: 30px;
+    margin-top: 2px;
+    padding-top: 6px;
+  }
+  .vt-pick {
+    left: auto;
+    right: 14px;
+    transform: rotate(-3deg);
+  }
+
+  /* Final results */
+  .fr {
+    gap: 16px;
+  }
+  .fr-drum {
+    font-size: 88px;
+  }
+  .fr-drumroll-text {
+    font-size: 38px;
+    text-align: center;
+    text-shadow: 3px 3px 0 var(--c-ink);
+  }
+  .fr-marquee {
+    gap: 10px;
+    max-width: 100%;
+    box-sizing: border-box;
+    padding: 26px 22px 28px;
+    box-shadow: 6px 6px 0 var(--c-red-deep);
+  }
+  .fr-bulbs {
+    inset: 6px;
+    border-width: 5px;
+  }
+  .fr-marquee-kicker {
+    font-size: 13px;
+  }
+  .fr-marquee-names {
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    max-width: 100%;
+  }
+  .fr-marquee-winner {
+    max-width: 100%;
+  }
+  .fr-marquee-winner > .dt-avatar {
+    --size: 72px;
+  }
+  .fr-marquee-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0 4px 4px 0;
+    font-size: 46px;
+    text-shadow: 3px 3px 0 var(--c-red);
+  }
+  /* Up top, the sign stacks: the kicker over the winners, so a name has the full width. */
+  .fr-marquee-slot.is-up {
+    width: 100%;
+  }
+  .fr-marquee-slot.is-up .fr-marquee {
+    flex-direction: column;
+    gap: 4px;
+    width: 100%;
+    padding: 14px 18px 16px;
+    box-shadow: var(--shadow);
+  }
+  .fr-marquee-slot.is-up .fr-marquee-kicker {
+    font-size: 11px;
+  }
+  .fr-marquee-slot.is-up .fr-marquee-names {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 4px 18px;
+  }
+  .fr-marquee-slot.is-up .fr-marquee-winner {
+    gap: 10px;
+  }
+  .fr-marquee-slot.is-up .fr-marquee-winner > .dt-avatar {
+    --size: 38px;
+  }
+  .fr-marquee-slot.is-up .fr-marquee-name {
+    font-size: 30px;
+  }
+
+  /*
+   * The board, then the dubs, with the countdown, ready count and ready
+   * button in a slim bar that sticks to the bottom of the stage while the
+   * board scrolls.
+   */
+  .fr-body {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 16px;
+  }
+  .fr-side {
+    display: contents;
+  }
+  .fr-dubs {
+    order: 1;
+    padding: 14px;
+  }
+  .fr-return {
+    order: 2;
+    position: sticky;
+    bottom: 0;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas:
+      "timer button"
+      "ready button";
+    align-items: center;
+    justify-items: start;
+    gap: 0 12px;
+    padding: 8px 12px 10px;
+    text-align: left;
+  }
+  .fr-return-timer {
+    grid-area: timer;
+    flex-direction: row;
+    gap: 6px;
+  }
+  .fr-return-label {
+    width: 7.6em;
+    font-size: 11px;
+    line-height: 1.15;
+    letter-spacing: 0.04em;
+  }
+  .fr-return-num {
+    min-width: 1.1em;
+    font-size: 40px;
+    text-align: center;
+  }
+  .fr-return-ready {
+    grid-area: ready;
+    font-size: 14px;
+    line-height: 1.15;
+  }
+  .fr-return > .dt-btn {
+    grid-area: button;
+    min-height: 48px;
+    padding: 8px 16px;
+    border-width: 3px;
+    box-shadow: var(--shadow-sm);
+    font-size: 20px;
+  }
+  /* The Download buttons: full 44px targets. */
+  .fr-dubs .dt-btn {
+    min-height: 44px;
+  }
+}
+
+/* A phone held sideways: the reveal puts its cast and reactions beside the video. */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .rv {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  align-content: center;
+  align-items: center;
+  gap: var(--space-3) var(--space-4);
+}
+.dt-frame--sideways .rv-screen {
+  grid-row: span 3;
+}
+.dt-frame--sideways .rv-video > .scene-video {
+  max-height: calc(100vh - 60px);
+}
+.dt-frame--sideways .rv .rs-note {
+  grid-column: 2;
+}
+.dt-frame--sideways .rv-reactions {
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  gap: 2px 8px;
+  border-radius: var(--radius-lg);
+}
+.dt-frame--sideways .rv-react {
+  width: 46px;
+  height: 46px;
+  font-size: 26px;
+}
+
+.dt-frame--sideways .vt-card {
+  min-height: 0;
+  padding: 20px 12px 10px;
+}
+.dt-frame--sideways .vt-card > .dt-avatar {
+  --size: 64px;
+}
+
+/* Final results: as on a phone held upright, the countdown and ready button stick to the bottom. */
+.dt-frame--sideways .fr-body {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+}
+.dt-frame--sideways .fr-side {
+  display: contents;
+}
+.dt-frame--sideways .fr-dubs {
+  order: 1;
+}
+.dt-frame--sideways .fr-return {
+  order: 2;
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  flex-direction: row;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 8px 16px;
+}
+.dt-frame--sideways .fr-return-timer {
+  flex-direction: row;
+  gap: 10px;
+}
+.dt-frame--sideways .fr-return-num {
+  font-size: 44px;
+}
+.dt-frame--sideways .fr-return > .dt-btn {
+  padding: 8px 18px;
+  font-size: 20px;
+  box-shadow: var(--shadow-sm);
+}
+
+
+/* Touch: no hover lift left stuck on a card or an emoji after a tap. */
+@media (hover: none) {
+  .vt-card.is-interactive:hover:not(.is-selected) {
+    transform: none;
+    box-shadow: var(--shadow);
+  }
+  .rv-react:hover {
+    background: transparent;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fr-drum,
+  .fr-bulbs,
+  .fr-return-num.is-urgent,
+  .rv-react.is-pressed {
+    animation: none;
+  }
+}

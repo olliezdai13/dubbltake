@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Mouth: Grimace</title>
+  <g id="mouth">
+    <rect x="45" y="78" width="30" height="14" rx="5" fill="#ffffff" stroke="#14101f" stroke-width="3.5"/>
+    <path d="M45 85h30M52.5 78v14M60 78v14M67.5 78v14" fill="none" stroke="#14101f" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

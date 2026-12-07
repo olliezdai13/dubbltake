@@ -1,0 +1,13 @@
+[project]
+name = "dubbltake-signaling-server"
+version = "0.0.0"
+description = "Lightweight WebRTC signaling server for dubbltake.io. Brokers peer connections only; never sees game content."
+requires-python = ">=3.12"
+dependencies = [
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+]
+
+[build-system]
+requires = ["setuptools"]
+build-backend = "setuptools.build_meta"

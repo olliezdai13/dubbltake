@@ -1,0 +1,108 @@
+/* Reveal: the cast chips and reaction bar under the video, both centered. */
+
+.rvp-under {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.rvp-cast {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+}
+
+.rvp-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 16px 4px 5px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+  transition:
+    background-color 120ms ease-out,
+    box-shadow 120ms ease-out;
+}
+
+/* Their line is playing: mint, with a ring that reads from across the room. */
+.rvp-chip.is-speaking {
+  background: var(--c-mint);
+  /* The shadow is spread as wide as the ring, so it's cast by the ringed shape and never pokes out past the ring. */
+  box-shadow:
+    0 0 0 4px var(--c-white),
+    5px 5px 0 4px var(--c-ink);
+}
+
+.rvp-chip-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.1;
+  white-space: nowrap;
+}
+
+.rvp-chip-name {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.rvp-chip-roles {
+  font-size: 11px;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--c-red);
+}
+
+.rvp-chip.is-speaking .rvp-chip-roles {
+  color: var(--c-ink);
+}
+
+/* Phones: chips two to a row, names truncated, so eight players take four short rows. */
+@container stage (max-width: 520px) {
+  .rvp-under {
+    align-items: stretch;
+  }
+  .rvp-cast {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .rvp-chip {
+    min-width: 0;
+    padding: 3px 10px 3px 4px;
+    box-shadow: var(--shadow-xs);
+  }
+  .rvp-chip.is-speaking {
+    box-shadow:
+      0 0 0 3px var(--c-white),
+      3px 3px 0 3px var(--c-ink);
+  }
+  .rvp-chip-text {
+    min-width: 0;
+  }
+  .rvp-chip-name,
+  .rvp-chip-roles {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .rvp-chip-name {
+    font-size: 14px;
+  }
+  .rvp-chip-roles {
+    font-size: 11px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rvp-chip {
+    transition: none;
+  }
+}

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Bangs</title>
+  <g id="back">
+    <path d="M21 110C15 94 15 70 18 56C21 32 38 22 60 22C82 22 99 32 102 56C105 70 105 94 99 110Q60 108 21 110Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="front">
+    <path d="M21 110C15 94 15 70 18 56C21 32 38 22 60 22C82 22 99 32 102 56C105 70 105 94 99 110L84 112C87 98 88 80 88 64Q88 53 82 52L77 56L73 40L70 55L62 56L57 42L55 55L47 55L44 45L41 56L38 55Q32 53 32 64C32 80 33 98 36 112Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <!-- The fringe tips, drawn over the eyes (README, "Layers"). The fill sits inside the front's, so only the tips' outline shows. -->
+  <g id="fringe">
+    <path d="M38 38H82V52L77 56L73 40L70 55L62 56L57 42L55 55L47 55L44 45L41 56L38 55Z" class="hair" fill="#6b3e26"/>
+    <path d="M82 52L77 56L73 40L70 55L62 56L57 42L55 55L47 55L44 45L41 56L38 55" fill="none" stroke="#14101f" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Eyes: Lashes</title>
+  <g id="eyes">
+    <ellipse cx="50" cy="66" rx="4.6" ry="5.6" fill="#14101f"/>
+    <circle cx="51.6" cy="64" r="1.6" fill="#ffffff"/>
+    <ellipse cx="70" cy="66" rx="4.6" ry="5.6" fill="#14101f"/>
+    <circle cx="71.6" cy="64" r="1.6" fill="#ffffff"/>
+    <path d="M55.8 63.4Q50 56.6 44.4 63M44.4 63Q42 62.8 40.6 60.4M46 60.2Q44 58.6 43.6 56.4" fill="none" stroke="#14101f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M64.2 63.4Q70 56.6 75.6 63M75.6 63Q78 62.8 79.4 60.4M74 60.2Q76 58.6 76.4 56.4" fill="none" stroke="#14101f" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

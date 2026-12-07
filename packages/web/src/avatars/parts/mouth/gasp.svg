@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Mouth: Gasp</title>
+  <g id="mouth">
+    <ellipse cx="60" cy="86" rx="7" ry="9" fill="#14101f"/>
+    <ellipse cx="60" cy="91" rx="4.5" ry="2.5" fill="#ff5d73"/>
+  </g>
+</svg>

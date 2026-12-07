@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Puffs</title>
+  <g id="back">
+    <path d="M40.4 31.8Q42 38.6 35 38.9Q31.9 45.1 26.4 40.9Q20 43.6 18.5 36.8Q11.8 34.8 15 28.6Q11.2 22.8 17.6 20.1Q18.5 13.2 25.1 15.3Q30.2 10.6 33.9 16.4Q40.9 16.1 40 23Q45.6 27.1 40.4 31.8Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M104.9 29.3Q107.8 35.6 101.1 37.3Q99.2 44 93 41Q87.2 44.9 84.4 38.6Q77.5 37.9 79.4 31.2Q74.5 26.2 80.3 22.4Q79.7 15.4 86.7 16.1Q90.7 10.5 95.5 15.5Q102.3 13.7 102.7 20.7Q109 23.7 104.9 29.3Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+  <g id="front">
+    <path d="M25.7 56C22 34 38 22 60 22C82 22 98 34 94.3 56L88 56Q86 42 72 36Q66 34 60 30Q54 34 48 36Q34 42 32 56Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="31" y="32" width="9" height="6" rx="2.5" fill="#d90429" stroke="#14101f" stroke-width="2.5"/>
+    <rect x="80" y="32" width="9" height="6" rx="2.5" fill="#d90429" stroke="#14101f" stroke-width="2.5"/>
+  </g>
+</svg>

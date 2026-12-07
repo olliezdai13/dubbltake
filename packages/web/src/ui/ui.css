@@ -1,0 +1,1561 @@
+/*
+ * The UI kit's styles. Every class is prefixed dt- so it can't clash with
+ * the older screens' plain markup while they're being moved over.
+ * Colours, shapes and type come from theme/tokens.css.
+ */
+
+/* ---------- Base ---------- */
+
+.dt-frame,
+.dt-sg {
+  font-family: var(--font-body);
+  color: var(--surface-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+.dt-frame *,
+.dt-sg * {
+  box-sizing: border-box;
+}
+
+.dt-display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+  line-height: 1.05;
+}
+
+/* ---------- Buttons ---------- */
+
+.dt-btn {
+  --btn-bg: var(--c-mint);
+  --btn-fg: var(--c-ink);
+  --btn-press-bg: var(--c-mint-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--btn-bg);
+  color: var(--btn-fg);
+  font: 800 16px/1 var(--font-body);
+  letter-spacing: 0.01em;
+  padding: 12px 22px;
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  user-select: none;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast);
+}
+/* An icon in a button's label (beyond its `icon`) sits beside the text, not over it. */
+.dt-btn > span:has(> svg) {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.dt-btn:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--c-ink);
+}
+.dt-btn:active:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 0 0 0 var(--c-ink);
+  background: var(--btn-press-bg);
+}
+.dt-btn:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+.dt-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+  box-shadow: var(--shadow-xs);
+}
+.dt-btn--sm {
+  font-size: 14px;
+  padding: 8px 14px;
+  gap: 6px;
+}
+.dt-btn--lg {
+  font-family: var(--font-display);
+  font-weight: 400;
+  font-size: 26px;
+  padding: 16px 32px;
+  border-width: 4px;
+  box-shadow: var(--shadow);
+}
+.dt-btn--lg:hover:not(:disabled) {
+  box-shadow: 6px 6px 0 var(--c-ink);
+}
+.dt-btn--lg:active:not(:disabled) {
+  transform: translate(5px, 5px);
+}
+.dt-btn--red {
+  --btn-bg: var(--c-red);
+  --btn-fg: var(--c-white);
+  --btn-press-bg: var(--c-red-deep);
+}
+.dt-btn--butter {
+  --btn-bg: var(--c-butter);
+  --btn-press-bg: var(--c-butter-deep);
+}
+.dt-btn--ghost {
+  --btn-bg: var(--c-white);
+  --btn-press-bg: var(--c-paper-line);
+}
+
+.dt-icon-btn {
+  padding: 0;
+  width: 52px;
+  height: 52px;
+}
+.dt-icon-btn.dt-btn--sm {
+  width: 40px;
+  height: 40px;
+}
+.dt-icon-btn.dt-btn--lg {
+  width: 76px;
+  height: 76px;
+}
+.dt-icon-btn.is-open svg {
+  transform: rotate(60deg);
+}
+.dt-icon-btn svg {
+  transition: transform var(--dur) var(--ease-bounce);
+}
+.dt-icon-btn-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.dt-icon-btn-caption {
+  font-size: 12px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--stage-muted);
+}
+
+/* ---------- Cards and panels ---------- */
+
+.dt-card {
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  padding: var(--space-5);
+  background: var(--c-white);
+  color: var(--c-ink);
+  transition:
+    transform var(--dur) var(--ease-bounce),
+    box-shadow var(--dur) var(--ease-bounce);
+}
+.dt-card--raised {
+  background: var(--surface);
+  color: var(--surface-text);
+}
+.dt-card--mint {
+  background: var(--c-mint);
+}
+.dt-card--butter {
+  background: var(--c-butter);
+}
+.dt-card--red {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+.dt-card.is-interactive {
+  cursor: pointer;
+}
+.dt-card.is-interactive:hover {
+  transform: translate(-2px, -3px) rotate(-0.5deg);
+  box-shadow: 8px 9px 0 var(--c-ink);
+}
+.dt-card.is-selected {
+  outline: 4px solid var(--c-mint);
+  outline-offset: 3px;
+  transform: translate(-2px, -3px);
+  box-shadow: 8px 9px 0 var(--c-ink);
+}
+
+.dt-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background: var(--panel-bg);
+  color: var(--panel-text);
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition:
+    background 400ms,
+    color 400ms;
+}
+.dt-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 16px 10px;
+  border-bottom: var(--outline);
+}
+.dt-panel-title {
+  margin: 0;
+  font: 400 20px/1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.dt-panel-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- Ticket stub ---------- */
+
+/* The look is the art in TicketArt.tsx; this only places the text over it. */
+.dt-ticket {
+  position: relative;
+  display: flex;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(5px 5px 0 var(--c-ink));
+  transition: transform var(--dur) var(--ease-bounce);
+  font: inherit;
+  color: var(--c-ink);
+}
+.dt-ticket:hover:not(:disabled) {
+  transform: rotate(-1.5deg) translateY(-2px);
+}
+.dt-ticket:active:not(:disabled) {
+  transform: translate(3px, 3px);
+}
+.dt-ticket-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.dt-ticket-main {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  padding: 0 18px;
+}
+.dt-ticket-stub {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: var(--stub);
+  color: var(--c-white);
+}
+.dt-ticket-label {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.dt-ticket-code {
+  font: 400 34px/1 var(--font-display);
+  letter-spacing: 0.08em;
+}
+.dt-ticket-copied {
+  position: absolute;
+  right: 6px;
+  top: -16px;
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--c-mint);
+}
+
+/* ---------- Avatars and players ---------- */
+
+.dt-avatar {
+  --size: 44px;
+  position: relative;
+  flex: none;
+  display: inline-grid;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  line-height: 1;
+}
+.dt-avatar--sm {
+  --size: 28px;
+}
+.dt-avatar--lg {
+  --size: 64px;
+}
+.dt-avatar--xl {
+  --size: 104px;
+}
+/*
+ * No tile behind the head: the avatar's box shows a 96-unit window of the 120
+ * canvas (x 12 to 108, y 20 to 116), so the head itself fills the box, from
+ * the top of the head to the chin's shadow. Tall hair (bun, snakes, beanie)
+ * rises a little above the box. The badges come later in the markup, so they
+ * stay on top of it.
+ */
+.dt-avatar-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.dt-avatar-art > svg {
+  position: absolute;
+  left: -12.5%;
+  top: -20.8%;
+  width: 125%;
+  height: 125%;
+  overflow: visible;
+}
+
+/* Head avatars (src/avatars). The same rules draw every avatar, everywhere. */
+.dt-av .skin {
+  fill: var(--av-skin);
+}
+.dt-av .hair {
+  fill: var(--av-hair);
+}
+.dt-av .hair-stroke {
+  stroke: var(--av-hair);
+}
+/* The core face and the shape, drawn twice: an Ink outline pass, then the skin fill on top. */
+.dt-av .dt-av-outline .face {
+  fill: var(--c-ink);
+  stroke: var(--c-ink);
+  stroke-width: 8;
+  stroke-linejoin: round;
+}
+.dt-av .dt-av-fill .face {
+  stroke: none;
+}
+/* Hard shadow: everything in Ink, except open lines that must stay unfilled. */
+.dt-av .dt-av-shadow * {
+  fill: var(--c-ink) !important;
+  stroke: var(--c-ink) !important;
+}
+.dt-av .dt-av-shadow [fill="none"] {
+  fill: none !important;
+}
+.dt-avatar.is-dimmed {
+  filter: grayscale(1);
+  opacity: 0.55;
+}
+.dt-avatar-status {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-mint);
+  color: var(--c-ink);
+  font-size: 11px;
+  font-weight: 800;
+}
+.dt-avatar-reaction {
+  position: absolute;
+  top: -14px;
+  right: -16px;
+  font-size: calc(max(var(--size), 44px) * 0.62);
+  filter: drop-shadow(2px 2px 0 var(--c-ink));
+}
+
+.dt-player-list {
+  list-style: none;
+  margin: 0;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow-y: auto;
+}
+/* In the player list the name sits right of the avatar, so a reaction pops off its top-left instead. */
+.dt-player-row .dt-avatar-reaction {
+  top: -8px;
+  right: auto;
+  left: -12px;
+  font-size: 24px;
+}
+.dt-player-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius);
+}
+/* Your own row has no tint; "(you)" after the name marks it. */
+.dt-player-you {
+  font-weight: 700;
+  color: var(--panel-muted);
+}
+.dt-player-row.is-away .dt-player-name-text {
+  opacity: 0.6;
+}
+.dt-player-name {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.dt-player-name-text {
+  font-weight: 800;
+  font-size: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.dt-player-tags {
+  display: flex;
+  gap: 4px;
+}
+.dt-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 1px 7px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-ink);
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+}
+.dt-tag--host {
+  background: var(--c-butter);
+}
+.dt-tag--away {
+  background: var(--c-paper-line);
+}
+.dt-player-status {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--panel-muted);
+}
+
+/* ---------- Timers and the recording light ---------- */
+
+.dt-timer-ring {
+  position: relative;
+  display: inline-grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--c-white);
+  border: var(--outline);
+  box-shadow: var(--shadow-sm);
+}
+.dt-timer-ring svg {
+  position: absolute;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+}
+.dt-timer-ring-track {
+  fill: none;
+  stroke: var(--c-paper-line);
+  stroke-width: 5;
+}
+.dt-timer-ring-fill {
+  fill: none;
+  stroke: var(--c-mint);
+  stroke-width: 5;
+  stroke-linecap: round;
+  transition: stroke 200ms;
+}
+.dt-timer-ring-num {
+  position: relative;
+  font: 400 26px/1 var(--font-display);
+  color: var(--c-ink);
+}
+.dt-timer-ring.is-urgent .dt-timer-ring-fill {
+  stroke: var(--c-red);
+}
+.dt-timer-ring.is-urgent .dt-timer-ring-num {
+  color: var(--c-red);
+  animation: dt-tick-pop 300ms var(--ease-bounce);
+}
+
+.dt-timer-bar {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.dt-timer-bar-track {
+  flex: 1;
+  height: 18px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  overflow: hidden;
+  box-shadow: var(--shadow-xs);
+}
+.dt-timer-bar-fill {
+  height: 100%;
+  background: var(--c-mint);
+  transform-origin: left;
+  border-right: var(--outline);
+}
+.dt-timer-bar.is-urgent .dt-timer-bar-fill {
+  background: var(--c-red);
+}
+.dt-timer-bar-num {
+  font: 400 22px/1 var(--font-display);
+  min-width: 3.5ch;
+  text-align: right;
+  color: var(--stage-text);
+}
+.dt-timer-bar-label {
+  font: 800 12px/1 var(--font-body);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  margin-right: 8px;
+  color: var(--stage-muted);
+}
+
+@keyframes dt-tick-pop {
+  from {
+    transform: scale(1.5);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+.dt-rec {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 14px 6px 10px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-near-black);
+  color: var(--c-ice-muted);
+  font: 400 18px/1 var(--font-display);
+  letter-spacing: 0.12em;
+  box-shadow: var(--shadow-xs);
+}
+.dt-rec-dot {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: #5a2630;
+  border: 2px solid var(--c-ink);
+}
+.dt-rec.is-on {
+  color: var(--c-white);
+}
+.dt-rec.is-on .dt-rec-dot {
+  background: var(--c-red);
+  box-shadow: 0 0 0 0 var(--c-red);
+  animation: dt-rec-pulse 1s ease-out infinite;
+}
+@keyframes dt-rec-pulse {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--c-red) 80%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
+/* ---------- Inputs ---------- */
+
+.dt-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  color: var(--c-ink);
+  font: 700 15px/1.2 var(--font-body);
+  box-shadow: inset 2px 2px 0 var(--c-paper-line);
+}
+.dt-input:focus {
+  outline: 3px solid var(--c-mint);
+  outline-offset: 1px;
+}
+
+.dt-slider {
+  flex: 1;
+  accent-color: var(--c-mint);
+  height: 22px;
+}
+
+.dt-wip {
+  display: inline-block;
+  padding: 2px 8px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+}
+
+/* ---------- Frame ---------- */
+
+/*
+ * The side panels keep a fixed width and never squeeze. When the frame is
+ * too thin for the stage, a panel collapses to an expand button on a narrow
+ * rail at the frame's edge: chat first, below 1240px of frame width, then
+ * players too, below 992px. AppFrame measures its own width
+ * (frame-layout.ts holds the thresholds) and sets data-left / data-right on
+ * the grid. These sizes mirror FRAME_SIZES there: change both together.
+ */
+.dt-frame {
+  --frame-pad: 20px;
+  --frame-gap: 20px;
+  --frame-left: 260px;
+  --frame-right: 300px;
+  --frame-rail: 52px;
+  --frame-stage-min: 600px;
+  /* A floating panel sits on a tray this much bigger than the panel. */
+  --frame-tray-pad: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Padding counts inside the window's height, so the grid (100vh minus
+     the padding) and its bottom border and shadow stay on screen. */
+  box-sizing: border-box;
+  /* Both panels collapsed and the stage at its minimum (FRAME_MIN_WIDTH). */
+  min-width: calc(2 * var(--frame-pad) + 2 * var(--frame-rail) + 2 * var(--frame-gap) + var(--frame-stage-min));
+  min-height: 100vh;
+  padding: var(--frame-pad);
+  background: var(--bg);
+  transition: background 400ms;
+}
+/* Fills a smaller desktop screen; on bigger ones it stops short of the edges and centres. */
+.dt-frame-grid {
+  --frame-left-col: var(--frame-left);
+  --frame-right-col: var(--frame-right);
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--frame-left-col) minmax(0, 1fr) var(--frame-right-col);
+  gap: var(--frame-gap);
+  width: 100%;
+  max-width: 1560px;
+  height: calc(100vh - 2 * var(--frame-pad));
+  min-height: 600px;
+  max-height: 1000px;
+}
+.dt-frame-grid[data-left="collapsed"] {
+  --frame-left-col: var(--frame-rail);
+}
+.dt-frame-grid[data-right="collapsed"] {
+  --frame-right-col: var(--frame-rail);
+}
+.dt-frame-grid--main-only {
+  grid-template-columns: minmax(640px, 1100px);
+  justify-content: center;
+}
+/*
+ * Page scroll (mainOnly pages like Landing): the stage is as tall as its
+ * content, at least the window, and a short window scrolls the whole page
+ * rather than the stage. It may also shrink a little below the usual frame
+ * minimum on a narrow window.
+ */
+.dt-frame--page-scroll {
+  --frame-pad: clamp(10px, 2vw, 20px);
+  min-width: var(--page-min-width, 620px);
+}
+/*
+ * A fixed size, like the game's stage: a smaller window shrinks it, a
+ * bigger one just centres it. A little wider than tall (810 x 660), and
+ * taller only if its content needs it. (Not aspect-ratio: the stage's
+ * min-height: 0 would let that clip the content instead of growing.)
+ */
+.dt-frame--page-scroll .dt-frame-grid {
+  height: auto;
+  min-height: 0;
+  max-height: none;
+}
+/* Sizes come from AppFrame's pageSize (e.g. Landing: 810 wide, at least 660 tall). */
+.dt-frame--page-scroll .dt-frame-grid--main-only {
+  grid-template-columns: minmax(0, var(--page-width, 1100px));
+}
+.dt-frame--page-scroll .dt-frame-main {
+  min-height: min(calc(100vh - 2 * var(--frame-pad)), var(--page-min-height, 100vh));
+}
+.dt-frame--page-scroll .dt-stage-screen {
+  position: relative;
+  inset: auto;
+  min-height: 100%;
+  overflow: visible;
+  padding: clamp(16px, 2.5vw, 24px);
+}
+.dt-frame-side {
+  position: relative;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.dt-frame-left {
+  gap: 18px;
+}
+.dt-frame-side > .dt-panel {
+  flex: 1;
+}
+.dt-frame-main {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  /* For the Room Code chip in its corner (@container frame-main). */
+  container: frame-main / inline-size;
+}
+.dt-frame-grid:not(.dt-frame-grid--main-only) > .dt-frame-main {
+  grid-column: 2;
+}
+/* The room code's stand-in while the players panel (and its ticket) is collapsed: top-right of the main area, under any popped-out panel. */
+.dt-frame-corner {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 40;
+}
+.dt-room-chip {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px 6px 12px;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  white-space: nowrap;
+}
+.dt-room-chip:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--c-ink);
+}
+.dt-room-chip:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: var(--shadow-xs);
+}
+.dt-room-chip-label {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+.dt-room-chip-code {
+  font: 400 20px/1 var(--font-display);
+  letter-spacing: 0.08em;
+}
+/* A narrow main area: just the code, so the chip clears the lobby's centred wordmark. */
+@container frame-main (max-width: 720px) {
+  .dt-room-chip-label {
+    display: none;
+  }
+}
+.dt-frame-left[data-mode="docked"] {
+  grid-column: 1;
+}
+.dt-frame-right[data-mode="docked"] {
+  grid-column: 3;
+}
+/* The cog hovers just off the chat box's top right corner. */
+.dt-frame-cog {
+  position: absolute;
+  top: -12px;
+  right: -12px;
+  z-index: 30;
+}
+
+/* A collapsed panel floats over the stage on a tray, next to its rail. */
+.dt-frame-side[data-mode="open"],
+.dt-frame-side[data-mode="closed"] {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 60;
+  padding: var(--frame-tray-pad);
+  border: var(--outline);
+  border-radius: calc(var(--radius-lg) + var(--frame-tray-pad));
+  background: var(--bg);
+  box-shadow: var(--shadow-lg);
+}
+.dt-frame-left[data-mode="open"],
+.dt-frame-left[data-mode="closed"] {
+  left: calc(var(--frame-rail) + var(--frame-gap));
+  width: calc(var(--frame-left) + 2 * var(--frame-tray-pad) + 2 * var(--outline-w));
+  transform-origin: top left;
+}
+.dt-frame-right[data-mode="open"],
+.dt-frame-right[data-mode="closed"] {
+  right: calc(var(--frame-rail) + var(--frame-gap));
+  width: calc(var(--frame-right) + 2 * var(--frame-tray-pad) + 2 * var(--outline-w));
+  transform-origin: top right;
+}
+/* Closed: faded out by AppFrame's animation, inert, and never in the way of clicks. */
+.dt-frame-side[data-mode="closed"] {
+  pointer-events: none;
+}
+
+/* The rail a collapsed panel's expand button hovers on, at the frame's edge. */
+.dt-frame-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  min-height: 0;
+}
+.dt-frame-rail--left {
+  grid-column: 1;
+}
+.dt-frame-rail--right {
+  grid-column: 3;
+}
+.dt-frame-toggle {
+  position: relative;
+  display: inline-flex;
+}
+/* The player count on the players button. */
+.dt-frame-badge {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font: 800 13px/1 var(--font-body);
+  pointer-events: none;
+}
+/* The unread chat count. It pops (motion, POP_SPRING) on each new message. */
+.dt-frame-dot {
+  position: absolute;
+  top: -8px;
+  right: -10px;
+  min-width: 24px;
+  height: 24px;
+  padding: 0 6px;
+  display: grid;
+  place-items: center;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-red);
+  color: var(--c-white);
+  font: 800 13px/1 var(--font-body);
+  pointer-events: none;
+}
+
+/* ---------- Compact frame (phones) ---------- */
+
+/*
+ * Below FRAME_MIN_WIDTH (frame-layout.ts) the frame goes compact: the stage
+ * fills the screen under a slim top bar (both expand buttons, the room code
+ * and the cog), and the panels slide up from the bottom as sheets. dvh keeps
+ * the stage clear of a phone browser's collapsing address bar, and the
+ * safe-area insets keep it clear of notches and home indicators.
+ */
+.dt-frame--compact {
+  --frame-pad: 8px;
+  --frame-gap: 8px;
+  min-width: 0;
+  padding: max(var(--frame-pad), env(safe-area-inset-top)) max(var(--frame-pad), env(safe-area-inset-right))
+    max(var(--frame-pad), env(safe-area-inset-bottom)) max(var(--frame-pad), env(safe-area-inset-left));
+  min-height: 100vh;
+  min-height: 100dvh;
+}
+/* Beats .dt-frame--page-scroll's own minimum width. */
+.dt-frame.dt-frame--compact {
+  min-width: 0;
+}
+.dt-frame--compact .dt-frame-grid {
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  height: calc(100vh - 2 * var(--frame-pad));
+  height: calc(100dvh - 2 * var(--frame-pad) - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  min-height: 0;
+  max-height: none;
+}
+.dt-frame--compact .dt-frame-grid--main-only {
+  grid-template-rows: none;
+}
+.dt-frame--compact.dt-frame--page-scroll .dt-frame-grid {
+  height: auto;
+}
+.dt-frame--compact.dt-frame--page-scroll .dt-frame-main {
+  min-height: calc(100vh - 2 * var(--frame-pad));
+  min-height: calc(100dvh - 2 * var(--frame-pad));
+}
+.dt-frame--compact .dt-frame-grid:not(.dt-frame-grid--main-only) > .dt-frame-main {
+  grid-column: 1;
+}
+.dt-frame--compact .dt-stage-screen {
+  padding: 14px;
+}
+/*
+ * A phone page (Landing and the like): the stage fills the screen edge to
+ * edge, with no frame, outline or shadow around it, and its own padding
+ * keeps the content clear of notches and the home indicator.
+ */
+.dt-frame--compact.dt-frame--page-scroll {
+  --frame-pad: 0px;
+  padding: 0;
+}
+.dt-frame--compact.dt-frame--page-scroll .dt-stage {
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+.dt-frame--compact.dt-frame--page-scroll .dt-stage-screen {
+  padding: max(14px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(14px, env(safe-area-inset-bottom))
+    max(14px, env(safe-area-inset-left));
+}
+.dt-frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  /* Room for the badges that hang off the buttons' corners. */
+  padding: 8px 10px 0 0;
+}
+/* The room code sits right after the players button, not floating in the middle. */
+.dt-frame-bar-middle {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  justify-content: flex-start;
+}
+.dt-frame-bar .dt-room-chip {
+  padding: 4px 10px;
+}
+.dt-frame-bar .dt-room-chip-label {
+  display: none;
+}
+/* 44px: the smallest comfortable touch target. */
+.dt-frame-bar .dt-icon-btn {
+  width: 44px;
+  height: 44px;
+}
+/* The stage dims behind an open sheet; a tap on it closes the sheet (AppFrame). */
+.dt-frame-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background: rgb(0 0 0 / 0.4);
+}
+.dt-frame--compact .dt-frame-side[data-mode="open"],
+.dt-frame--compact .dt-frame-side[data-mode="closed"] {
+  position: fixed;
+  top: auto;
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  bottom: max(8px, env(safe-area-inset-bottom));
+  width: auto;
+  height: min(75vh, 640px);
+  height: min(75dvh, 640px);
+  transform-origin: bottom center;
+}
+/* The players sheet is only as tall as its rows, up to the same limit; the list scrolls past that. */
+.dt-frame--compact .dt-frame-left[data-mode="open"],
+.dt-frame--compact .dt-frame-left[data-mode="closed"] {
+  gap: 12px;
+  height: auto;
+  max-height: min(75vh, 640px);
+  max-height: min(75dvh, 640px);
+}
+.dt-frame--compact .dt-frame-left > .dt-panel {
+  flex: 0 1 auto;
+}
+.dt-frame--compact .dt-ticket {
+  flex: none;
+}
+.dt-frame--compact .dt-player-list {
+  overscroll-behavior: contain;
+}
+/* Chat in its sheet: the list scrolls on its own, and the message box is big enough to tap and stays 16px so iOS doesn't zoom in on it. */
+.dt-frame--compact .dt-chat-list {
+  overscroll-behavior: contain;
+}
+.dt-frame--compact .dt-chat-form {
+  align-items: center;
+  padding: 10px;
+}
+.dt-frame--compact .dt-chat-form .dt-input {
+  min-height: 44px;
+  font-size: 16px;
+}
+.dt-frame--compact .dt-chat-form .dt-icon-btn {
+  flex: none;
+  width: 44px;
+  height: 44px;
+}
+
+/*
+ * A phone held sideways: height is what's scarce, so the bar becomes a
+ * column down the left edge and the stage takes the full height.
+ */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .dt-frame-grid:not(.dt-frame-grid--main-only) {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+.dt-frame--sideways .dt-frame-grid:not(.dt-frame-grid--main-only) > .dt-frame-main {
+  grid-column: 2;
+}
+.dt-frame--sideways .dt-frame-bar {
+  flex-direction: column;
+  padding: 10px 0 0 0;
+}
+/* The room code reads sideways up the column, just under the players button. */
+.dt-frame--sideways .dt-frame-bar-middle {
+  flex: 1;
+  justify-content: center;
+  align-items: flex-start;
+}
+.dt-frame--sideways .dt-frame-bar .dt-room-chip {
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  padding: 10px 4px;
+}
+.dt-frame--sideways .dt-frame-side[data-mode="open"],
+.dt-frame--sideways .dt-frame-side[data-mode="closed"] {
+  top: max(8px, env(safe-area-inset-top));
+  left: auto;
+  width: min(340px, 60vw);
+  height: auto;
+}
+.dt-frame--sideways .dt-frame-left[data-mode="open"],
+.dt-frame--sideways .dt-frame-left[data-mode="closed"] {
+  max-height: none;
+}
+.dt-frame--sideways .dt-frame-left > .dt-panel {
+  flex: 1;
+}
+/* Sideways the ticket gives its height back to the player list. */
+.dt-frame--sideways .dt-ticket {
+  height: 64px;
+}
+.dt-frame--sideways .dt-ticket-code {
+  font-size: 28px;
+}
+
+
+/* ---------- Stage (the theater) ---------- */
+
+.dt-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  background: var(--stage-bg);
+  color: var(--stage-text);
+  transition: background 0ms;
+}
+/* A calmer white stage for bright screens where players spend a while, like the lobby. */
+.dt-stage[data-theme="bright"][data-tone="calm"] {
+  --stage-bg: var(--c-white);
+  --stage-text: var(--c-ink);
+  --stage-muted: var(--c-paper-muted);
+  --stage-title: var(--c-red);
+}
+.dt-stage-screen {
+  position: absolute;
+  inset: 0;
+  overflow: auto;
+  padding: 28px;
+  /* Screens lay out by the stage's width (@container stage). The side panels collapse before it drops below 600px. */
+  container: stage / inline-size;
+}
+
+/* Curtains */
+.dt-curtains {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dt-curtain {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 51%;
+  /* Velvet folds as flat stripes. */
+  background: repeating-linear-gradient(
+    90deg,
+    var(--c-red) 0 30px,
+    var(--c-red-deep) 30px 44px,
+    var(--c-red) 44px 58px,
+    #8a0219 58px 64px
+  );
+  will-change: transform;
+}
+.dt-curtain--left {
+  left: 0;
+  border-right: var(--outline-thick);
+}
+.dt-curtain--right {
+  right: 0;
+  border-left: var(--outline-thick);
+}
+.dt-valance {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 56px;
+  background: var(--c-red-deep);
+  border-bottom: var(--outline-thick);
+  /* A scalloped butter trim. */
+  box-shadow: 0 10px 0 -4px var(--c-butter);
+}
+
+/* Wipe */
+.dt-wipe {
+  position: absolute;
+  inset: 0;
+  z-index: 20;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dt-wipe-panel {
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  left: -20%;
+  right: -20%;
+  background: var(--c-near-black);
+  border-left: 18px solid var(--c-mint);
+  border-right: 18px solid var(--c-mint);
+  box-shadow:
+    -18px 0 0 var(--c-ink),
+    18px 0 0 var(--c-ink);
+  will-change: transform;
+}
+
+/* Film leader */
+.dt-leader {
+  position: absolute;
+  inset: 0;
+  z-index: 15;
+  display: grid;
+  place-items: center;
+  background: var(--c-near-black);
+  color: var(--c-ice);
+}
+.dt-leader-dial {
+  position: absolute;
+  width: min(70%, 70vh);
+  aspect-ratio: 1;
+  overflow: visible;
+}
+.dt-leader-sweep {
+  fill: var(--c-slate);
+}
+.dt-leader-ring {
+  fill: none;
+  stroke: var(--c-ice);
+  stroke-width: 4;
+}
+.dt-leader-cross {
+  stroke: var(--c-ice);
+  stroke-width: 3;
+}
+.dt-leader-num {
+  position: relative;
+  font: 400 clamp(120px, 26vh, 240px) / 1 var(--font-display);
+  color: var(--c-ice);
+  text-shadow: 6px 6px 0 var(--c-ink);
+}
+.dt-leader-title {
+  position: absolute;
+  /* Below the curtains' valance (56px), so the title shows while they open. */
+  top: 76px;
+  left: 50%;
+  translate: -50% 0;
+  z-index: 1;
+  padding: 8px 22px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  background: var(--c-red);
+  color: var(--c-white);
+  font: 400 28px/1 var(--font-display);
+  letter-spacing: 0.04em;
+  box-shadow: var(--shadow-sm);
+}
+
+/* Splash */
+.dt-splash {
+  position: absolute;
+  inset: 0;
+  z-index: 16;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c-near-black) 55%, transparent);
+}
+.dt-splash-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: min(760px, calc(100% - 48px));
+  padding: 32px 56px 36px;
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  text-align: center;
+}
+.dt-splash-card--wrap {
+  background: var(--c-mint);
+}
+.dt-splash-title {
+  font: 400 56px/1 var(--font-display);
+}
+.dt-splash-sub {
+  font-weight: 800;
+  font-size: 18px;
+}
+.dt-splash-emoji {
+  font-size: 72px;
+  line-height: 1;
+}
+.dt-clapper {
+  width: 120px;
+  overflow: visible;
+}
+
+/*
+ * Transitions on a phone. These sit over the stage, outside its `stage`
+ * container, so they follow the compact frame. Upright, the leader's number
+ * is held to the screen's width, and a splash's long role names wrap.
+ */
+.dt-frame--compact .dt-leader-dial {
+  width: min(84%, 70vh);
+}
+.dt-frame--compact .dt-leader-num {
+  font-size: clamp(96px, min(26vh, 38vw), 240px);
+}
+.dt-frame--compact .dt-leader-title {
+  max-width: calc(100% - 32px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 24px;
+}
+.dt-frame--compact .dt-splash-card {
+  gap: 8px;
+  max-width: calc(100% - 28px);
+  max-height: calc(100% - 28px);
+  padding: 22px 20px 24px;
+}
+.dt-frame--compact .dt-splash-title {
+  font-size: 34px;
+  overflow-wrap: break-word;
+}
+.dt-frame--compact .dt-splash-sub {
+  font-size: 16px;
+}
+.dt-frame--compact .dt-splash-emoji {
+  font-size: 56px;
+}
+.dt-frame--compact .dt-clapper {
+  width: 96px;
+}
+/* Held sideways: a shallower valance, the leader's title off to the left of the dial, and a shorter splash. */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .dt-valance {
+  height: 40px;
+}
+.dt-frame--sideways .dt-leader-title {
+  top: 56px;
+  left: 20px;
+  translate: none;
+  max-width: calc(50% - 40px - min(42%, 35vh));
+  min-width: 0;
+  font-size: 22px;
+}
+.dt-frame--sideways .dt-splash-card {
+  max-width: calc(100% - 64px);
+  max-height: calc(100% - 20px);
+  padding: 14px 28px 16px;
+  gap: 6px;
+}
+.dt-frame--sideways .dt-splash-title {
+  font-size: 28px;
+}
+.dt-frame--sideways .dt-splash-emoji {
+  font-size: 40px;
+}
+.dt-frame--sideways .dt-clapper {
+  width: 72px;
+}
+
+
+/* Floating reactions */
+.dt-reactions {
+  position: absolute;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  overflow: hidden;
+}
+.dt-reaction {
+  position: absolute;
+  bottom: -8px;
+  line-height: 1;
+  translate: -50% 0;
+  filter: drop-shadow(3px 3px 0 var(--c-ink));
+  /* Its own layer, so the long, slow rise stays smooth. */
+  will-change: transform, opacity;
+}
+
+/* ---------- Settings cog ---------- */
+
+.dt-cog {
+  position: relative;
+}
+.dt-cog-pop {
+  /* Every slider row in the cog (the mix, Volume, Latency correction): name, slider, then a mute button or the value. */
+  --cog-row-cols: 76px minmax(0, 1fr) 52px;
+  position: absolute;
+  right: 0;
+  top: calc(100% + 12px);
+  z-index: 50;
+  width: 320px;
+  padding: 6px 0;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+  background: var(--c-white);
+  color: var(--c-ink);
+  transform-origin: top right;
+}
+/* Sections are grouped by their headings and the space between them, not by rules. */
+.dt-cog-section {
+  padding: 10px 18px;
+}
+.dt-cog-section + .dt-cog-section {
+  padding-top: 14px;
+}
+.dt-cog-section h4 {
+  margin: 0 0 10px;
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--c-paper-muted);
+}
+.dt-cog-section--actions {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+.dt-cog-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* The volume mix: label, slider, mute button, in the cog's shared row columns. */
+.dt-cog-mix {
+  display: grid;
+  gap: 4px;
+}
+.dt-cog-mix-row {
+  display: grid;
+  grid-template-columns: var(--cog-row-cols);
+  align-items: center;
+  column-gap: 10px;
+}
+.dt-cog-mix-row .dt-icon-btn {
+  justify-self: end;
+}
+.dt-cog-mix-row .dt-slider {
+  width: 100%;
+  min-width: 0;
+}
+.dt-cog-mix-label {
+  font-size: 13px;
+  font-weight: 700;
+}
+.dt-cog-note {
+  margin: 8px 0 0;
+  font-size: 13px;
+  color: var(--c-paper-muted);
+}
+
+/*
+ * A compact (phone) frame: the popover spans the screen just under the top
+ * bar (beside the bar's column when sideways), scrolls if it must, and every
+ * control is a 44px touch target.
+ */
+.dt-frame--compact .dt-cog-pop {
+  position: fixed;
+  top: calc(max(8px, env(safe-area-inset-top)) + 60px);
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  max-height: calc(100vh - 76px);
+  max-height: calc(100dvh - 76px - env(safe-area-inset-top));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  transform-origin: top center;
+}
+.dt-frame--compact .dt-cog-pop .dt-btn {
+  min-height: 44px;
+}
+.dt-frame--compact .dt-cog-pop .dt-icon-btn.dt-btn--sm {
+  width: 44px;
+  height: 44px;
+}
+.dt-frame--compact .dt-cog-pop .dt-slider {
+  height: 44px;
+}
+.dt-frame--compact .dt-cog-note {
+  font-size: 14px;
+}
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .dt-cog-pop {
+  top: max(8px, env(safe-area-inset-top));
+  left: calc(max(8px, env(safe-area-inset-left)) + 64px);
+  right: auto;
+  width: min(340px, calc(100vw - 80px));
+  max-height: calc(100vh - 16px);
+  max-height: calc(100dvh - 16px);
+  transform-origin: top left;
+}
+
+
+/* ---------- Chat ---------- */
+
+.dt-chat-list {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+  padding: 12px 14px;
+  list-style: none;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.dt-chat-empty {
+  margin: auto;
+  color: var(--panel-muted);
+  font-weight: 700;
+}
+.dt-chat-msg {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-top: 8px;
+  /* New messages spring up into place from their bubble's tail. */
+  transform-origin: bottom left;
+}
+.dt-chat-msg.is-grouped {
+  margin-top: 0;
+}
+.dt-chat-msg.is-own {
+  align-items: flex-end;
+  transform-origin: bottom right;
+}
+.dt-chat-sender {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--panel-muted);
+}
+.dt-chat-bubble {
+  max-width: 88%;
+  padding: 7px 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: 16px 16px 16px 4px;
+  background: var(--c-white);
+  color: var(--c-ink);
+  font-size: 15px;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.dt-chat-msg.is-own .dt-chat-bubble {
+  border-radius: 16px 16px 4px 16px;
+  background: var(--c-mint);
+}
+.dt-chat-form {
+  display: flex;
+  gap: 8px;
+  padding: 12px;
+  border-top: var(--outline);
+}
+
+/* ---------- Wordmark ---------- */
+
+.dt-wordmark {
+  display: inline-flex;
+  align-items: baseline;
+  font: 400 28px/1 var(--font-display);
+  letter-spacing: 0.01em;
+  color: var(--c-white);
+  text-shadow: 3px 3px 0 var(--c-ink);
+}
+.dt-wordmark--sm {
+  font-size: 22px;
+}
+.dt-wordmark--xl {
+  font-size: 96px;
+  text-shadow: 6px 6px 0 var(--c-ink);
+}
+.dt-wordmark-b {
+  color: var(--c-butter);
+}
+.dt-wordmark-c {
+  font-size: 0.5em;
+  color: var(--c-mint);
+}
+
+/*
+ * A small titled pop-up on a dark Slate card: the scene editor's thumbnail
+ * preview and the lobby's scene credits. Where it sits is up to its user.
+ */
+.dt-pop {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  color: var(--c-ice);
+  background: var(--c-slate);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-sm);
+  box-shadow: 4px 4px 0 var(--c-ink);
+}
+.dt-pop-title {
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--c-ice-muted);
+}

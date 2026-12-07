@@ -1,0 +1,667 @@
+/* The #styleguide page and its sketch screens. Not used by the game. */
+
+#root:has(.dt-sg) {
+  max-width: none;
+  padding: 0;
+}
+
+.dt-sg {
+  min-width: 1240px;
+  min-height: 100vh;
+  background: var(--c-navy);
+  padding-bottom: 80px;
+}
+
+.dt-sg-top {
+  position: sticky;
+  top: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 14px 28px;
+  background: var(--c-ink);
+  border-bottom: var(--outline);
+}
+.dt-sg-top-title {
+  font: 800 13px/1 var(--font-body);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--c-ice-muted);
+  margin-right: auto;
+}
+.dt-sg-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  margin: 36px max(28px, calc((100% - 1560px) / 2)) 0;
+  padding: 64px 24px 56px;
+  background: var(--c-red);
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+}
+.dt-sg-tagline {
+  margin: 0 0 10px;
+  font: 800 22px/1.3 var(--font-body);
+  color: var(--c-white);
+}
+
+.dt-sg-section {
+  margin: 36px max(28px, calc((100% - 1560px) / 2)) 0;
+  padding: 28px 32px 32px;
+  background: var(--c-white);
+  color: var(--c-ink);
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow);
+}
+.dt-sg-h {
+  margin: 0;
+  font-size: 34px;
+}
+.dt-sg-lede {
+  margin: 6px 0 0;
+  color: var(--c-paper-muted);
+  font-weight: 700;
+}
+.dt-sg-section-body {
+  margin-top: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.dt-sg-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.dt-sg-row--top {
+  align-items: flex-start;
+  gap: 40px;
+}
+.dt-sg-row--dark {
+  padding: 22px;
+  border-radius: var(--radius-lg);
+  background: var(--c-navy);
+  border: var(--outline);
+}
+.dt-sg-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+.dt-sg-muted {
+  color: var(--c-paper-muted);
+  font-weight: 700;
+}
+
+.dt-sg-swatches {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 16px;
+}
+.dt-sg-swatch {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 13px;
+}
+.dt-sg-swatch-chip {
+  height: 72px;
+  margin-bottom: 6px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.dt-sg-swatch code {
+  color: var(--c-paper-muted);
+}
+
+.dt-sg-type-xl {
+  font-size: 80px;
+  color: var(--c-red);
+  text-shadow: 4px 4px 0 var(--c-ink);
+}
+.dt-sg-type-lg {
+  font-size: 48px;
+}
+.dt-sg-type-md {
+  font-size: 30px;
+}
+.dt-sg-script {
+  margin: 8px 0 0;
+  font-size: 30px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.dt-sg-body {
+  max-width: 62ch;
+  margin: 0;
+  font-size: 17px;
+}
+
+.dt-sg-icons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.dt-sg-icon {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 78px;
+  padding: 10px 4px;
+  border: 2px solid var(--c-paper-line);
+  border-radius: var(--radius);
+  font-size: 11px;
+}
+
+.dt-sg-players {
+  max-width: 340px;
+  padding: 8px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+}
+
+.dt-sg-timers {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+}
+.dt-sg-timerbar {
+  width: 320px;
+  padding: 16px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-navy);
+}
+
+.dt-sg-cards {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 20px;
+}
+.dt-sg-card-h {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+.dt-sg-cards p {
+  margin: 0;
+}
+.dt-sg-dark-bg {
+  padding: 14px;
+  border-radius: var(--radius-lg);
+  background: var(--c-navy);
+}
+
+.dt-sg-sfx {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+}
+.dt-sg-sfx-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 12px 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  box-shadow: var(--shadow-sm);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform var(--dur-fast);
+}
+.dt-sg-sfx-btn:active {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+.dt-sg-sfx-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 800;
+}
+.dt-sg-sfx-desc {
+  font-size: 13px;
+  color: var(--c-paper-muted);
+}
+.dt-sg-sfx-src {
+  font-size: 10px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: var(--c-paper-line);
+}
+.dt-sg-sfx-src.is-file {
+  background: var(--c-mint);
+}
+
+/* ---------- The demo frame ---------- */
+
+.dt-sg-frame {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.dt-sg-frame .dt-frame {
+  height: 800px;
+  min-width: 0;
+  border-radius: var(--radius-lg);
+  border: var(--outline);
+}
+.dt-sg-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.dt-sg-controls-label {
+  font: 800 12px/1 var(--font-body);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--c-paper-muted);
+  margin-left: 6px;
+}
+.dt-sg-emoji {
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  font-size: 20px;
+  background: var(--c-white);
+  cursor: pointer;
+  box-shadow: var(--shadow-xs);
+  transition: transform var(--dur-fast) var(--ease-bounce);
+}
+.dt-sg-emoji:hover {
+  transform: scale(1.15) rotate(-8deg);
+}
+.dt-sg-emoji:active {
+  transform: scale(0.9);
+}
+.dt-sg-count {
+  font: 400 18px/1 var(--font-display);
+  padding: 2px 10px;
+  border: 2px solid currentColor;
+  border-radius: var(--radius-pill);
+}
+
+/* Sketch screens */
+.dt-sk {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+  min-height: 100%;
+}
+.dt-sk--center {
+  align-items: center;
+  justify-content: center;
+}
+.dt-sk-title {
+  margin: 0;
+  font: 400 44px/1 var(--font-display);
+  color: var(--stage-title);
+  text-shadow: 4px 4px 0 var(--c-ink);
+}
+.dt-sk-h {
+  margin: 0 0 12px;
+  font: 400 22px/1 var(--font-display);
+}
+.dt-sk-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+}
+.dt-sk-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dt-sk-chip {
+  padding: 6px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-pill);
+  font-weight: 800;
+  font-size: 14px;
+}
+.dt-sk-chip.is-on {
+  background: var(--c-mint);
+  box-shadow: var(--shadow-xs);
+}
+.dt-sk-chip.is-off {
+  opacity: 0.4;
+  border-style: dashed;
+}
+.dt-sk-scene {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  font-weight: 800;
+}
+.dt-sk-scene + .dt-sk-scene {
+  border-top: 2px solid var(--c-paper-line);
+}
+.dt-sk-scene-num {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  background: var(--c-butter);
+  font-size: 13px;
+}
+.dt-sk-muted {
+  font-weight: 700;
+  font-size: 14px;
+  color: var(--stage-muted);
+}
+.dt-card .dt-sk-muted {
+  color: var(--c-paper-muted);
+}
+.dt-sk-cta {
+  margin-top: auto;
+  display: flex;
+  justify-content: center;
+}
+.dt-sk-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.dt-sk-row--between {
+  justify-content: space-between;
+}
+
+.dt-sk-video {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: 820px;
+  aspect-ratio: 16 / 9;
+  border: var(--outline-thick);
+  border-radius: var(--radius);
+  background: var(--c-ink);
+  color: var(--c-ice-muted);
+  font-weight: 800;
+  font-size: 20px;
+}
+.dt-sk-video--small {
+  max-width: 560px;
+  align-self: center;
+}
+
+.dt-sk-roles {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 22px;
+}
+.dt-sk-role {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 210px;
+}
+.dt-sk-role-name {
+  margin: 0;
+  font: 400 30px/1 var(--font-display);
+}
+.dt-sk-role-tag {
+  align-self: flex-start;
+  padding: 3px 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-butter);
+  color: var(--c-ink);
+  font-weight: 800;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.dt-sk-role-votes {
+  margin-top: auto;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-height: 48px;
+}
+
+.dt-sk--studio {
+  gap: 18px;
+}
+.dt-sk-progress {
+  font: 400 22px/1 var(--font-display);
+  color: var(--c-mint);
+}
+.dt-sk-script {
+  align-self: center;
+  width: 100%;
+  max-width: 720px;
+  padding: 18px 24px 22px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--c-ice);
+  color: var(--c-ink);
+  box-shadow: var(--shadow);
+}
+.dt-sk-script p {
+  margin: 10px 0 0;
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.dt-sk-controls {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 22px;
+}
+
+.dt-sk-board {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dt-sk-board-row {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 10px 22px 10px 14px;
+  border: var(--outline);
+  border-radius: var(--radius-lg);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-sm);
+}
+.dt-sk-board-row.is-top {
+  background: var(--c-butter);
+  box-shadow: var(--shadow);
+}
+.dt-sk-board-rank {
+  width: 36px;
+  font: 400 30px/1 var(--font-display);
+  text-align: center;
+}
+.dt-sk-board-name {
+  flex: 1;
+  font-weight: 800;
+  font-size: 20px;
+}
+.dt-sk-trophy {
+  padding: 4px 12px;
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+  background: var(--c-white);
+  font-weight: 800;
+  font-size: 13px;
+}
+.dt-sk-board-score {
+  font: 400 34px/1 var(--font-display);
+}
+
+/* Avatars section */
+.dt-sg-av-sizes {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+}
+.dt-sg-av-size {
+  width: 28px;
+}
+.dt-sg-av-part + .dt-sg-av-part {
+  margin-top: var(--space-4);
+}
+.dt-sg-av-title {
+  margin: 0 0 var(--space-2);
+  font-size: 18px;
+}
+.dt-sg-av-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dt-sg-av-cell {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  width: 104px;
+}
+/* A neutral tile, so the part is what stands out. */
+.dt-sg-av-cell .dt-avatar {
+  background: var(--c-ice) !important;
+  --size: 84px;
+}
+.dt-sg-av-cell figcaption {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 800;
+  line-height: 1.25;
+  text-align: center;
+}
+.dt-sg-av-cell code {
+  font-size: 11px;
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+/* Avatars: every hair on every face shape, for checking the art by eye. */
+.dt-sg-fit {
+  margin-bottom: var(--space-5);
+}
+.dt-sg-fit-head {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  margin-bottom: var(--space-2);
+}
+.dt-sg-fit-head .dt-sg-av-title {
+  margin: 0;
+}
+.dt-sg-fit-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.dt-sg-fit-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-4) var(--space-5);
+  margin-bottom: var(--space-4);
+}
+.dt-sg-fit-set {
+  margin: 0;
+}
+.dt-sg-fit-set figcaption {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 800;
+}
+.dt-sg-fit-row {
+  display: flex;
+  gap: var(--space-2);
+}
+/* The bare 120 canvas: the dashed frame is its edge, so anything crossing it is clipped in a tile. */
+.dt-sg-fit-canvas {
+  position: relative;
+  display: block;
+  width: 120px;
+  height: 120px;
+  background: var(--c-ice);
+  outline: 1px dashed var(--c-paper-muted);
+}
+.dt-sg-fit-art,
+.dt-sg-fit-art > svg,
+.dt-sg-fit-guide {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.dt-sg-fit-guide {
+  pointer-events: none;
+}
+.dt-sg-fit-core .face {
+  fill: none;
+  stroke: var(--c-red);
+  stroke-width: 1;
+  stroke-dasharray: 3 2;
+}
+.dt-sg-fit-eyeline {
+  stroke: #3a86ff;
+  stroke-width: 0.75;
+  stroke-dasharray: 2 2;
+}
+.dt-sg-fit-small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+.dt-sg-fit-smallset {
+  display: flex;
+  gap: 4px;
+}
+.dt-sg-fit-small .dt-avatar {
+  --size: 32px;
+}
+
+/* The mic setup wizard's screens (MicWizardGallery.tsx), on the dark backdrop it has over the page. */
+.dt-sg-mw {
+  display: grid;
+  gap: var(--space-4);
+}
+.dt-sg-mw-stage {
+  display: grid;
+  place-items: center;
+  padding: 56px 16px 24px;
+  border-radius: var(--radius);
+  background: var(--c-navy);
+}
+.dt-sg-mw-card {
+  width: min(500px, 100%);
+}

@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Quiff</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M25.7 56Q22 34 40 27Q52 8 80 14Q96 22 94.3 56L88 56Q82 40 60 40Q40 42 32 56Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

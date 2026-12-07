@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Mouth: Tache</title>
+  <g id="mouth">
+    <path class="hair" d="M60 80.5C55 77.5 49 78 45 81C42 83.5 38.5 83.5 37.5 79.5C35.5 83.5 38 88 43 87.5C48 87 54 85 60 85C66 85 72 87 77 87.5C82 88 84.5 83.5 82.5 79.5C81.5 83.5 78 83.5 75 81C71 78 65 77.5 60 80.5Z" fill="#6b3e26" stroke="#14101f" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M55 91Q60 93.4 65 91" fill="none" stroke="#14101f" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

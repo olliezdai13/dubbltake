@@ -1,0 +1,20 @@
+{
+  "name": "dubbltake",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "packages/*"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace @dubbltake/web",
+    "build": "npm run typecheck --workspace @dubbltake/shared && npm run build --workspace @dubbltake/web",
+    "typecheck": "npm run typecheck --workspace @dubbltake/shared && npm run typecheck --workspace @dubbltake/web",
+    "test": "npm run test --workspace @dubbltake/shared && npm run test --workspace @dubbltake/web",
+    "scenes:build": "node packages/web/scripts/scenes/build.mjs",
+    "scenes:upload": "node packages/web/scripts/scenes/upload.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "4.160.0"
+  }
+}

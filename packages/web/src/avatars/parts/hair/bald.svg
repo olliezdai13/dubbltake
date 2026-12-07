@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Bald</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M42 38Q48 32 56 32" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-opacity="0.85"/>
+  </g>
+</svg>

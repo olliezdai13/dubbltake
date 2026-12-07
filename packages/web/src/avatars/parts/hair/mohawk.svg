@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Hair: Mohawk</title>
+  <g id="back">
+
+  </g>
+  <g id="front">
+    <path d="M51 40L48 22L54 25L52 9L59 16L64 6L66 19L71 14L69 40Q60 35 51 40Z" class="hair" fill="#6b3e26" stroke="#14101f" stroke-width="4" stroke-linejoin="round"/>
+  </g>
+</svg>

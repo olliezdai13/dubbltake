@@ -1,0 +1,167 @@
+/*
+ * The version prompt (LibraryPrompt.tsx): another version of a scene the
+ * player has, both side by side.
+ */
+
+/* ---------- The version prompt ---------- */
+
+.lv-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: grid;
+  place-items: center;
+  padding: 16px;
+  background: rgb(20 16 31 / 0.6);
+  overflow-y: auto;
+}
+.lv {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: min(640px, 100%);
+  padding: 0 0 20px;
+  overflow: hidden;
+  font-family: var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-lg);
+  animation: lv-in var(--dur) var(--ease-bounce);
+}
+@keyframes lv-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.98);
+  }
+}
+.lv *,
+.lv *::before,
+.lv *::after {
+  box-sizing: border-box;
+}
+.lv-head {
+  padding: 16px 20px 14px;
+  color: var(--c-white);
+  background: var(--c-red);
+  border-bottom: var(--outline-thick);
+}
+.lv-kicker {
+  margin: 0 0 4px;
+  font-size: 0.85rem;
+  font-weight: 800;
+  opacity: 0.9;
+}
+.lv-title {
+  margin: 0;
+  font: 400 1.5rem/1.1 var(--font-display);
+  letter-spacing: 0.01em;
+  overflow-wrap: anywhere;
+}
+.lv-name {
+  color: var(--c-butter);
+}
+.lv-sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 0 20px;
+}
+@media (max-width: 560px) {
+  .lv-sides {
+    grid-template-columns: 1fr;
+  }
+}
+.lv-side {
+  padding: 12px 14px;
+  border: var(--outline);
+  border-radius: var(--radius);
+}
+.lv-side.is-newer {
+  box-shadow: var(--shadow-sm);
+}
+.lv-side-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 0 0 8px;
+  font: 400 1.15rem/1.1 var(--font-display);
+  letter-spacing: 0.01em;
+}
+.lv-newer {
+  padding: 3px 9px;
+  font: 900 0.75rem/1 var(--font-body);
+  background: var(--c-mint);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.lv-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+}
+.lv-rows > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 4px 6px;
+  border-radius: 8px;
+}
+.lv-rows dt {
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.lv-rows dd {
+  margin: 0;
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+/* What differs between the two, picked out in Butter. */
+.lv-rows > div.is-different {
+  background: color-mix(in srgb, var(--c-butter) 55%, white);
+}
+.lv-note {
+  margin: -4px 20px 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
+.lv-all {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 44px;
+  margin: 0 20px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.lv-all input {
+  width: 22px;
+  height: 22px;
+  accent-color: var(--c-ink);
+}
+.lv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0 20px;
+}
+.lv-actions .dt-btn {
+  min-height: 44px;
+}
+@media (max-width: 480px) {
+  .lv-actions .dt-btn {
+    flex: 1 1 auto;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lv {
+    animation: none;
+  }
+}

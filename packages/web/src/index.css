@@ -1,0 +1,95 @@
+/* Design tokens for the UI kit (src/ui). */
+@import "./theme/tokens.css";
+
+:root {
+  font: 16px/1.5 var(--font-body);
+  /* Phones: don't inflate text on rotate. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+/*
+ * Touch screens. Taps act at once (no double-tap zoom wait), and text fields
+ * are at least 16px, below which iOS zooms the page in on focus.
+ */
+@media (pointer: coarse) {
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
+  }
+  input,
+  textarea,
+  select {
+    font-size: max(16px, 1em);
+  }
+}
+
+body {
+  margin: 0;
+  /* The frame paints the background per theme; this only covers overscroll. */
+  background: var(--c-navy);
+}
+
+/*
+ * The scene editor page: the dark frame with the editor on the dark stage.
+ * The whole page scrolls (AppFrame pageScroll), so the wheel works anywhere
+ * in the window, not only over the editor.
+ */
+.dt-editor-page {
+  flex: 1;
+  min-width: 0;
+  padding: var(--space-5);
+  border: var(--outline-thick);
+  border-radius: var(--radius-lg);
+  background: var(--stage-bg);
+  color: var(--stage-text);
+  color-scheme: dark;
+}
+.dt-editor-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--space-4);
+}
+
+.scene-video {
+  display: block;
+  width: 100%;
+  /* Leaves room for the controls below it on a laptop screen. */
+  max-height: 60vh;
+  background: #000;
+}
+
+.voice-timeline {
+  display: flex;
+  gap: 8px;
+  margin-top: 4px;
+  font-size: 0.8em;
+}
+
+.voice-timeline-labels > div {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.voice-timeline-track {
+  position: relative;
+  flex: 1;
+  border: 1px solid #8888;
+}
+
+.voice-timeline-track canvas {
+  display: block;
+  width: 100%;
+}
+
+.voice-timeline-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: red;
+}

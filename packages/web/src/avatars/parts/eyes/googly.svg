@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" width="120" height="120">
+  <title>Eyes: Googly</title>
+  <g id="eyes">
+    <circle cx="48" cy="64" r="10" fill="#ffffff" stroke="#14101f" stroke-width="3"/>
+    <circle cx="71" cy="65" r="11.5" fill="#ffffff" stroke="#14101f" stroke-width="3"/>
+    <circle cx="49.4" cy="61.6" r="6" fill="#14101f"/>
+    <circle cx="69" cy="68.4" r="6.4" fill="#14101f"/>
+  </g>
+</svg>

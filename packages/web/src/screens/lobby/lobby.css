@@ -1,0 +1,1570 @@
+/*
+ * Lobby & setup, on the calm white stage. The stage is cut into panels like a
+ * comic page: logo and Game Mode across the top, the scenes, the Game settings
+ * drawer, then the Start row. The panels share one set of 4px Ink rules that
+ * run edge to edge, into the stage's own outline, and meet in clean T joins.
+ * Only the scene list scrolls.
+ */
+
+/* The panels run to the stage's outline, so the lobby takes over the stage's padding. */
+.dt-stage-screen:has(> .lb) {
+  padding: 0;
+}
+
+.lb {
+  --lb-pad: 28px;
+  --lb-rule: 4px solid var(--c-ink);
+  height: 100%;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas:
+    "top"
+    "scenes"
+    "settings"
+    "foot";
+}
+
+.lb-icon {
+  display: block;
+  flex: none;
+}
+.lb-label {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  line-height: 1;
+  color: var(--c-ink);
+}
+.lb-muted {
+  font-size: 0.82rem;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+
+/* ---------- Top panel: the wordmark, outlined in Ink so it reads on white and centred, then Game Mode ---------- */
+
+.lb-top {
+  grid-area: top;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px var(--lb-pad) 20px;
+  border-bottom: var(--lb-rule);
+}
+.lb-logo {
+  margin: 0;
+  line-height: 1;
+  text-align: center;
+}
+.lb-logo .dt-wordmark {
+  font-size: 44px;
+  -webkit-text-stroke: 7px var(--c-ink);
+  paint-order: stroke fill;
+  text-shadow: 4px 4px 0 var(--c-ink);
+}
+
+/*
+ * The way out ("Close lobby" or "Leave"): the Room Code chip's look, in the
+ * top-left corner, mirroring where the chip sits top-right on narrow frames
+ * (12px into the main area, so 8px inside the stage's 4px outline).
+ */
+.lb-exit.dt-room-chip {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 1;
+  padding: 6px 12px 6px 10px;
+}
+.lb-exit-label {
+  font: 400 20px/1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.lb-exit.is-confirming {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+.lb-exit:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+
+/*
+ * Game Mode: four kit buttons in one row that never wraps. The picked one is
+ * a raised Mint block; modes still to come keep their outline but go quiet.
+ */
+.lb-modes-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.lb-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 14px;
+}
+.lb-mode {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  height: clamp(68px, 10.5cqi, 86px);
+  padding: 6px;
+  font: 400 clamp(1rem, 2.6cqi, 1.5rem) / 1 var(--font-display);
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: var(--c-white);
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background var(--dur-fast);
+}
+.lb-mode:hover:not(:disabled):not(.is-on) {
+  transform: translate(-1px, -1px);
+  box-shadow: 4px 4px 0 var(--c-ink);
+}
+.lb-mode:active:not(:disabled):not(.is-on) {
+  transform: translate(3px, 3px);
+  box-shadow: none;
+}
+.lb-mode-emoji {
+  font-size: clamp(1.7rem, 4.2cqi, 2.5rem);
+  line-height: 1;
+}
+.lb-mode-name {
+  white-space: nowrap;
+}
+.lb-mode.is-on {
+  background: var(--c-mint);
+  box-shadow: var(--shadow);
+  cursor: default;
+}
+.lb-mode.is-on:hover .lb-mode-emoji {
+  animation: lb-wiggle 700ms var(--ease-out);
+}
+.lb-mode:disabled {
+  cursor: not-allowed;
+}
+/* Still to come: the same outlined button, muted, with no shadow to press into. */
+.lb-mode:disabled:not(.is-on) {
+  color: var(--c-paper-muted);
+  border-color: color-mix(in srgb, var(--c-ink) 30%, var(--c-white));
+  box-shadow: none;
+}
+.lb-mode:disabled:not(.is-on) .lb-mode-emoji {
+  filter: grayscale(1);
+  opacity: 0.5;
+}
+.lb-mode:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+.lb-mode-wip,
+.lb-wip {
+  padding: 2px 7px;
+  font: 900 0.68rem/1.2 var(--font-body);
+  letter-spacing: 0.04em;
+  color: var(--c-ink);
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.lb-mode-wip {
+  position: absolute;
+  top: 5px;
+  right: 6px;
+}
+@keyframes lb-wiggle {
+  0%,
+  100% {
+    transform: rotate(0);
+  }
+  30% {
+    transform: rotate(-12deg) scale(1.1);
+  }
+  60% {
+    transform: rotate(9deg) scale(1.1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-mode.is-on:hover .lb-mode-emoji {
+    animation: none;
+  }
+}
+
+/* ---------- Scenes panel ---------- */
+
+.lb-scenes {
+  grid-area: scenes;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+  min-height: 0;
+  padding: 18px var(--lb-pad) 16px;
+}
+.lb-scenes-drop {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  border-radius: var(--radius);
+  outline: 3px dashed transparent;
+  outline-offset: 4px;
+  transition: outline-color var(--dur-fast);
+}
+.lb-scenes-drop.is-drop {
+  outline-color: var(--c-mint-deep);
+}
+.lb-drop-hint {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  color: var(--c-ink);
+  background: color-mix(in srgb, var(--c-mint) 70%, transparent);
+  border-radius: var(--radius);
+  pointer-events: none;
+}
+.lb-list {
+  list-style: none;
+  /*
+   * Room on every side, inside the scroll box, for a row lifted on hover
+   * (2px up and left) and its bigger hard shadow (5px right and below), so
+   * nothing is cut off; the negative margins keep the rows where they were.
+   */
+  margin: -4px -8px -8px -4px;
+  padding: 4px 8px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+/*
+ * A scene is its own outlined tile, like every chunky thing in the kit: an
+ * Ink number strip down the left (a take number on a slate), then the title
+ * with its buttons, the length, and the role chips stacked beside it.
+ */
+.lb-scene {
+  /* The row's height: the picture fills it, at --scene-ratio (16:9, or 4:3 on phones), cropped to fit whatever its shape. */
+  --scene-h: 96px;
+  --scene-ratio: 16 / 9;
+  flex: none;
+  display: grid;
+  grid-template-columns: 44px auto minmax(0, 1fr) auto;
+  align-items: stretch;
+  overflow: hidden;
+  background: var(--c-white);
+  border: var(--outline);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-sm);
+}
+.lb-scene-num {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 2px;
+  padding: 0;
+  font: 400 1.7rem/1 var(--font-display);
+  color: var(--c-butter);
+  background: var(--c-ink);
+  border: 0;
+}
+/* The host's handle: drag the round number to move the scene (mouse or touch), or use the arrow keys on it. */
+.lb-scene-handle {
+  /* The grip on the left, the number on its right. */
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 1px;
+  cursor: grab;
+  touch-action: none;
+}
+.lb-scene-handle .lb-icon {
+  opacity: 0.6;
+}
+.lb-scene-handle:active {
+  cursor: grabbing;
+}
+/* Hovering the handle lifts the whole row, so it's clear the row is what moves. */
+.lb-scene {
+  transition:
+    translate var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out);
+}
+@media (hover: hover) {
+  .lb-scene:has(.lb-scene-handle:hover) {
+    translate: -2px -2px;
+    box-shadow: var(--shadow);
+  }
+  .lb-scene-handle:hover .lb-icon {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-scene:has(.lb-scene-handle:hover) {
+    translate: none;
+  }
+}
+.lb-scene-handle:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: -3px;
+}
+/* The picture, cropped to fill (object-fit: cover), with an Ink rule between it and the text. */
+.lb-scene-pic {
+  position: relative;
+  height: var(--scene-h);
+  aspect-ratio: var(--scene-ratio);
+  border-right: 2px solid var(--c-ink);
+}
+.lb-thumb.lb-scene-thumb {
+  width: 100%;
+  height: 100%;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+}
+/* The role count and length, as two dark chips in the picture's corner, like the Scene library's cards. */
+.lb-scene-badges {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  display: flex;
+  gap: 3px;
+}
+.lb-scene-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 5px;
+  font: 900 0.7rem/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-white);
+  background: rgb(20 16 31 / 0.85);
+  border-radius: 6px;
+}
+/* The film over the name (two lines at most), fitting the row's height. */
+.lb-scene-body {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-width: 0;
+  max-height: var(--scene-h);
+  padding: 8px 10px 8px 12px;
+  overflow: hidden;
+}
+.lb-scene-title {
+  min-width: 0;
+  font: 400 1.3rem/1.1 var(--font-display);
+  overflow-wrap: anywhere;
+}
+.lb-scene-name {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* The film it's from (scene-source.ts): a small plain line over the scene's name. */
+.lb-scene-source {
+  display: block;
+  margin-bottom: 1px;
+  overflow: hidden;
+  font: 800 0.78rem/1.2 var(--font-body);
+  color: var(--c-paper-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+/*
+ * The row's right edge: where the scene is from (and Save) first, then the
+ * host's Remove on the far right, side by side and each the row's full
+ * height, with a thin rule between them. Players have the first cell in
+ * the same place, so host and player rows line up.
+ */
+.lb-scene-tools {
+  display: flex;
+  border-left: 2px solid var(--c-ink);
+}
+.lb-scene-tools .lb-mini.dt-icon-btn {
+  width: 44px;
+  height: auto;
+  border-left: 2px solid var(--c-paper-line);
+}
+/* A player with nothing to do on a scene gets no toolbar at all. */
+.lb-scene-tools:empty {
+  display: none;
+}
+.lb-mini.dt-icon-btn {
+  width: 30px;
+  height: 28px;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.lb-mini.dt-icon-btn:hover:not(:disabled) {
+  --btn-bg: var(--c-paper-line);
+  transform: none;
+  box-shadow: none;
+}
+.lb-mini.dt-icon-btn:active:not(:disabled) {
+  transform: none;
+  box-shadow: none;
+}
+.lb-mini.dt-icon-btn:disabled {
+  opacity: 1;
+  box-shadow: none;
+}
+.lb-mini.dt-icon-btn:disabled .lb-icon {
+  opacity: 0.25;
+}
+.lb-mini.is-danger:hover:not(:disabled) {
+  --btn-bg: var(--c-red);
+  --btn-fg: var(--c-white);
+  --btn-press-bg: var(--c-red-deep);
+}
+
+/* + Add scene: a dashed empty tile, stuck to the bottom of the list's scroll area. */
+.lb-add {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  flex: none;
+  padding-top: 2px;
+  background: var(--c-white);
+}
+.lb-add-box {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-height: 54px;
+  border: 3px dashed var(--c-ink);
+  border-radius: var(--radius);
+  background: var(--c-white);
+}
+.lb-add-btn {
+  justify-content: center;
+  gap: 8px;
+  font: 400 1.15rem/1 var(--font-display);
+  color: var(--c-ink);
+  cursor: pointer;
+  transition: background var(--dur-fast);
+}
+.lb-add-btn:hover {
+  background: color-mix(in srgb, var(--c-mint) 25%, var(--c-white));
+}
+.lb-add-btn:active {
+  transform: translateY(2px);
+}
+.lb-add-btn:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+.lb-add-plus {
+  font-size: 1.6rem;
+  line-height: 0.8;
+}
+.lb-add-busy {
+  justify-content: center;
+  font: 400 1.05rem/1 var(--font-display);
+  color: var(--c-paper-muted);
+}
+.lb-error,
+.lb-notice {
+  flex: none;
+  margin: 0;
+}
+.lb-error {
+  font-weight: 800;
+  color: var(--c-red);
+}
+
+/*
+ * No scenes yet: one big dashed slot filling the list's space, with a
+ * clapperboard badge and, for the host, the big Mint "Add a scene" button.
+ */
+.lb-empty {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 20px 16px 24px;
+  text-align: center;
+  background: color-mix(in srgb, var(--c-butter) 14%, var(--c-white));
+  border: 3px dashed var(--c-ink);
+  border-radius: var(--radius-lg);
+}
+.lb-empty-art {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  margin-bottom: 4px;
+  font-size: 2.3rem;
+  line-height: 1;
+  background: var(--c-butter);
+  border: var(--outline);
+  border-radius: 50%;
+  box-shadow: var(--shadow-sm);
+  transform: rotate(-8deg);
+  animation: lb-empty-in 520ms var(--ease-bounce);
+}
+.lb-empty-title {
+  margin: 0;
+  font: 400 clamp(1.4rem, 3.4cqi, 1.9rem) / 1.05 var(--font-display);
+  color: var(--c-ink);
+}
+.lb-empty-sub {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 0.9rem;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+.lb-empty-wait {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-width: none;
+  color: var(--c-ink);
+}
+.lb-empty-add {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.lb-empty-btn.dt-btn {
+  white-space: nowrap;
+}
+.lb-empty-btn > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.lb-empty-btn.dt-btn {
+  /* Room above for the button's lift on hover, below for its shadow. */
+  margin-bottom: 4px;
+}
+@keyframes lb-empty-in {
+  from {
+    transform: rotate(-30deg) scale(0.4);
+  }
+  to {
+    transform: rotate(-8deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-empty-art {
+    animation: none;
+  }
+}
+
+/*
+ * ---------- Game settings: a drawer above the Start row ----------
+ * A band across the full width, between the same Ink rules as the other
+ * panels: white like the rest of the stage, and Navy on phones (below). Its bar opens and shuts the drawer; open, the settings sit
+ * side by side straight on the band, split by thin rules, each an icon and
+ * name over a stepper. No cards inside it.
+ */
+
+.lb-settings {
+  --set-bg: var(--c-white);
+  --set-text: var(--c-ink);
+  --set-muted: var(--c-paper-muted);
+  --set-icon: var(--c-ink);
+  --set-rule: var(--c-paper-line);
+  --set-pip: var(--c-paper-line);
+  --set-pip-on: var(--c-ink);
+  grid-area: settings;
+  color: var(--set-text);
+  background: var(--set-bg);
+  border-top: var(--lb-rule);
+}
+.lb-settings-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  width: 100%;
+  min-height: 52px;
+  padding: 10px var(--lb-pad);
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+.lb-settings-bar:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: -5px;
+}
+.lb-settings-bar > .lb-label {
+  flex: none;
+  color: var(--set-text);
+}
+.lb-settings-chevron {
+  flex: none;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
+  transition: box-shadow var(--dur-fast);
+}
+/* Only the arrow turns, so the button's shadow stays down-right like every other. */
+.lb-settings-chevron svg {
+  transition: transform var(--dur) var(--ease-bounce);
+  transform: rotate(-90deg);
+}
+.lb-settings.is-open .lb-settings-chevron svg {
+  transform: rotate(90deg);
+}
+.lb-settings-bar:hover .lb-settings-chevron {
+  box-shadow: var(--shadow-sm);
+}
+.lb-settings-bar:active .lb-settings-chevron {
+  box-shadow: none;
+}
+/* Opens by growing its row from nothing, so it slides rather than pops. */
+.lb-settings-body {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--dur) var(--ease-out);
+}
+.lb-settings.is-open .lb-settings-body {
+  grid-template-rows: 1fr;
+}
+.lb-settings-rows {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-height: 0;
+  overflow: hidden;
+}
+.lb-setting {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  padding: 2px 16px 16px;
+}
+.lb-setting + .lb-setting {
+  border-left: 2px solid var(--set-rule);
+}
+.lb-setting-name {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.85rem;
+  font-weight: 900;
+  white-space: nowrap;
+  color: var(--set-muted);
+}
+.lb-setting-icon {
+  display: grid;
+  color: var(--set-icon);
+}
+.lb-setting-icon svg {
+  width: 18px;
+  height: 18px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-settings-body,
+  .lb-settings-chevron,
+  .lb-settings-chevron svg {
+    transition: none;
+  }
+}
+
+/* The stepper (OptionStepper.tsx): arrow key, value with pips, arrow key. */
+.lb-step {
+  --step-key: 34px;
+  display: grid;
+  grid-template-columns: var(--step-key) 84px var(--step-key);
+  align-items: center;
+  gap: 6px;
+}
+.lb-step.is-readonly {
+  grid-template-columns: 84px;
+}
+.lb-step-arrow {
+  display: grid;
+  place-items: center;
+  width: var(--step-key);
+  height: var(--step-key);
+  padding: 0;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+  box-shadow: var(--shadow-xs);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast),
+    box-shadow var(--dur-fast);
+}
+.lb-step-arrow:hover:not(:disabled) {
+  transform: translate(-1px, -1px);
+  box-shadow: var(--shadow-sm);
+}
+.lb-step-arrow:active:not(:disabled) {
+  transform: translate(2px, 2px);
+  box-shadow: none;
+}
+.lb-step-arrow:disabled {
+  opacity: 0.3;
+  box-shadow: none;
+  cursor: default;
+}
+.lb-step-arrow:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+.lb-step-value {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  overflow: hidden;
+}
+.lb-step-label {
+  display: block;
+  max-width: 100%;
+  font: 400 1.2rem/1 var(--font-display);
+  color: var(--set-text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  animation: lb-step-in var(--dur) var(--ease-bounce) both;
+}
+.lb-step-label.is-from-left {
+  --step-from: -12px;
+}
+.lb-step-label.is-from-right {
+  --step-from: 12px;
+}
+@keyframes lb-step-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--step-from, 12px));
+  }
+}
+.lb-step-pips {
+  display: flex;
+  gap: 4px;
+}
+.lb-step-pips > span {
+  width: 12px;
+  height: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--set-pip);
+  transition: background-color var(--dur-fast);
+}
+.lb-step-pips > span.is-on {
+  background: var(--set-pip-on);
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-step-label {
+    animation: none;
+  }
+}
+
+/*
+ * Everyone but the host: the picked Game Mode fades
+ * like a disabled button, so it reads as shown, not pressable.
+ */
+.lb-modes.is-readonly .lb-mode.is-on {
+  opacity: 0.45;
+  box-shadow: var(--shadow-xs);
+}
+.lb-modes.is-readonly .lb-mode.is-on:hover .lb-mode-emoji {
+  animation: none;
+}
+
+/* ---------- Foot panel: the Start row, right-aligned ---------- */
+
+.lb-foot {
+  grid-area: foot;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px 16px;
+  min-height: 92px;
+  padding: 14px var(--lb-pad) 18px;
+  border-top: var(--lb-rule);
+}
+/*
+ * The last game's dubs (LastGameDubs): a chip at the Start row's left end,
+ * opening a card above it with the list.
+ */
+.lb-foot {
+  position: relative;
+}
+.lb-dubs {
+  margin-right: auto;
+}
+.lb-dubs-chip {
+  font: 400 18px/1 var(--font-display);
+  letter-spacing: 0.02em;
+}
+.lb-dubs-chip:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 3px;
+}
+.lb-dubs-count {
+  min-width: 22px;
+  padding: 3px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--c-ink);
+  color: var(--c-white);
+  font: 900 13px/1 var(--font-body);
+  text-align: center;
+}
+.lb-dubs-pop {
+  position: absolute;
+  left: var(--lb-pad);
+  bottom: calc(100% - 8px);
+  z-index: 5;
+  width: min(380px, calc(100cqw - 2 * var(--lb-pad)));
+  max-height: min(420px, 60cqh);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px 16px;
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-white);
+  color: var(--c-ink);
+  box-shadow: var(--shadow);
+}
+.lb-dubs-note {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 800;
+  color: var(--c-paper-muted);
+}
+
+.lb-blocker {
+  font-weight: 900;
+  text-align: right;
+  color: var(--c-paper-muted);
+}
+.lb-start-btn.dt-btn {
+  flex: none;
+  white-space: nowrap;
+  border-radius: var(--radius-pill);
+  box-shadow: 6px 6px 0 0 var(--c-ink);
+  transition:
+    transform 90ms var(--ease-bounce),
+    box-shadow 90ms var(--ease-bounce),
+    background 90ms;
+}
+.lb-start-btn.dt-btn:hover:not(:disabled) {
+  transform: translate(3px, 3px);
+  box-shadow: 3px 3px 0 0 var(--c-ink);
+}
+.lb-start-btn.dt-btn:active:not(:disabled) {
+  transform: translate(6px, 6px);
+  box-shadow: 0 0 0 0 var(--c-ink);
+  background: var(--c-mint-deep);
+}
+.lb-waiting {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 14px 0;
+  font-weight: 900;
+}
+.lb-waiting-dots {
+  display: inline-flex;
+  gap: 4px;
+}
+.lb-waiting-dots span {
+  width: 8px;
+  height: 8px;
+  background: var(--c-red);
+  border-radius: 50%;
+  animation: lb-dot 1.2s var(--ease-out) infinite;
+}
+.lb-waiting-dots span:nth-child(2) {
+  animation-delay: 0.15s;
+}
+.lb-waiting-dots span:nth-child(3) {
+  animation-delay: 0.3s;
+}
+@keyframes lb-dot {
+  0%,
+  60%,
+  100% {
+    transform: translateY(0);
+  }
+  30% {
+    transform: translateY(-5px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-waiting-dots span {
+    animation: none;
+  }
+}
+
+/*
+ * Narrow stages (side panels open on a laptop, down to about 560px): tighter
+ * panels, smaller settings type so the options stay on one line, and the
+ * scene buttons drop beside the length so titles keep the full width.
+ */
+@container stage (max-width: 760px) {
+  .lb {
+    --lb-pad: 18px;
+  }
+  .lb-top {
+    gap: 10px;
+    padding-top: 16px;
+    padding-bottom: 18px;
+  }
+  .lb-logo .dt-wordmark {
+    font-size: 36px;
+    -webkit-text-stroke: 6px var(--c-ink);
+    text-shadow: 3px 3px 0 var(--c-ink);
+  }
+  .lb-modes {
+    gap: 8px;
+  }
+  .lb-mode-wip {
+    top: 4px;
+    right: 4px;
+    padding: 1px 5px;
+    font-size: 0.6rem;
+  }
+  .lb-scenes {
+    padding: 14px var(--lb-pad);
+  }
+  /* A shorter row and a square picture, so the name keeps room beside the two cells on the right. */
+  .lb-scene {
+    --scene-h: 96px;
+    --scene-ratio: 1;
+    grid-template-columns: 30px auto minmax(0, 1fr) auto;
+  }
+  .lb-scene-num {
+    font-size: 1.45rem;
+  }
+  .lb-scene-body {
+    padding: 6px 6px 6px 8px;
+  }
+  .lb-scene-title {
+    font-size: 1.02rem;
+    /* Break between words, never inside one: a long word is cut off with the rest. */
+    overflow-wrap: normal;
+  }
+  .lb-scene-tools .lb-mini.dt-icon-btn {
+    width: 36px;
+  }
+
+  .lb-setting {
+    padding: 2px 8px 14px;
+  }
+  .lb-step {
+    --step-key: 30px;
+    grid-template-columns: var(--step-key) 76px var(--step-key);
+  }
+  .lb-step.is-readonly {
+    grid-template-columns: 76px;
+  }
+  .lb-step-label {
+    font-size: 1.1rem;
+  }
+  .lb-foot {
+    min-height: 80px;
+    padding-top: 12px;
+    padding-bottom: 16px;
+  }
+  .lb-start-btn.dt-btn {
+    font-size: 22px;
+    padding: 12px 24px;
+  }
+}
+
+/*
+ * The narrowest stages, where the Room Code chip sits top-right: a smaller
+ * logo keeps it clear of the chip and the way-out button.
+ */
+@container stage (max-width: 680px) {
+  .lb-logo .dt-wordmark {
+    font-size: 32px;
+    -webkit-text-stroke: 5px var(--c-ink);
+  }
+}
+
+/* ---------- Thumbnails (SceneThumb.tsx): 16:9, cropped to fill; grey with a warning icon when there's none ---------- */
+
+.lb-thumb {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  color: var(--c-paper-muted);
+  background: var(--c-paper-line);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-sm);
+}
+.lb-thumb img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* ---------- Phones ---------- */
+
+/*
+ * A phone (a stage under 560px wide; desktop stages never go below 600px):
+ * one column that scrolls as a whole, in the order the host works through
+ * it: Game Mode, Scenes, Game settings. The Start row sticks to the bottom of the
+ * stage, so starting is always one tap away. The way out and a small
+ * wordmark share the top row (the room code is in the frame's top bar).
+ * Game Mode is a 2 x 2 grid of chips; open, the settings stack, and a
+ * scene's "save a copy" button is hidden.
+ */
+@container stage (max-width: 560px) {
+  .lb {
+    --lb-pad: 14px;
+    height: auto;
+    min-height: 100%;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto 1fr auto auto;
+  }
+  .lb-label {
+    font-size: 1.15rem;
+  }
+
+  .lb-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 12px 10px;
+    padding: 12px var(--lb-pad) 14px;
+  }
+  .lb-exit.dt-room-chip {
+    position: static;
+    min-height: 44px;
+    justify-self: start;
+  }
+  .lb-exit-label {
+    font-size: 18px;
+  }
+  .lb-logo {
+    justify-self: end;
+  }
+  .lb-logo .dt-wordmark {
+    font-size: 26px;
+    -webkit-text-stroke: 5px var(--c-ink);
+    text-shadow: 2px 2px 0 var(--c-ink);
+  }
+  /* With no way out shown, the wordmark centres on its own row. */
+  .lb-top:not(:has(.lb-exit)) .lb-logo {
+    grid-column: 1 / -1;
+    justify-self: center;
+  }
+  .lb-modes-wrap {
+    grid-column: 1 / -1;
+    gap: 8px;
+  }
+
+  /*
+   * Game Mode: a 2 x 2 grid of chips that fits the width, no sideways scrolling.
+   * The row gap clears the picked chip's 5px shadow plus the 9px the WIP badge
+   * pokes above the chip below it; the column gap clears the shadow sideways.
+   */
+  .lb-modes {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+    padding: 10px 0 8px;
+  }
+  .lb-mode {
+    min-width: 0;
+    flex-direction: row;
+    justify-content: center;
+    gap: 6px;
+    height: 48px;
+    padding: 0 10px;
+    font-size: 1rem;
+  }
+  .lb-mode-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .lb-mode-emoji {
+    font-size: 1.3rem;
+  }
+  /* WIP sits on the chip's top corner, as on desktop, so it takes no width. */
+  .lb-mode-wip {
+    top: -9px;
+    right: 6px;
+    padding: 1px 6px;
+    font-size: 0.62rem;
+  }
+
+  /* Scenes: full-width tiles; the list grows with the page instead of scrolling inside it. */
+  .lb-scenes {
+    padding: 14px var(--lb-pad) 18px;
+  }
+  .lb-scenes-drop {
+    flex: none;
+  }
+  .lb-list {
+    overflow: visible;
+  }
+  .lb-add {
+    position: static;
+    padding-top: 0;
+  }
+  .lb-add-box {
+    min-height: 56px;
+  }
+  .lb-empty {
+    flex: none;
+    min-height: 280px;
+    padding: 22px 14px 24px;
+  }
+  .lb-empty-title {
+    font-size: 1.5rem;
+  }
+
+  /*
+   * Game settings: open, the settings stack, each with its name on the left and a fixed-width
+   * stepper on the right, so nothing stretches across the screen.
+   */
+  /* On a phone the drawer is a Navy band, set apart from the scene tiles above it. */
+  .lb-settings {
+    --set-bg: var(--c-navy);
+    --set-text: var(--c-white);
+    --set-muted: var(--c-ice-muted);
+    --set-icon: var(--c-butter);
+    --set-rule: var(--c-slate);
+    --set-pip: color-mix(in srgb, var(--c-ice-muted) 40%, transparent);
+    --set-pip-on: var(--c-butter);
+  }
+  .lb-settings-bar {
+    min-height: 56px;
+  }
+  .lb-settings-chevron {
+    width: 36px;
+    height: 36px;
+  }
+  .lb-settings-rows {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lb-setting {
+    flex-direction: row;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px var(--lb-pad);
+  }
+  .lb-setting + .lb-setting {
+    border-left: none;
+    border-top: 2px solid var(--set-rule);
+  }
+  .lb-setting:last-child {
+    padding-bottom: 14px;
+  }
+  /* On the smallest phones a long name wraps rather than crowd the stepper. */
+  .lb-setting-name {
+    min-width: 0;
+    font-size: 0.9rem;
+    line-height: 1.15;
+    white-space: normal;
+  }
+  .lb-step {
+    --step-key: 40px;
+    flex: none;
+    grid-template-columns: var(--step-key) 80px var(--step-key);
+  }
+  .lb-step.is-readonly {
+    grid-template-columns: 80px;
+  }
+  /* 40px keys, with a 44px touch target. */
+  .lb-step-arrow {
+    position: relative;
+  }
+  .lb-step-arrow::before {
+    content: "";
+    position: absolute;
+    inset: -4px;
+  }
+
+  /* Start: stuck to the stage's bottom edge while the rest scrolls under it. */
+  .lb-foot {
+    position: sticky;
+    bottom: 0;
+    z-index: 3;
+    flex-direction: column;
+    flex-wrap: nowrap;
+    align-items: stretch;
+    gap: 8px;
+    min-height: 0;
+    padding: 10px var(--lb-pad) 14px;
+    background: var(--c-white);
+  }
+  .lb-blocker {
+    font-size: 0.875rem;
+    line-height: 1.3;
+    text-align: center;
+  }
+  .lb-start-btn.dt-btn {
+    width: calc(100% - 6px);
+    font-size: 22px;
+    padding: 12px 20px;
+  }
+  .lb-waiting {
+    justify-content: center;
+    padding: 6px 0;
+  }
+}
+
+/*
+ * A phone held sideways (or any short screen): height is what's scarce, so
+ * the panels give up their fixed heights and the lobby scrolls as a whole,
+ * with the Start row stuck to the bottom. A smaller wordmark sits beside
+ * the way out, and Game Mode beside its label.
+ */
+/* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
+.dt-frame--sideways .lb {
+  height: auto;
+  min-height: 100%;
+  grid-template-rows: auto 1fr auto auto;
+}
+.dt-frame--sideways .lb-top {
+  flex-direction: row;
+  align-items: center;
+  gap: 12px;
+  padding: 10px var(--lb-pad) 10px;
+}
+.dt-frame--sideways .lb-exit.dt-room-chip {
+  position: static;
+  flex: none;
+  min-height: 44px;
+}
+.dt-frame--sideways .lb-logo,
+.dt-frame--sideways .lb-modes-wrap > .lb-label {
+  display: none;
+}
+.dt-frame--sideways .lb-modes-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.dt-frame--sideways .lb-modes {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  padding: 10px 0 8px;
+}
+.dt-frame--sideways .lb-mode {
+  min-width: 0;
+  flex-direction: row;
+  justify-content: center;
+  gap: 6px;
+  height: 44px;
+  padding: 0 8px;
+  font-size: 0.95rem;
+}
+.dt-frame--sideways .lb-mode-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.dt-frame--sideways .lb-mode-emoji {
+  font-size: 1.2rem;
+}
+.dt-frame--sideways .lb-mode-wip {
+  top: -9px;
+  right: 4px;
+  font-size: 0.6rem;
+}
+.dt-frame--sideways .lb-scenes-drop {
+  flex: none;
+}
+.dt-frame--sideways .lb-list {
+  overflow: visible;
+}
+.dt-frame--sideways .lb-add {
+  position: static;
+}
+
+.dt-frame--sideways .lb-empty {
+  flex: none;
+  min-height: 220px;
+}
+.dt-frame--sideways .lb-step {
+  --step-key: 40px;
+}
+.dt-frame--sideways .lb-step-arrow {
+  position: relative;
+}
+.dt-frame--sideways .lb-step-arrow::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+.dt-frame--sideways .lb-foot {
+  position: sticky;
+  bottom: 0;
+  z-index: 3;
+  min-height: 0;
+  padding: 8px var(--lb-pad) 12px;
+  background: var(--c-white);
+}
+.dt-frame--sideways .lb-start-btn.dt-btn {
+  font-size: 20px;
+  padding: 10px 22px;
+}
+
+
+/* Touch screens: hover effects would stick after a tap, so they stay off. */
+@media (hover: none) {
+  .lb-mode:hover:not(:disabled):not(.is-on) {
+    transform: none;
+    box-shadow: var(--shadow-sm);
+  }
+  .lb-start-btn.dt-btn:hover:not(:disabled) {
+    transform: none;
+    box-shadow: 6px 6px 0 0 var(--c-ink);
+  }
+  .lb-mode.is-on:hover .lb-mode-emoji {
+    animation: none;
+  }
+  .lb-add-btn:hover {
+    background: var(--c-white);
+  }
+  .lb-mini.is-danger:hover:not(:disabled) {
+    --btn-bg: var(--c-white);
+    --btn-fg: var(--c-ink);
+    --btn-press-bg: var(--c-paper-line);
+  }
+  .lb-step-arrow:hover:not(:disabled) {
+    transform: none;
+    box-shadow: var(--shadow-xs);
+  }
+}
+
+/* ---------- The scene library ---------- */
+
+/*
+ * The Scenes heading: the label, how many of the 5 rounds are filled, and
+ * the Scene library (for everyone) at the right as a plain link, so the
+ * heading reads as a heading and not one more chunky button.
+ */
+.lb-scenes-head {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+/* "Scenes" and its count share a baseline (different fonts, so centring them wouldn't line the text up); the pair is centred against the link. */
+.lb-scenes-title {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 8px;
+  min-width: 0;
+}
+.lb-scenes-count {
+  font: 800 0.85rem/1 var(--font-body);
+  color: var(--c-paper-muted);
+  font-variant-numeric: tabular-nums;
+}
+.lb-library-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+  padding: 4px 2px;
+  font: 800 0.9rem/1 var(--font-body);
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: none;
+  border: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
+  text-decoration-color: color-mix(in srgb, var(--c-ink) 30%, transparent);
+  transition: text-decoration-color var(--dur-fast);
+}
+.lb-library-link:hover {
+  text-decoration-color: var(--c-ink);
+}
+.lb-library-link:active {
+  transform: translateY(1px);
+}
+.lb-library-link:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.lb-library-count {
+  min-width: 22px;
+  padding: 3px 6px;
+  font-size: 0.78rem;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  background: var(--c-paper-line);
+  border-radius: var(--radius-pill);
+}
+@media (pointer: coarse) {
+  .lb-library-link {
+    min-height: 44px;
+  }
+}
+
+/*
+ * Where a scene is from (SceneList's SceneOrigin): an icon and a label.
+ * Starter Pack on Butter; Custom scene in white until it's in your
+ * library, Mint once it is. Hovering an unsaved one raises a Mint "Save
+ * to your library" cover over the cell, which says "Saved" once pressed
+ * and drops away a moment after the pointer leaves.
+ */
+.lb-origin {
+  position: relative;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 4px;
+  width: 64px;
+  padding: 0 4px;
+  overflow: hidden;
+  color: var(--c-ink);
+  background: var(--c-white);
+  border: 0;
+  font: inherit;
+}
+.lb-origin.is-starter {
+  background: var(--c-butter);
+}
+.lb-origin.is-custom {
+  cursor: pointer;
+}
+.lb-origin.is-custom.is-saved,
+.lb-origin.is-custom[aria-disabled="true"] {
+  cursor: default;
+}
+.lb-origin.is-saved {
+  background: var(--c-mint);
+}
+/* Not in this player's library: Red, like everywhere else something's missing. Hovering raises the Mint Save cover. */
+.lb-origin.is-custom:not(.is-saved) {
+  color: var(--c-white);
+  background: var(--c-red);
+}
+.lb-origin:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: -4px;
+}
+.lb-origin-word {
+  font: 900 0.62rem/1.1 var(--font-body);
+  text-align: center;
+}
+/* "(saved)", tiny, on its own line under "Custom scene". */
+.lb-origin-note {
+  display: block;
+  margin-top: 1px;
+  font: 800 0.55rem/1.1 var(--font-body);
+  opacity: 0.7;
+}
+/* The cover: a big Mint button that rises from the bottom and fills the cell. */
+.lb-origin-cover {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 5px;
+  padding: 4px;
+  font: 900 0.62rem/1.15 var(--font-body);
+  text-align: center;
+  color: var(--c-ink);
+  background: var(--c-mint);
+  transform: translateY(101%);
+  transition: transform 220ms var(--ease-out);
+}
+.lb-origin.is-covered .lb-origin-cover {
+  transform: translateY(0);
+}
+.lb-origin.is-covered:active .lb-origin-cover {
+  background: var(--c-mint-deep);
+}
+/* Saved: a tick that pops in. */
+.lb-origin-tick {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  color: var(--c-white);
+  background: var(--c-ink);
+  border-radius: 50%;
+  animation: lb-origin-pop 380ms var(--ease-bounce);
+}
+@keyframes lb-origin-pop {
+  from {
+    transform: scale(0.3);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-origin-cover {
+    transition: none;
+  }
+  .lb-origin-tick {
+    animation: none;
+  }
+}
+/* Narrow stages: a slimmer cell, so the scene's name keeps its room. */
+@container stage (max-width: 760px) {
+  .lb-origin {
+    width: 56px;
+  }
+}
+
+/* A player's "Vote for scenes" at the foot of the scene list, where the host has "+ Add scene". */
+.lb-vote-row {
+  gap: 10px;
+}
+.lb-vote-left {
+  padding: 3px 9px;
+  font: 900 0.78rem/1 var(--font-body);
+  color: var(--c-ink);
+  background: var(--c-butter);
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-pill);
+}
+.lb-empty-vote.dt-btn {
+  margin-top: 6px;
+}
