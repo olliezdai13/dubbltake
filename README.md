@@ -74,6 +74,7 @@ packages/
             networking, the scene editor and the scene library.
 server/     A self-hostable signaling server (in progress, not used yet)
 docs/       Design and architecture
+.github/    CI workflow, issue and pull request templates
 ```
 
 The game is host-authoritative. The host's browser holds the state in a pure reducer, players send intents, and the host broadcasts the result. `packages/shared` never touches the DOM or WebRTC directly, only a small transport interface. [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md) covers the design and architecture.
