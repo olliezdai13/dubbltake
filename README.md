@@ -10,13 +10,13 @@ dubbltake is a free party game for dubbing over movie scenes with friends, right
 
 There are no accounts and nothing to install. Everything you record goes straight from your browser to your friends' over WebRTC and is never stored on a server.
 
+## How it works
+
 <p align="center">
   <img src="docs/images/overview.gif" alt="Picking scenes from the Scene library, with players' votes on each scene" width="800">
   <br>
   <sub>Scenes shown: <em>Tears of Steel</em> (CC) Blender Foundation | mango.blender.org, CC BY 3.0; <em>Your Name Here</em> (ca. 1960), public domain, from the Prelinger Archives.</sub>
 </p>
-
-## How it works
 
 1. **Host or join** a room with a short code. Works on desktop Chrome and Firefox, Android Chrome, and iPhone (iOS 16.4+).
 2. **Pick scenes** from the starter pack, or bring your own made in the built-in scene editor.
