@@ -15,6 +15,13 @@ export const PACE_MS = {
   finalResults: { fast: 30_000, normal: 45_000, relaxed: 60_000 },
 } as const satisfies Record<string, Record<PaceLevel, number>>
 
+/**
+ * The host's choice for Dubbing time: a pace level, or no limit at all.
+ * No limit is Solo only (modes.ts), as a group would wait on the slowest.
+ */
+export type DubbingTime = PaceLevel | "unlimited"
+export const DUBBING_TIMES: readonly DubbingTime[] = [...PACE_LEVELS, "unlimited"]
+
 /** Dubbing time is this many times the most total line length any one player has. */
 export const DUBBING_TIME_MULTIPLIER: Record<PaceLevel, number> = { fast: 4, normal: 8, relaxed: 14 }
 /** Dubbing never lasts less than this, however short the lines. */
@@ -40,13 +47,19 @@ export const LEAD_IN_MS = {
 
 /**
  * How long dubbing lasts: the most total line length any one player has,
- * times the multiplier, and at least MIN_DUBBING_MS.
+ * times the multiplier, and at least MIN_DUBBING_MS. Null for no limit:
+ * dubbing lasts until the player is done.
  *
  * @param lineMsPerPlayer each cast player's total line length, in ms.
  */
-export function dubbingTimeMs(lineMsPerPlayer: readonly number[], level: PaceLevel): number {
+export function dubbingTimeMs(lineMsPerPlayer: readonly number[], level: DubbingTime): number | null {
+  if (level === "unlimited") return null
   const most = Math.max(0, ...lineMsPerPlayer)
   return Math.max(MIN_DUBBING_MS, Math.round(most * DUBBING_TIME_MULTIPLIER[level]))
+}
+
+export function isDubbingTime(value: unknown): value is DubbingTime {
+  return DUBBING_TIMES.includes(value as DubbingTime)
 }
 
 export function isPaceLevel(value: unknown): value is PaceLevel {

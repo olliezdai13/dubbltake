@@ -36,7 +36,7 @@ export function WatchOriginal({ state, ownId, hostNow, submit, scene: pkg }: Scr
     <div className="wo">
       <header className="wo-head">
         <span className="wo-eyebrow">
-          Scene {state.roundIndex + 1}
+          Round {state.roundIndex + 1}
           {source && <span className="wo-source"> · {source}</span>}
         </span>
         <h2 className="wo-title">{scene?.title ?? "The scene"}</h2>

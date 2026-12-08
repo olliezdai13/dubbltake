@@ -11,7 +11,9 @@ import "./dubbing.css"
  */
 export function WaitingRoom({ state, ownId, hostNow }: ScreenProps) {
   const { startsAt, endsAt } = state.phaseTiming
-  const secondsLeft = useCountdown(endsAt ?? 0, hostNow)
+  const countdown = useCountdown(endsAt ?? 0, hostNow)
+  // No deadline (Solo with no time limit), so time never runs out.
+  const secondsLeft = endsAt === null ? Infinity : countdown
   const progress = dubbingProgress(state)
   const own = progress.find((p) => p.player.id === ownId)
   const spectating = ownId !== null && !isDubber(state, ownId)

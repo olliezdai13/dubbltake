@@ -7,7 +7,7 @@ export interface FilmLeaderProps {
   /** Host clock: the scene's first frame. The countdown ends exactly here. */
   startsAt: number
   hostNow: HostClock
-  /** Shown above the numbers, e.g. "Scene 2". */
+  /** Shown above the numbers, e.g. "Round 2". */
   title?: string
   /** Counts down from this many seconds. */
   from?: number

@@ -5,7 +5,8 @@
  */
 
 import type { Action } from "./actions.js"
-import { emptyGame, LOBBY_TIMING, MAX_SCENES, type GameSettings, type GameState, type Player } from "./game-state.js"
+import { DEFAULT_SETTINGS, emptyGame, LOBBY_TIMING, MAX_SCENES, type GameSettings, type GameState, type Player } from "./game-state.js"
+import { isSolo } from "./modes.js"
 import { addScores } from "./scoring.js"
 import { withoutVoter, withVote } from "./scene-votes.js"
 
@@ -64,6 +65,8 @@ export function reduce(state: GameState, action: Action): GameState {
       const settings: GameSettings = { ...state.settings, ...action.settings }
       // Validation already refuses a longer list; the reducer keeps the cap too.
       if (settings.scenes.length > MAX_SCENES) settings.scenes = settings.scenes.slice(0, MAX_SCENES)
+      // No limit is Solo only: a group would all wait on the slowest.
+      if (settings.dubbingTime === "unlimited" && !isSolo(settings.mode)) settings.dubbingTime = DEFAULT_SETTINGS.dubbingTime
       return { ...state, settings, players: state.players.map((p) => ({ ...p, scenes: sceneStatuses(p, settings) })) }
     }
 
@@ -133,6 +136,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return { ...state, dubbing: { done: [...state.dubbing.done, action.playerId] } }
     }
 
+    case "WRAP_DUBBING":
+      if (!state.dubbing) return state
+      return { ...state, dubbing: { ...state.dubbing, wrapEndsAt: action.endsAt } }
+
     case "TAKE_RECEIVED":
       return { ...state, dubs: { ...state.dubs, [action.clipId]: action.dub } }
 
@@ -175,6 +182,9 @@ export function reduce(state: GameState, action: Action): GameState {
         rounds: [...state.rounds, action.record],
         scores: addScores(state.scores, action.record.points),
       }
+
+    case "RECORD_ROUND":
+      return { ...state, rounds: [...state.rounds, action.record] }
 
     case "SHOW_FINAL_RESULTS":
       return {

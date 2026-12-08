@@ -77,9 +77,10 @@ export function describeBlocker(blocker: StartBlocker, state: GameState): string
     case "no-scenes":
       return "Add a scene to start"
     case "few-players":
-      return `Needs ${minPlayers} or more players`
+      // On your own: Solo is one click away in the mode picker above.
+      return state.players.length === 1 ? `Needs ${minPlayers} or more players, or pick Solo` : `Needs ${minPlayers} or more players`
     case "many-players":
-      return `${maxPlayers} players at most`
+      return maxPlayers === 1 ? `${MODES[state.settings.mode].name} is for 1 player` : `${maxPlayers} players at most`
     case "downloading":
       return "Still downloading scenes"
   }

@@ -47,7 +47,7 @@ import {
   sameSceneStatus,
 } from "./intent-validation.js"
 import type { JoinRejectedMessage } from "./messages.js"
-import { enterPhase, graceMs, nextPhase, phaseDone, wrapUpPhase } from "./phases.js"
+import { enterPhase, nextPhase, phaseDone, phaseTimerAt, wrapUpPhase } from "./phases.js"
 import { reduce, sceneStatuses } from "./reducer.js"
 import { canVoteScene } from "./scene-votes.js"
 import { sha256Hex } from "./scene-package.js"
@@ -235,16 +235,18 @@ export class HostSession {
     this.endPhaseIfDone()
   }
 
-  /** Sets the timer that ends the phase at its timing's endsAt. */
+  /** Sets the timer that ends the phase: at its deadline plus any grace, or when its wrap-up ends (phaseTimerAt). */
   private timePhase(): void {
     const timing = this.state.phaseTiming
-    if (timing.endsAt === null) return
+    const at = phaseTimerAt(this.state)
+    if (at === null) return
+    const wrapEndsAt = this.state.dubbing?.wrapEndsAt
     this.cancelPhaseTimer = this.schedule(
       () => {
-        // Only the timing it was set for.
-        if (this.state.phaseTiming === timing) this.advance()
+        // Only the phase and wrap-up it was set for.
+        if (this.state.phaseTiming === timing && this.state.dubbing?.wrapEndsAt === wrapEndsAt) this.advance()
       },
-      Math.max(0, timing.endsAt - this.now() + graceMs(this.state.phase)),
+      Math.max(0, at - this.now()),
     )
   }
 

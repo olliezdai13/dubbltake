@@ -30,9 +30,9 @@ interface DubbingDeskProps {
   dubs: Record<string, DubRef>
   /** Sends the takes, and says where each is at. */
   client: GameClient
-  /** The shared deadline, and when dubbing started, on the host's clock. */
+  /** The shared deadline, and when dubbing started, on the host's clock. No deadline in Solo with no time limit. */
   startsAt: number
-  endsAt: number
+  endsAt: number | null
   hostNow: () => number
   /**
    * Whether the player has finished (they're in the waiting room). That's
@@ -384,16 +384,21 @@ export function DubbingDesk(props: DubbingDeskProps) {
       </div>
 
       <div className="dt-desk-footer">
-        <TimerBar endsAt={endsAt} durationMs={Math.max(1, endsAt - startsAt)} hostNow={hostNow} label="Time left" urgentAt={10} />
+        {endsAt === null ? (
+          <span className="dt-desk-no-limit">No time limit. Press Finish when you're happy.</span>
+        ) : (
+          <TimerBar endsAt={endsAt} durationMs={Math.max(1, endsAt - startsAt)} hostNow={hostNow} label="Time left" urgentAt={10} />
+        )}
       </div>
     </div>
   )
 }
 
 /** Whether the shared deadline has passed. Re-renders once, when it does. */
-function useTimeUp(endsAt: number, hostNow: () => number): boolean {
-  const [up, setUp] = useState(() => hostNow() >= endsAt)
+function useTimeUp(endsAt: number | null, hostNow: () => number): boolean {
+  const [up, setUp] = useState(() => endsAt !== null && hostNow() >= endsAt)
   useEffect(() => {
+    if (endsAt === null) return setUp(false)
     const check = () => setUp(hostNow() >= endsAt)
     check()
     const timer = window.setInterval(check, 250)

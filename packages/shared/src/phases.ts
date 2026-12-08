@@ -9,19 +9,26 @@
  * - `enterPhase`: the actions that enter a phase, with its timing worked
  *   out: a lead-in for the transition, then its content until `endsAt`.
  * - `wrapUpPhase`: the actions that close a phase without leaving it,
- *   when it has a short wrap-up before the next phase. Only the role vote
- *   has one: once it ends, the roles are cast and shown for
- *   VOTE_CAST_SHOW_MS before dubbing, ending on the cast splash.
+ *   when it has a short wrap-up before the next phase. The role vote has
+ *   one: once it ends, the roles are cast and shown for VOTE_CAST_SHOW_MS
+ *   before dubbing, ending on the cast splash. Solo's dubbing has one: once
+ *   it ends, "That's a wrap!" shows before the curtains close for the reveal.
+ * - `phaseTimerAt`: when the host's timer ends the phase in progress.
  *
  * | Phase          | Lead-in (leadInMs)        | Lasts                              | Ends early when                     | Next                       |
  * |----------------|---------------------------|------------------------------------|-------------------------------------|----------------------------|
  * | watching       | curtains + film leader    | the scene                          | every connected player votes skip   | role-selection             |
  * | role-selection | swap                      | role vote (pace) then the cast and splash, or random reveal and splash | every connected player locks in (vote only) | dubbing |
- * | dubbing        | wipe                      | dubbing time, plus a grace period  | every connected dubber is done      | reveal                     |
+ * | dubbing        | wipe                      | dubbing time, plus a grace period (Solo: none, then "That's a wrap!") | every connected dubber is done | reveal |
  * | reveal         | curtains + film leader    | the scene, plus a short pause      |                                     | voting                     |
  * | voting         | swap                      | voting (pace)                      | every connected voter has voted     | round-results              |
  * | round-results  | swap                      | round results (pace)               |                                     | watching, or final-results |
  * | final-results  | curtains                  | final results (pace)               | every connected player is ready     | lobby                      |
+ *
+ * Solo (modes.ts) skips role selection, voting and round results: watching
+ * goes straight to dubbing, where the one player is cast in every role, and
+ * the reveal goes on to the next round's watching, or final results. The
+ * round's record is kept as it leaves the reveal.
  *
  * The host itself only keeps the timer and calls these (host-session.ts).
  */
@@ -38,6 +45,7 @@ import {
   type PhaseTiming,
   type RoundRecord,
 } from "./game-state.js"
+import { isSolo } from "./modes.js"
 import { dubbingTimeMs, LEAD_IN_MS, PACE_MS } from "./pace.js"
 import { reduce } from "./reducer.js"
 import { scoreRound } from "./scoring.js"
@@ -49,7 +57,8 @@ import { everyoneWantsToSkip } from "./watch-along.js"
 export const DUBBING_GRACE_MS = 5000
 /**
  * After the reveal has played, the game moves on by itself after this
- * pause. Its last LEAD_IN_MS.splash is the "Voting time!" splash.
+ * pause. Its last LEAD_IN_MS.splash is the "Voting time!" splash, or in
+ * Solo "Round N complete!".
  */
 export const REVEAL_END_PAUSE_MS = 3000
 /** Once the cast is in on the role assignment screen, a short beat before the "You're playing ..." splash. */
@@ -80,9 +89,13 @@ export function randomCastTimeline(roleCount: number): { perRoleMs: number; deal
   return { perRoleMs, dealMs, splashAt, durationMs: splashAt + LEAD_IN_MS.splash }
 }
 
-/** A splash that closes a phase: "You're playing ..." once the cast is in, or "Voting time!" after the reveal. */
+/**
+ * A splash that closes a phase: "You're playing ..." once the cast is in,
+ * "Voting time!" after the reveal, or in Solo, where there's no vote,
+ * "Round N complete!" after the reveal and "That's a wrap!" after dubbing.
+ */
 export interface PhaseEndSplash {
-  kind: "cast" | "voting"
+  kind: "cast" | "voting" | "round-complete" | "wrap"
   /** Host clock: when it shows. It stays up until the phase ends. */
   at: number
 }
@@ -93,11 +106,13 @@ export interface PhaseEndSplash {
  * after the vote closes); the reveal gets one in its end pause.
  */
 export function phaseEndSplash(state: GameState): PhaseEndSplash | null {
+  const wrapEndsAt = state.phase === "dubbing" ? state.dubbing?.wrapEndsAt : undefined
+  if (wrapEndsAt !== undefined) return { kind: "wrap", at: wrapEndsAt - LEAD_IN_MS.splash }
   const { endsAt } = state.phaseTiming
   if (endsAt === null) return null
   const at = endsAt - LEAD_IN_MS.splash
   if (state.phase === "role-selection" && (state.roleVote === null || state.roleVote.closed)) return { kind: "cast", at }
-  if (state.phase === "reveal") return { kind: "voting", at }
+  if (state.phase === "reveal") return { kind: isSolo(state.settings.mode) ? "round-complete" : "voting", at }
   return null
 }
 
@@ -113,23 +128,37 @@ export const PHASE_LEAD_IN_MS: Record<Phase, number> = {
   "final-results": LEAD_IN_MS.curtains,
 }
 
-/** How long past `endsAt` the host waits before moving on. */
-export function graceMs(phase: Phase): number {
-  return phase === "dubbing" ? DUBBING_GRACE_MS : 0
+/**
+ * How long past `endsAt` the host waits before moving on: dubbing waits for
+ * takes still on their way. Solo's one player is the host, so their takes
+ * are already there.
+ */
+export function graceMs(state: Pick<GameState, "phase" | "settings">): number {
+  return state.phase === "dubbing" && !isSolo(state.settings.mode) ? DUBBING_GRACE_MS : 0
+}
+
+/** Host time when the phase in progress ends by its timer, or null if it has none: its deadline plus grace, or a wrap-up's end. */
+export function phaseTimerAt(state: GameState): number | null {
+  const wrapEndsAt = state.phase === "dubbing" ? state.dubbing?.wrapEndsAt : undefined
+  if (wrapEndsAt !== undefined) return wrapEndsAt
+  const { endsAt } = state.phaseTiming
+  return endsAt === null ? null : endsAt + graceMs(state)
 }
 
 /** Where the game goes when the phase in progress ends. */
 export function nextPhase(state: GameState): Phase {
+  const solo = isSolo(state.settings.mode)
   switch (state.phase) {
     case "lobby":
       return "watching"
     case "watching":
-      return "role-selection"
+      return solo ? "dubbing" : "role-selection"
     case "role-selection":
       return "dubbing"
     case "dubbing":
       return "reveal"
     case "reveal":
+      if (solo) return isLastRound(state) ? "final-results" : "watching"
       return "voting"
     case "voting":
       return "round-results"
@@ -150,6 +179,8 @@ export function phaseDone(state: GameState): boolean {
       // Only an open vote ends early; the cast it shows afterwards runs its time.
       return state.roleVote !== null && !state.roleVote.closed && playersYetToVote(state).length === 0
     case "dubbing": {
+      // Wrapping up: the splash runs its time.
+      if (state.dubbing?.wrapEndsAt !== undefined) return false
       const done = state.dubbing?.done ?? []
       return connected.every((p) => clipIdsOf(state, p.id).length === 0 || done.includes(p.id))
     }
@@ -169,6 +200,9 @@ export function phaseDone(state: GameState): boolean {
 export function enterPhase(state: GameState, phase: Phase, now: number, random: () => number): Action[] {
   const pace = state.settings.pace
   const leadInMs = PHASE_LEAD_IN_MS[phase]
+  // Solo has no round results to keep the round's record, so it's kept as the reveal ends.
+  const soloRoundOver = state.phase === "reveal" && isSolo(state.settings.mode)
+  const recording: Action[] = soloRoundOver ? [{ type: "RECORD_ROUND", record: roundRecord(state) }] : []
   const timed = (durationMs: number): PhaseTiming => ({
     enteredAt: now,
     startsAt: now + leadInMs,
@@ -183,7 +217,7 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
       const roundIndex = state.phase === "lobby" ? 0 : state.roundIndex + 1
       const scene = state.settings.scenes[roundIndex]
       const timing = timed(scene?.durationMs ?? 0)
-      return [{ type: "START_WATCHING", roundIndex, timing: { ...timing, endsAt: timing.endsAt! } }]
+      return [...recording, { type: "START_WATCHING", roundIndex, timing: { ...timing, endsAt: timing.endsAt! } }]
     }
 
     case "role-selection": {
@@ -197,13 +231,15 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
 
     case "dubbing": {
       // Roles are already dealt: when the vote closed (wrapUpPhase), or when random role selection started.
-      // A vote still open here (the host skipped its wrap-up) is counted now.
-      const casting = state.roleVote && !state.roleVote.closed ? [castAction(state, random)] : []
+      // A vote still open here (the host skipped its wrap-up) is counted now, and so is Solo, which has no role selection.
+      const uncast = state.cast.length === 0 || (state.roleVote !== null && !state.roleVote.closed)
+      const casting = uncast ? [castAction(state, random)] : []
       const cast = casting.reduce(reduce, state)
       const lineMs = currentScene(cast)?.lineMs ?? {}
       const dubbers = [...new Set(cast.cast.map((c) => c.playerId))]
       const perPlayer = dubbers.map((id) => clipIdsOf(cast, id).reduce((sum, clipId) => sum + (lineMs[clipId] ?? 0), 0))
-      const timing = timed(dubbingTimeMs(perPlayer, state.settings.dubbingTime))
+      const durationMs = dubbingTimeMs(perPlayer, state.settings.dubbingTime)
+      const timing = durationMs === null ? { ...timed(0), endsAt: null } : timed(durationMs)
       return [...casting, { type: "START_DUBBING", timing }]
     }
 
@@ -223,8 +259,8 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
       return [{ type: "SHOW_ROUND_RESULTS", timing: timed(PACE_MS.roundResults[pace]), record: roundRecord(state) }]
 
     case "final-results": {
-      const trophies = awardTrophies(gameStats(state.rounds.map(trophyRecord)))
-      return [{ type: "SHOW_FINAL_RESULTS", timing: timed(PACE_MS.finalResults[pace]), trophies }]
+      const trophies = isSolo(state.settings.mode) ? [] : awardTrophies(gameStats(state.rounds.map(trophyRecord)))
+      return [...recording, { type: "SHOW_FINAL_RESULTS", timing: timed(PACE_MS.finalResults[pace]), trophies }]
     }
   }
 }
@@ -232,9 +268,13 @@ export function enterPhase(state: GameState, phase: Phase, now: number, random: 
 /**
  * The actions that close the phase in progress without leaving it, or
  * null if it simply ends. An open role vote closes: the roles are cast from
- * the ballots, and the cast shows until `now + VOTE_CAST_SHOW_MS`.
+ * the ballots, and the cast shows until `now + VOTE_CAST_SHOW_MS`. Solo's
+ * dubbing shows "That's a wrap!" for LEAD_IN_MS.splash.
  */
 export function wrapUpPhase(state: GameState, now: number, random: () => number): Action[] | null {
+  if (state.phase === "dubbing" && isSolo(state.settings.mode) && state.dubbing && state.dubbing.wrapEndsAt === undefined) {
+    return [{ type: "WRAP_DUBBING", endsAt: now + LEAD_IN_MS.splash }]
+  }
   if (state.phase !== "role-selection" || !state.roleVote || state.roleVote.closed) return null
   const timing: PhaseTiming = { ...state.phaseTiming, endsAt: now + VOTE_CAST_SHOW_MS }
   return [castAction(state, random), { type: "CLOSE_ROLE_VOTE", timing }]

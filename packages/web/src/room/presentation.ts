@@ -42,7 +42,7 @@ export function screenKeyOf(state: Pick<GameState, "phase" | "roundIndex">): str
   return state.phase === "lobby" ? "lobby" : `${state.roundIndex}:${state.phase}`
 }
 
-/** The title on the film leader, e.g. "Scene 2", or "The dub" before the reveal. */
+/** The title on the film leader, e.g. "Round 2", or "The dub" before the reveal. In game, a scene's turn is a round. */
 export function filmLeaderTitle(state: Pick<GameState, "phase" | "roundIndex">): string {
-  return state.phase === "reveal" ? "The dub" : `Scene ${state.roundIndex + 1}`
+  return state.phase === "reveal" ? "The dub" : `Round ${state.roundIndex + 1}`
 }

@@ -4,7 +4,7 @@ import { phaseSplash, WRAP_SPLASH, type RoomSplash } from "./room-splash"
 
 /**
  * The splash over the stage, if any: the one that closes a phase (see
- * phaseSplash: the cast, or "Voting time!"), or "That's a wrap!" the moment a
+ * phaseSplash: the cast, "Voting time!" or Solo's "Round N complete!"), or "That's a wrap!" the moment a
  * dubber finishes, in front of the waiting room. A player who re-joins already
  * finished doesn't get the wrap again.
  */
@@ -18,6 +18,12 @@ export function useRoomSplash(state: GameState, ownId: PeerId | null, hostNow: (
     wasDone.current = done
   }, [done, hostNow])
 
-  if (done && wrapAt !== null) return { at: wrapAt, durationMs: LEAD_IN_MS.splash, ...WRAP_SPLASH }
-  return phaseSplash(state, ownId)
+  const closing = phaseSplash(state, ownId)
+  if (done && wrapAt !== null) {
+    const wrap: RoomSplash = { at: wrapAt, durationMs: LEAD_IN_MS.splash, ...WRAP_SPLASH }
+    // Solo: the host's wrap ends the phase. It's the same splash, already up, so it keeps going until then.
+    if (closing?.title === wrap.title) return { ...wrap, durationMs: closing.at + closing.durationMs - wrapAt, closesPhase: true }
+    return wrap
+  }
+  return closing
 }

@@ -116,7 +116,7 @@ describe("HostSession", () => {
   /** The host and the given peers, all with every scene. */
   function readyLobby(peers: string[] = ["p1"], settings: Record<string, unknown> = {}, scenes: SelectedScene[] = [sceneA]) {
     for (const id of peers) joinPeer(id)
-    as(HOST, { type: "UPDATE_SETTINGS", settings: { scenes, ...settings } } as Intent)
+    as(HOST, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate", scenes, ...settings } } as Intent)
     for (const id of peers) for (const s of scenes) report(id, s.sceneHash, { state: "ready" })
     transport.sentLog.length = 0
   }
@@ -284,7 +284,7 @@ describe("HostSession", () => {
         { scenes: [{ ...sceneA, lineMs: { ...sceneA.lineMs, c1: -5 } }] },
         { scenes: [{ ...sceneA, durationMs: 0 }] },
         { scenes: sceneA },
-        { pace: "fast", mode: "solo" },
+        { pace: "fast", mode: "team-versus" },
       ]
       for (const settings of bad) as(HOST, { type: "UPDATE_SETTINGS", settings } as Intent)
       expect(state().settings).toBe(before)
@@ -322,7 +322,7 @@ describe("HostSession", () => {
     })
 
     it("starts only once there are enough players and everyone has every scene", () => {
-      as(HOST, { type: "UPDATE_SETTINGS", settings: { scenes: [sceneA] } })
+      as(HOST, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate", scenes: [sceneA] } })
       start()
       expect(phase()).toBe("lobby")
       joinPeer("p1")

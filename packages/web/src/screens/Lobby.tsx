@@ -1,10 +1,13 @@
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import {
+  DEFAULT_SETTINGS,
   GAME_MODES,
+  isSolo,
   MODES,
   PACE_LEVELS,
   sceneDownloads,
   startBlocker,
+  type DubbingTime,
   type GameMode,
   type GameSettings,
   type GameState,
@@ -141,6 +144,8 @@ const ROLE_OPTIONS = [
   { value: "random", label: "Random" },
 ] as const
 const LEVEL_OPTIONS = PACE_LEVELS.map((level) => ({ value: level, label: LEVEL_NAMES[level] }))
+/** Solo can also record with no time limit. */
+const SOLO_RECORD_OPTIONS = [...LEVEL_OPTIONS, { value: "unlimited" as const, label: "No limit" }]
 
 const OPEN_KEY = "dt-lobby-settings-open"
 
@@ -195,23 +200,34 @@ function SettingsDrawer({
       </button>
       <div id="lb-settings-body" className="lb-settings-body" inert={!open}>
         <div className="lb-settings-rows">
-          <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
-            <OptionStepper
-              label="Role assignment"
-              options={ROLE_OPTIONS}
-              value={settings.roleAssignment}
-              onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
-            />
-          </Setting>
+          {/* Solo voices every role, so there's nothing to assign. */}
+          {!isSolo(settings.mode) && (
+            <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
+              <OptionStepper
+                label="Role assignment"
+                options={ROLE_OPTIONS}
+                defaultValue={DEFAULT_SETTINGS.roleAssignment}
+                value={settings.roleAssignment}
+                onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
+              />
+            </Setting>
+          )}
           <Setting icon={<LobbyIcon name="stopwatch" />} name="Time to vote">
-            <OptionStepper label="Time to vote" options={LEVEL_OPTIONS} value={settings.pace} onChange={edit((pace: PaceLevel) => update({ pace }))} />
+            <OptionStepper
+              label="Time to vote"
+              options={LEVEL_OPTIONS}
+              defaultValue={DEFAULT_SETTINGS.pace}
+              value={settings.pace}
+              onChange={edit((pace: PaceLevel) => update({ pace }))}
+            />
           </Setting>
           <Setting icon={<Icon name="mic" size={20} />} name="Time to record">
             <OptionStepper
               label="Time to record"
-              options={LEVEL_OPTIONS}
+              options={isSolo(settings.mode) ? SOLO_RECORD_OPTIONS : LEVEL_OPTIONS}
+              defaultValue={DEFAULT_SETTINGS.dubbingTime}
               value={settings.dubbingTime}
-              onChange={edit((dubbingTime: PaceLevel) => update({ dubbingTime }))}
+              onChange={edit((dubbingTime: DubbingTime) => update({ dubbingTime }))}
             />
           </Setting>
         </div>
@@ -249,6 +265,14 @@ function Setting({ icon, name, children }: { icon: ReactNode; name: string; chil
 
 const MODE_EMOJI: Record<GameMode, string> = { collaborate: "🤝", versus: "⚔️", "team-versus": "👥", solo: "🎤" }
 
+function playerCount({ minPlayers, maxPlayers }: { minPlayers: number; maxPlayers: number }): string {
+  return minPlayers === maxPlayers ? `${minPlayers}` : `${minPlayers}-${maxPlayers}`
+}
+
+function playerRange(info: { minPlayers: number; maxPlayers: number }): string {
+  return `${playerCount(info)} player${info.maxPlayers === 1 ? "" : "s"}`
+}
+
 /** Every mode in one row, with the ones still to come greyed out and marked WIP. */
 function ModePicker({ value, onChange }: { value: GameMode; onChange: ((mode: GameMode) => void) | null }) {
   return (
@@ -264,13 +288,19 @@ function ModePicker({ value, onChange }: { value: GameMode; onChange: ((mode: Ga
             aria-checked={on}
             className={`lb-mode${on ? " is-on" : ""}`}
             disabled={!info.available || (!onChange && !on)}
-            title={info.available ? `${info.minPlayers}-${info.maxPlayers} players` : "Coming in a future update"}
+            title={info.available ? undefined : "Coming in a future update"}
             onClick={() => onChange && !on && onChange(mode)}
           >
             <span className="lb-mode-emoji" aria-hidden="true">
               {MODE_EMOJI[mode]}
             </span>
-            <span className="lb-mode-name">{info.name}</span>
+            <span className="lb-mode-text">
+              <span className="lb-mode-name">{info.name}</span>
+              <span className="lb-mode-players" aria-label={playerRange(info)}>
+                {playerCount(info)}
+                <LobbyIcon name="people" size={12} />
+              </span>
+            </span>
             {!info.available && <span className="lb-mode-wip">WIP</span>}
           </button>
         )

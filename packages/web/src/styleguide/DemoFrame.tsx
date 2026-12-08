@@ -190,7 +190,7 @@ export function DemoFrame() {
           startsAt={leaderAt ?? undefined}
           overlay={
             <>
-              {leaderAt !== null && <FilmLeader startsAt={leaderAt} showFrom={enteredAt + CURTAIN_TIMING.closeMs}hostNow={clock} title="Scene 1" />}
+              {leaderAt !== null && <FilmLeader startsAt={leaderAt} showFrom={enteredAt + CURTAIN_TIMING.closeMs}hostNow={clock} title="Round 1" />}
               {splash && (
                 <Splash
                   enteredAt={splash.at}

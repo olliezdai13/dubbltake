@@ -16,7 +16,7 @@ import { GameClient, LEAVE_GRACE_MS, type JoinRequest } from "./game-client.js"
 import { MAX_SCENES, type SharedPlayback } from "./game-state.js"
 import { HostRoom } from "./host-room.js"
 import { hashRejoinKey } from "./host-session.js"
-import { MIN_DUBBING_MS } from "./pace.js"
+import { LEAD_IN_MS, MIN_DUBBING_MS } from "./pace.js"
 import { DUBBING_GRACE_MS, PHASE_LEAD_IN_MS } from "./phases.js"
 import type { RevealMix } from "./reveal.js"
 import { RevealCoordinator, type RevealEngine } from "./reveal-coordinator.js"
@@ -141,6 +141,8 @@ describe("a whole game", () => {
     })
     host = { name: "Hosty", join, client: room.client, ...revealFor(room.client) }
     await network.flush()
+    // A new room starts in Solo; these games are for a group.
+    await send(host, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } })
   })
 
   /** Runs the host's phase timer, as if its time had come. */
@@ -379,6 +381,43 @@ describe("a whole game", () => {
     expectInSync(ann)
     // The same round, still listed back in the lobby.
     expect(ann.client.getView().dubs.map((d) => d.roundNumber)).toEqual([1])
+  })
+
+  it("plays Solo alone: every role, two rounds with no voting, and every dub kept", async () => {
+    await room.openScene(packDubbl(pkg))
+    await room.openScene(packDubbl(pkg2))
+    await network.flush()
+    await send(host, { type: "UPDATE_SETTINGS", settings: { mode: "solo" } })
+    expect(state().settings.mode).toBe("solo")
+    await send(host, { type: "START_GAME" })
+
+    for (const round of [0, 1]) {
+      expect(state()).toMatchObject({ phase: "watching", roundIndex: round })
+      await skipWatch()
+      expect(state().phase).toBe("dubbing")
+      expect(new Set(state().cast.map((c) => c.playerId))).toEqual(new Set(["hosty"]))
+      for (const [i, clipId] of ["c1", "c2", "c3", "c4"].entries()) await sendTake(host, clipId, i + 1 + round * 10, 0)
+      await send(host, { type: "SET_DONE_DUBBING" })
+      // "That's a wrap!" first, then the curtains close for the reveal.
+      expect(state().phase).toBe("dubbing")
+      expect(state().dubbing?.wrapEndsAt).toBe(clock + LEAD_IN_MS.splash)
+      expectInSync()
+      await runPhaseTimer()
+      expect(state().phase).toBe("reveal")
+      await runPhaseTimer()
+    }
+
+    expect(state().phase).toBe("final-results")
+    expect(state().scores).toEqual({})
+    expect(state().final?.trophies).toEqual([])
+    expect(state().rounds.map((r) => Object.keys(r.dubs).sort())).toEqual([
+      ["c1", "c2", "c3", "c4"],
+      ["c1", "c2", "c3", "c4"],
+    ])
+    expect(host.client.getView().dubs.map((d) => d.roundNumber)).toEqual([1, 2])
+    expectInSync()
+    await send(host, { type: "SET_READY", ready: true })
+    expect(state().phase).toBe("lobby")
   })
 
   it("ends dubbing at the deadline plus grace, keeping takes that made it, and stays in sync", async () => {

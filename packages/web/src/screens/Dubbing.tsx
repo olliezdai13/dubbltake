@@ -31,7 +31,7 @@ export function Dubbing({ client, state, ownId, scene, hostNow, submit }: Screen
           dubs={state.dubs}
           client={client}
           startsAt={state.phaseTiming.startsAt}
-          endsAt={state.phaseTiming.endsAt ?? 0}
+          endsAt={state.phaseTiming.endsAt}
           hostNow={hostNow}
           done={done}
           onDone={() => submit({ type: "SET_DONE_DUBBING" })}

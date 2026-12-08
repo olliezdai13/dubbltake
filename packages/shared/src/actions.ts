@@ -277,6 +277,12 @@ export interface StartDubbingAction {
   timing: PhaseTiming
 }
 
+/** Solo: dubbing is over; "That's a wrap!" shows until `endsAt`, then the reveal. */
+export interface WrapDubbingAction {
+  type: "WRAP_DUBBING"
+  endsAt: number
+}
+
 export interface SetDoneDubbingAction {
   type: "SET_DONE_DUBBING"
   playerId: string
@@ -321,6 +327,12 @@ export interface ShowRoundResultsAction {
   record: RoundRecord
 }
 
+/** Solo, which has no round results: the round's record is kept, for downloads. No points. */
+export interface RecordRoundAction {
+  type: "RECORD_ROUND"
+  record: RoundRecord
+}
+
 /** After the last round. The trophies are already worked out. */
 export interface ShowFinalResultsAction {
   type: "SHOW_FINAL_RESULTS"
@@ -356,12 +368,14 @@ export type Action =
   | CastRolesAction
   | StartDubbingAction
   | SetDoneDubbingAction
+  | WrapDubbingAction
   | TakeReceivedAction
   | StartRevealAction
   | SendReactionAction
   | StartVotingAction
   | CastRoundVoteAction
   | ShowRoundResultsAction
+  | RecordRoundAction
   | ShowFinalResultsAction
   | SetReadyAction
   | ReturnToLobbyAction

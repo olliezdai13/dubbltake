@@ -71,9 +71,18 @@ describe("sceneReadiness", () => {
 
 describe("describeBlocker", () => {
   it("names the player limits from the mode", () => {
-    const state = createInitialState()
+    const initial = createInitialState()
+    const state = { ...initial, settings: { ...initial.settings, mode: "collaborate" as const } }
     expect(describeBlocker("few-players", state)).toBe("Needs 2 or more players")
     expect(describeBlocker("no-scenes", state)).toBe("Add a scene to start")
+  })
+
+  it("points a host on their own to Solo, and keeps Solo to one player", () => {
+    const initial = createInitialState()
+    const one = { ...initial, settings: { ...initial.settings, mode: "collaborate" as const }, players: [player("a", {})] }
+    expect(describeBlocker("few-players", one)).toBe("Needs 2 or more players, or pick Solo")
+    const solo = { ...one, settings: { ...one.settings, mode: "solo" as const } }
+    expect(describeBlocker("many-players", solo)).toBe("Solo is for 1 player")
   })
 })
 
