@@ -110,9 +110,9 @@
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   min-width: 0;
-  height: clamp(68px, 10.5cqi, 86px);
+  height: clamp(84px, 12.5cqi, 104px);
   padding: 6px;
   font: 400 clamp(1rem, 2.6cqi, 1.5rem) / 1 var(--font-display);
   color: var(--c-ink);
@@ -141,6 +141,19 @@
 }
 .lb-mode-name {
   white-space: nowrap;
+}
+/* Name over player count; on desktop they sit in the chip's own column. */
+.lb-mode-text {
+  display: contents;
+}
+/* How many players the mode takes, e.g. "2-8" and a person. */
+.lb-mode-players {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font: 800 0.72rem/1 var(--font-body);
+  white-space: nowrap;
+  opacity: 0.75;
 }
 .lb-mode.is-on {
   background: var(--c-mint);
@@ -657,9 +670,11 @@
 .lb-settings.is-open .lb-settings-body {
   grid-template-rows: 1fr;
 }
+/* One equal column per setting shown (Solo has no Role assignment). */
 .lb-settings-rows {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
   min-height: 0;
   overflow: hidden;
 }
@@ -786,10 +801,6 @@
 }
 .lb-step-pips > span.is-on {
   background: var(--set-pip-on);
-}
-/* The default's pip is outlined, so it can be found from any value. */
-.lb-step-pips > span.is-default:not(.is-on) {
-  box-shadow: inset 0 0 0 1.5px var(--set-pip-on);
 }
 .lb-step-default {
   font-size: 10px;
@@ -1133,9 +1144,18 @@
   }
   .lb-mode-name {
     min-width: 0;
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+  /* The count goes under the name, so the name keeps the chip's width. */
+  .lb-mode-text {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    min-width: 0;
   }
   .lb-mode-emoji {
     font-size: 1.3rem;
@@ -1196,6 +1216,7 @@
     height: 36px;
   }
   .lb-settings-rows {
+    grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
   }
   .lb-setting {
@@ -1313,9 +1334,20 @@
 }
 .dt-frame--sideways .lb-mode-name {
   min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.dt-frame--sideways .lb-mode-text {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-width: 0;
+}
+.dt-frame--sideways .lb-mode-players {
+  font-size: 0.62rem;
 }
 .dt-frame--sideways .lb-mode-emoji {
   font-size: 1.2rem;

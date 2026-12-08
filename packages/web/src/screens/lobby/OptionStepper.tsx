@@ -13,7 +13,7 @@ export interface OptionStepperProps<T extends string> {
   /** In order, e.g. Short, Normal, Long. */
   options: readonly StepperOption<T>[]
   value: T
-  /** The setting's default: its pip is outlined, and "Default" shows under the pips while it's chosen. */
+  /** The setting's default: "Default" shows under the pips while it's chosen. */
   defaultValue?: T
   /** Null shows the choice without letting this player change it (everyone but the host). */
   onChange: ((value: T) => void) | null
@@ -62,7 +62,7 @@ export function OptionStepper<T extends string>({ label, options, value, default
         </span>
         <span className="lb-step-pips" aria-hidden="true">
           {options.map((o, i) => (
-            <span key={o.value} className={[i === index && "is-on", o.value === defaultValue && "is-default"].filter(Boolean).join(" ") || undefined} />
+            <span key={o.value} className={i === index ? "is-on" : undefined} />
           ))}
         </span>
         {/* Always takes its line, so stepping on and off the default doesn't move the stepper. */}

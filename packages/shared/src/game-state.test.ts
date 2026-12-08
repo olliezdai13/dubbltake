@@ -88,7 +88,7 @@ describe("starting a game", () => {
   const lobby = (players: GameState["players"], scenes = [sceneA, sceneB]): GameState => ({
     ...createInitialState(),
     players,
-    settings: { ...createInitialState().settings, scenes },
+    settings: { ...createInitialState().settings, mode: "collaborate", scenes },
   })
   const ready = { state: "ready" as const }
 

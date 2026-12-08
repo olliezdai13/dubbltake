@@ -277,6 +277,12 @@ export interface StartDubbingAction {
   timing: PhaseTiming
 }
 
+/** Solo: dubbing is over; "That's a wrap!" shows until `endsAt`, then the reveal. */
+export interface WrapDubbingAction {
+  type: "WRAP_DUBBING"
+  endsAt: number
+}
+
 export interface SetDoneDubbingAction {
   type: "SET_DONE_DUBBING"
   playerId: string
@@ -362,6 +368,7 @@ export type Action =
   | CastRolesAction
   | StartDubbingAction
   | SetDoneDubbingAction
+  | WrapDubbingAction
   | TakeReceivedAction
   | StartRevealAction
   | SendReactionAction

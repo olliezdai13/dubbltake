@@ -14,10 +14,10 @@ export interface ModeInfo {
 }
 
 export const MODES: Record<GameMode, ModeInfo> = {
+  solo: { name: "Solo", minPlayers: 1, maxPlayers: 1, available: true },
   collaborate: { name: "Collaborate", minPlayers: 2, maxPlayers: 8, available: true },
   versus: { name: "Versus", minPlayers: 2, maxPlayers: 8, available: false },
   "team-versus": { name: "Team Versus", minPlayers: 4, maxPlayers: 16, available: false },
-  solo: { name: "Solo", minPlayers: 1, maxPlayers: 1, available: true },
 }
 
 /** In the order the lobby lists them. */

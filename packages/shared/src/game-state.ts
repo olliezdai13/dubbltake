@@ -229,6 +229,11 @@ export interface RevealState {
 export interface DubbingRound {
   /** Cast players who have said they're done. They can go back to their lines until the round ends. */
   done: PlayerId[]
+  /**
+   * Solo: dubbing is over and "That's a wrap!" is showing until this host
+   * time, when the reveal begins. The phase's own deadline is left as it was.
+   */
+  wrapEndsAt?: number
 }
 
 /** A round that has been played, kept until the game ends. */
@@ -342,7 +347,7 @@ export function emptyGame(): Pick<
 
 /** A new room's settings. The lobby marks these as the defaults. */
 export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
-  mode: "collaborate",
+  mode: "solo",
   scenes: [],
   roleAssignment: "vote",
   pace: "normal",

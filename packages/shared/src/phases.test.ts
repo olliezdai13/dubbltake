@@ -4,11 +4,13 @@ import { createInitialState, type GameState, type Phase } from "./game-state.js"
 import { LEAD_IN_MS, MIN_DUBBING_MS, PACE_MS } from "./pace.js"
 import {
   CAST_SPLASH_BEAT_MS,
+  DUBBING_GRACE_MS,
   enterPhase,
   nextPhase,
   phaseDone,
   phaseEndSplash,
   PHASE_LEAD_IN_MS,
+  phaseTimerAt,
   RANDOM_CAST_SHOW_MS,
   randomCastTimeline,
   REVEAL_END_PAUSE_MS,
@@ -27,7 +29,7 @@ function lobby(overrides: Partial<GameState["settings"]> = {}): GameState {
   return {
     ...initial,
     players: [testPlayer("p1", { isHost: true }), testPlayer("p2"), testPlayer("p3")],
-    settings: { ...initial.settings, scenes: [sceneA, sceneB], ...overrides },
+    settings: { ...initial.settings, mode: "collaborate", scenes: [sceneA, sceneB], ...overrides },
   }
 }
 
@@ -351,9 +353,42 @@ describe("Solo", () => {
     expect(state.final?.trophies).toEqual([])
   })
 
-  it("has no voting splash after the reveal", () => {
+  it("calls the round complete after the reveal, where others call voting time", () => {
     const state = enter(enter(enter(soloLobby(), "watching")), "reveal")
-    expect(phaseEndSplash(state)).toBeNull()
+    expect(phaseEndSplash(state)).toEqual({ kind: "round-complete", at: state.phaseTiming.endsAt! - LEAD_IN_MS.splash })
+  })
+})
+
+describe("Solo's wrap after dubbing", () => {
+  const dubbing = () => enter(enter(soloLobby(), "watching"))
+
+  it("shows \"That's a wrap!\" once the player is done, then moves on to the reveal", () => {
+    const done = reduce(dubbing(), { type: "SET_DONE_DUBBING", playerId: "p1" })
+    expect(phaseDone(done)).toBe(true)
+    const later = NOW + 20_000
+    const wrapping = wrapUpPhase(done, later, () => 0)!.reduce(reduce, done)
+    expect(wrapping.phase).toBe("dubbing")
+    // The deadline stays as it was, so the desk's timer doesn't jump.
+    expect(wrapping.phaseTiming).toEqual(done.phaseTiming)
+    expect(phaseEndSplash(wrapping)).toEqual({ kind: "wrap", at: later })
+    expect(phaseTimerAt(wrapping)).toBe(later + LEAD_IN_MS.splash)
+    // The splash runs its time, and it's only shown once.
+    expect(phaseDone(wrapping)).toBe(false)
+    expect(wrapUpPhase(wrapping, later + LEAD_IN_MS.splash, () => 0)).toBeNull()
+    expect(nextPhase(wrapping)).toBe("reveal")
+  })
+
+  it("wraps when time runs out too, with no grace period, as the one player's takes are already in", () => {
+    const state = dubbing()
+    expect(phaseTimerAt(state)).toBe(state.phaseTiming.endsAt)
+    expect(wrapUpPhase(state, state.phaseTiming.endsAt!, () => 0)).toEqual([{ type: "WRAP_DUBBING", endsAt: state.phaseTiming.endsAt! + LEAD_IN_MS.splash }])
+  })
+
+  it("is Solo only: a group goes straight to the reveal, after the grace period", () => {
+    const group = enter(enter(enter(lobby(), "watching")), "dubbing")
+    expect(wrapUpPhase(group, NOW, () => 0)).toBeNull()
+    expect(phaseEndSplash(group)).toBeNull()
+    expect(phaseTimerAt(group)).toBe(group.phaseTiming.endsAt! + DUBBING_GRACE_MS)
   })
 })
 

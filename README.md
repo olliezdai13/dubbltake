@@ -45,7 +45,7 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173. To try a round on your own, host a room and pick Solo. Other modes need at least two players, so open the app in two tabs: host a room in one and join it with the code in the other. Keeping both tabs visible side by side works best, as a hidden tab pauses its animations and sound.
+Then open http://localhost:5173. To try a round on your own, host a room: it starts in Solo. Other modes need at least two players, so open the app in two tabs: host a room in one and join it with the code in the other. Keeping both tabs visible side by side works best, as a hidden tab pauses its animations and sound.
 
 You don't need any scene files to get going. In development, starter scenes come through the dev server at `/dev-scenes`, which uses the live scenes from `scenes.dubbltake.io`. If you build a starter pack of your own (see [Starter scenes](#starter-scenes)), it serves that instead. The dev server says which one it's using when it starts.
 

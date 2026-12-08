@@ -546,6 +546,17 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
       return { state: g.state, ownId: "olive", at: g.beforeEnd(1_200) }
     },
   },
+  {
+    id: "splash-round-complete",
+    group: "Splashes",
+    title: "\"Round 1 complete!\" (Solo)",
+    notes: "At the end of a Solo reveal, in place of the vote, before the curtains close for round 2.",
+    build: () => {
+      const g = new MockGame({ players: room(1), scenes: [DINER, LIGHTHOUSE], settings: { mode: "solo" } }).allScenesReady()
+      g.enter("watching").enter("dubbing").takes("all").enter("reveal")
+      return { state: g.state, ownId: "olive", at: g.beforeEnd(1_200) }
+    },
+  },
 
   // Dubbing
   {

@@ -136,6 +136,10 @@ export function reduce(state: GameState, action: Action): GameState {
       return { ...state, dubbing: { done: [...state.dubbing.done, action.playerId] } }
     }
 
+    case "WRAP_DUBBING":
+      if (!state.dubbing) return state
+      return { ...state, dubbing: { ...state.dubbing, wrapEndsAt: action.endsAt } }
+
     case "TAKE_RECEIVED":
       return { ...state, dubs: { ...state.dubs, [action.clipId]: action.dub } }
 

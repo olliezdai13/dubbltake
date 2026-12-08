@@ -200,15 +200,18 @@ function SettingsDrawer({
       </button>
       <div id="lb-settings-body" className="lb-settings-body" inert={!open}>
         <div className="lb-settings-rows">
-          <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
-            <OptionStepper
-              label="Role assignment"
-              options={ROLE_OPTIONS}
-              defaultValue={DEFAULT_SETTINGS.roleAssignment}
-              value={settings.roleAssignment}
-              onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
-            />
-          </Setting>
+          {/* Solo voices every role, so there's nothing to assign. */}
+          {!isSolo(settings.mode) && (
+            <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
+              <OptionStepper
+                label="Role assignment"
+                options={ROLE_OPTIONS}
+                defaultValue={DEFAULT_SETTINGS.roleAssignment}
+                value={settings.roleAssignment}
+                onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
+              />
+            </Setting>
+          )}
           <Setting icon={<LobbyIcon name="stopwatch" />} name="Time to vote">
             <OptionStepper
               label="Time to vote"
@@ -262,8 +265,12 @@ function Setting({ icon, name, children }: { icon: ReactNode; name: string; chil
 
 const MODE_EMOJI: Record<GameMode, string> = { collaborate: "🤝", versus: "⚔️", "team-versus": "👥", solo: "🎤" }
 
-function playerRange({ minPlayers, maxPlayers }: { minPlayers: number; maxPlayers: number }): string {
-  return minPlayers === maxPlayers ? `${minPlayers} player${minPlayers === 1 ? "" : "s"}` : `${minPlayers}-${maxPlayers} players`
+function playerCount({ minPlayers, maxPlayers }: { minPlayers: number; maxPlayers: number }): string {
+  return minPlayers === maxPlayers ? `${minPlayers}` : `${minPlayers}-${maxPlayers}`
+}
+
+function playerRange(info: { minPlayers: number; maxPlayers: number }): string {
+  return `${playerCount(info)} player${info.maxPlayers === 1 ? "" : "s"}`
 }
 
 /** Every mode in one row, with the ones still to come greyed out and marked WIP. */
@@ -281,13 +288,19 @@ function ModePicker({ value, onChange }: { value: GameMode; onChange: ((mode: Ga
             aria-checked={on}
             className={`lb-mode${on ? " is-on" : ""}`}
             disabled={!info.available || (!onChange && !on)}
-            title={info.available ? playerRange(info) : "Coming in a future update"}
+            title={info.available ? undefined : "Coming in a future update"}
             onClick={() => onChange && !on && onChange(mode)}
           >
             <span className="lb-mode-emoji" aria-hidden="true">
               {MODE_EMOJI[mode]}
             </span>
-            <span className="lb-mode-name">{info.name}</span>
+            <span className="lb-mode-text">
+              <span className="lb-mode-name">{info.name}</span>
+              <span className="lb-mode-players" aria-label={playerRange(info)}>
+                {playerCount(info)}
+                <LobbyIcon name="people" size={12} />
+              </span>
+            </span>
             {!info.available && <span className="lb-mode-wip">WIP</span>}
           </button>
         )

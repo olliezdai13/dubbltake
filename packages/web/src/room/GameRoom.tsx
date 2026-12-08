@@ -3,9 +3,11 @@ import { currentReactions, type GameClient, type GameState, type Intent, type Pe
 import { playSfx, useSfxQuiet } from "../sfx"
 import {
   AppFrame,
+  type StageTransition,
   ChatPanel,
   CURTAIN_TIMING,
   FilmLeader,
+  WIPE_TIMING,
   FloatingReactions,
   Panel,
   PlayerList,
@@ -23,6 +25,7 @@ import { PhaseScreen, type PhaseScreenProps } from "./PhaseScreen"
 import { playerStatus } from "./player-status"
 import { filmLeaderTitle, presentationOf, screenKeyOf } from "./presentation"
 import { RoundProvider } from "./round"
+import { splashToShow, type RoomSplash } from "./room-splash"
 import { useRoomSplash } from "./use-room-splash"
 import { useWakeLock } from "./use-wake-lock"
 import "./room.css"
@@ -55,6 +58,8 @@ export function GameRoom({ client, state, ownId, scene, scenes, roomCode, onLeav
   const submit = (intent: Intent) => client.submit(intent)
   const revealing = state.phase === "reveal" && state.reveal !== null
   const splash = useRoomSplash(state, ownId, hostNow)
+  const roundScene = useSceneBehindCover(scene, look.transition, timing.enteredAt, hostNow)
+  const shownSplash = useSplashUntilCovered(splash, look.transition, timing.enteredAt)
   // The frame follows the theme the stage is showing, not the phase's, so it
   // switches behind the curtains or the wipe along with the stage.
   const [frameTheme, setFrameTheme] = useState(look.theme)
@@ -92,7 +97,7 @@ export function GameRoom({ client, state, ownId, scene, scenes, roomCode, onLeav
   const avatarOf = new Map(state.players.map((p) => [p.id, p.avatar]))
 
   return (
-    <RoundProvider client={client} scene={scene}>
+    <RoundProvider client={client} scene={roundScene}>
       <AppFrame
         theme={frameTheme}
         leftBadge={state.players.length}
@@ -144,16 +149,16 @@ export function GameRoom({ client, state, ownId, scene, scenes, roomCode, onLeav
                   title={filmLeaderTitle(state)}
                 />
               )}
-              {splash && (
+              {shownSplash && (
                 <Splash
-                  key={`${splash.title}:${splash.at}`}
-                  enteredAt={splash.at}
-                  durationMs={splash.durationMs}
+                  key={`${shownSplash.title}:${shownSplash.at}`}
+                  enteredAt={shownSplash.at}
+                  durationMs={shownSplash.durationMs}
                   hostNow={hostNow}
-                  variant={splash.variant}
-                  title={splash.title}
-                  subtitle={splash.subtitle}
-                  icon={splash.emoji ? <span className="dt-splash-emoji">{splash.emoji}</span> : undefined}
+                  variant={shownSplash.variant}
+                  title={shownSplash.title}
+                  subtitle={shownSplash.subtitle}
+                  icon={shownSplash.emoji ? <span className="dt-splash-emoji">{shownSplash.emoji}</span> : undefined}
                 />
               )}
               {revealing && <FloatingReactions reactions={state.reveal!.reactions} />}
@@ -197,4 +202,39 @@ function useTicker(active: boolean) {
     const timer = window.setInterval(() => setTick((n) => n + 1), 250)
     return () => window.clearInterval(timer)
   }, [active])
+}
+
+/**
+ * The scene the round's media (room/round.tsx) should hold. A phase that
+ * arrives under curtains or a wipe keeps the old screen up until the cover
+ * has closed (ui/transitions/Stage.tsx), and that screen still shows the
+ * round's one video: so the old scene stays until then, and the next one
+ * loads behind the cover. Otherwise the old screen would show the video
+ * blank, then the next scene's first frame, as the cover closes over it.
+ */
+function useSceneBehindCover(scene: ScenePackage | null, transition: StageTransition, enteredAt: number, hostNow: () => number): ScenePackage | null {
+  const cover = coverTimingOf(transition)
+  const closedAt = enteredAt + (cover?.closeMs ?? 0)
+  const [held, setHeld] = useState(scene)
+  const covered = hostNow() >= closedAt
+  if (held !== scene && covered) setHeld(scene)
+  // One timer for the moment the cover closes, rather than re-rendering the room every frame.
+  useEffect(() => {
+    if (held === scene || covered) return
+    const timer = window.setTimeout(() => setHeld(scene), closedAt - hostNow())
+    return () => window.clearTimeout(timer)
+  }, [held, scene, covered, closedAt, hostNow])
+  return held === scene || covered ? scene : held
+}
+
+function coverTimingOf(transition: StageTransition) {
+  return transition === "curtains" ? CURTAIN_TIMING : transition === "wipe" ? WIPE_TIMING : null
+}
+
+/** The splash to show: a phase's closing splash stays up until the next phase's cover has closed (splashToShow). */
+function useSplashUntilCovered(splash: RoomSplash | null, transition: StageTransition, enteredAt: number): RoomSplash | null {
+  const [last, setLast] = useState<RoomSplash | null>(null)
+  const id = (s: RoomSplash | null) => (s ? `${s.title}:${s.at}:${s.durationMs}` : null)
+  if (splash?.closesPhase && id(splash) !== id(last)) setLast(splash)
+  return splashToShow(splash, last, coverTimingOf(transition)?.closeMs ?? null, enteredAt)
 }

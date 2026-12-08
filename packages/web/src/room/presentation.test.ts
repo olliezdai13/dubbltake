@@ -47,8 +47,8 @@ describe("screenKeyOf", () => {
 })
 
 describe("filmLeaderTitle", () => {
-  it("numbers the scene, and names the reveal", () => {
-    expect(filmLeaderTitle({ phase: "watching", roundIndex: 1 })).toBe("Scene 2")
+  it("numbers the round, and names the reveal", () => {
+    expect(filmLeaderTitle({ phase: "watching", roundIndex: 1 })).toBe("Round 2")
     expect(filmLeaderTitle({ phase: "reveal", roundIndex: 1 })).toBe("The dub")
   })
 })
