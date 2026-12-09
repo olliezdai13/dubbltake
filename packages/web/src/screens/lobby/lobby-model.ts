@@ -8,7 +8,6 @@ import {
   MODES,
   sceneStatusOf,
   type GameState,
-  type PaceLevel,
   type SelectedScene,
   type StartBlocker,
 } from "@dubbltake/shared"
@@ -85,6 +84,3 @@ export function describeBlocker(blocker: StartBlocker, state: GameState): string
       return "Still downloading scenes"
   }
 }
-
-/** How a level reads on screen: the settings are amounts of time, so short and long rather than fast and relaxed. */
-export const LEVEL_NAMES: Record<PaceLevel, string> = { fast: "Short", normal: "Normal", relaxed: "Long" }

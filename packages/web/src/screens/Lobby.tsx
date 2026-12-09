@@ -4,24 +4,22 @@ import {
   GAME_MODES,
   isSolo,
   MODES,
-  PACE_LEVELS,
   sceneDownloads,
   startBlocker,
   type DubbingTime,
   type GameMode,
   type GameSettings,
   type GameState,
-  type PaceLevel,
   type ScenePackage,
 } from "@dubbltake/shared"
 import { useClientView } from "../networking/use-game"
 import { Button, Icon, Wordmark } from "../ui"
 import { LastGameDubs } from "./lobby/LastGameDubs"
-import { describeBlocker, LEVEL_NAMES } from "./lobby/lobby-model"
+import { describeBlocker } from "./lobby/lobby-model"
 import { LobbyIcon } from "./lobby/lobby-icons"
 import { SceneList } from "./lobby/SceneList"
 import type { SceneBrowserActions } from "./lobby/browser/SceneBrowser"
-import { OptionStepper } from "./lobby/OptionStepper"
+import { OptionToggle } from "./lobby/OptionToggle"
 import type { ScreenProps } from "./screen-props"
 import "./lobby/lobby.css"
 
@@ -138,9 +136,17 @@ const ROLE_OPTIONS = [
   { value: "vote", label: "Vote" },
   { value: "random", label: "Random" },
 ] as const
-const LEVEL_OPTIONS = PACE_LEVELS.map((level) => ({ value: level, label: LEVEL_NAMES[level] }))
-/** Solo can also record with no time limit. */
-const SOLO_RECORD_OPTIONS = [...LEVEL_OPTIONS, { value: "unlimited" as const, label: "No limit" }]
+/**
+ * Recording is timed or not; players don't care how long the timer is, so a
+ * timed game always gets the default length. A room on another length (from
+ * before this was a toggle) still reads as Timed.
+ */
+type RecordingChoice = "timed" | "untimed"
+const RECORDING_OPTIONS = [
+  { value: "timed", label: "Timed" },
+  { value: "untimed", label: "Untimed" },
+] as const
+const TIMED_DUBBING: DubbingTime = DEFAULT_SETTINGS.dubbingTime
 
 interface SettingsProps {
   settings: GameSettings
@@ -222,45 +228,39 @@ function SetupTabs({ settings, edit, update }: SettingsProps) {
   )
 }
 
-/** Game settings, side by side (stacked on a phone), each an icon and name over a stepper. */
+/** Game settings, side by side (stacked on a phone), each an icon and name over a toggle. */
 function SettingsRows({ settings, edit, update }: SettingsProps) {
   return (
     <div className="lb-settings-rows">
       {/* Solo voices every role, so there's nothing to assign. */}
       {!isSolo(settings.mode) && (
         <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
-          <OptionStepper
+          <OptionToggle
             label="Role assignment"
             options={ROLE_OPTIONS}
-            defaultValue={DEFAULT_SETTINGS.roleAssignment}
             value={settings.roleAssignment}
             onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
           />
         </Setting>
       )}
-      <Setting icon={<LobbyIcon name="stopwatch" />} name="Time to vote">
-        <OptionStepper
-          label="Time to vote"
-          options={LEVEL_OPTIONS}
-          defaultValue={DEFAULT_SETTINGS.pace}
-          value={settings.pace}
-          onChange={edit((pace: PaceLevel) => update({ pace }))}
-        />
-      </Setting>
-      <Setting icon={<Icon name="mic" size={20} />} name="Time to record">
-        <OptionStepper
-          label="Time to record"
-          options={isSolo(settings.mode) ? SOLO_RECORD_OPTIONS : LEVEL_OPTIONS}
-          defaultValue={DEFAULT_SETTINGS.dubbingTime}
-          value={settings.dubbingTime}
-          onChange={edit((dubbingTime: DubbingTime) => update({ dubbingTime }))}
+      {/*
+        Time to vote (the Pace setting) is no longer offered: players didn't
+        know what it meant. The game still has it (shared/src/pace.ts), at its
+        default of normal, so it can come back in some form.
+      */}
+      <Setting icon={<Icon name="mic" size={20} />} name="Recording">
+        <OptionToggle
+          label="Recording"
+          options={RECORDING_OPTIONS}
+          value={settings.dubbingTime === "unlimited" ? "untimed" : "timed"}
+          onChange={edit((choice: RecordingChoice) => update({ dubbingTime: choice === "untimed" ? "unlimited" : TIMED_DUBBING }))}
         />
       </Setting>
     </div>
   )
 }
 
-/** One setting: its icon and name, then its stepper. */
+/** One setting: its icon and name, then its toggle. */
 function Setting({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
   return (
     <div className="lb-setting">

@@ -392,7 +392,7 @@ describe("Solo's wrap after dubbing", () => {
   })
 })
 
-describe("No limit on dubbing time", () => {
+describe("Untimed dubbing", () => {
   it("gives Solo dubbing no deadline, so it lasts until the player is done", () => {
     const state = enter(enter(soloLobby({ dubbingTime: "unlimited" }), "watching"))
     expect(state.phase).toBe("dubbing")
@@ -401,10 +401,23 @@ describe("No limit on dubbing time", () => {
     expect(phaseDone(reduce(state, { type: "SET_DONE_DUBBING", playerId: "p1" }))).toBe(true)
   })
 
-  it("is Solo only: any other mode goes back to the default", () => {
+  it("gives Collaborate dubbing no deadline too, so it lasts until every dubber is done", () => {
+    let state = enter(enter(enter(lobby({ dubbingTime: "unlimited", roleAssignment: "random" }), "watching"), "role-selection"), "dubbing")
+    expect(state.phaseTiming.endsAt).toBeNull()
+    expect(phaseTimerAt(state)).toBeNull()
+    const dubbers = [...new Set(state.cast.map((c) => c.playerId))]
+    expect(dubbers.length).toBeGreaterThan(1)
+    for (const playerId of dubbers) {
+      expect(phaseDone(state)).toBe(false)
+      state = reduce(state, { type: "SET_DONE_DUBBING", playerId })
+    }
+    expect(phaseDone(state)).toBe(true)
+  })
+
+  it("is kept in every mode", () => {
     const solo = reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { mode: "solo", dubbingTime: "unlimited" } })
     expect(solo.settings.dubbingTime).toBe("unlimited")
-    expect(reduce(solo, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } }).settings.dubbingTime).toBe("normal")
-    expect(reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } }).settings.dubbingTime).toBe("normal")
+    expect(reduce(solo, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } }).settings.dubbingTime).toBe("unlimited")
+    expect(reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } }).settings.dubbingTime).toBe("unlimited")
   })
 })

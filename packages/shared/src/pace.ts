@@ -3,7 +3,11 @@
  * and every player agree, and so they're easy to tune by playtesting.
  */
 
-/** The host's choice for Pace and for Dubbing time. */
+/**
+ * The levels for Pace and for Dubbing time. The lobby no longer offers Pace
+ * (it stays normal) and offers Dubbing time only as timed (normal) or not,
+ * but the levels are kept so either can come back.
+ */
 export type PaceLevel = "fast" | "normal" | "relaxed"
 export const PACE_LEVELS: readonly PaceLevel[] = ["fast", "normal", "relaxed"]
 
@@ -16,8 +20,8 @@ export const PACE_MS = {
 } as const satisfies Record<string, Record<PaceLevel, number>>
 
 /**
- * The host's choice for Dubbing time: a pace level, or no limit at all.
- * No limit is Solo only (modes.ts), as a group would wait on the slowest.
+ * Dubbing time: a pace level, or no limit at all, in any mode. With no
+ * limit, dubbing ends once every connected dubber has finished.
  */
 export type DubbingTime = PaceLevel | "unlimited"
 export const DUBBING_TIMES: readonly DubbingTime[] = [...PACE_LEVELS, "unlimited"]

@@ -134,10 +134,10 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     id: "lobby-host-5",
     group: "Lobby",
     title: "Host, 5 scenes (the most), 8 players",
-    notes: "Long names and titles, a failed download, random roles, fast pace, relaxed dubbing. The lighthouse is from the starter pack (a box on Butter); the rest are custom scenes, with Save on their rows.",
+    notes: "Long names and titles, a failed download, random roles, untimed recording. The lighthouse is from the starter pack (a box on Butter); the rest are custom scenes, with Save on their rows.",
     build: () => {
       const scenes = [DINER, SPACE_TEA, LIGHTHOUSE, PARLIAMENT, SITCOM]
-      const g = new MockGame({ players: room(8), scenes, settings: { roleAssignment: "random", pace: "fast", dubbingTime: "relaxed" } }).allScenesReady()
+      const g = new MockGame({ players: room(8), scenes, settings: { roleAssignment: "random", dubbingTime: "unlimited" } }).allScenesReady()
       g.apply({ type: "UPDATE_SETTINGS", settings: { scenes: g.state.settings.scenes.map((s) => (s.sceneHash === LIGHTHOUSE.selected.sceneHash ? { ...s, origin: "starter" as const } : s)) } })
       g.sceneStatus("wendy", SITCOM.selected.sceneHash, { state: "failed" })
       g.sceneStatus("kenji", PARLIAMENT.selected.sceneHash, { state: "downloading", percent: 12 })
