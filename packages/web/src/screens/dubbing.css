@@ -297,11 +297,6 @@
   flex-direction: column;
   gap: 8px;
 }
-.dt-desk-no-limit {
-  font-size: 14px;
-  font-weight: 800;
-  color: var(--stage-muted);
-}
 
 /* ---------- Waiting room ---------- */
 

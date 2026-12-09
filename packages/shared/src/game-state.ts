@@ -261,8 +261,16 @@ export interface GameSettings {
   /** One per round, in the order they're played. The host must pick at least one. */
   scenes: SelectedScene[]
   roleAssignment: "vote" | "random"
+  /**
+   * How long the role vote, voting and results last. The lobby no longer
+   * offers it (players didn't know what it meant), so it stays at its
+   * default, but the game still follows it should it come back.
+   */
   pace: PaceLevel
-  /** "unlimited" only in Solo: the reducer puts any other mode back to the default. */
+  /**
+   * The lobby offers Timed (the default length) or Untimed ("unlimited"):
+   * no deadline, so dubbing lasts until every dubber presses Finish.
+   */
   dubbingTime: DubbingTime
 }
 

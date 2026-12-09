@@ -28,6 +28,8 @@ export type LobbyIconName =
   | "library"
   | "ask"
   | "grip"
+  | "hand"
+  | "infinity"
 
 const PATHS: Record<LobbyIconName, ReactNode> = {
   up: <path d="M6 14l6-6 6 6" {...STROKE} />,
@@ -129,6 +131,15 @@ const PATHS: Record<LobbyIconName, ReactNode> = {
       ))}
     </>
   ),
+  /** Players pick: a raised hand. */
+  hand: (
+    <>
+      <path d="M8.5 12.5V6a1.5 1.5 0 013 0v5M11.5 11V4.5a1.5 1.5 0 013 0V11M14.5 11V6a1.5 1.5 0 013 0v7" {...STROKE_DENSE} />
+      <path d="M17.5 13v1.5a6 6 0 01-6 6h-.3a5.5 5.5 0 01-4.7-2.7L4.4 14.2a1.5 1.5 0 012.5-1.6l1.6 2V12.5" {...STROKE_DENSE} />
+    </>
+  ),
+  /** No time limit: an infinity loop. */
+  infinity: <path d="M12 12c-1.8-2.4-3.3-3.8-5.3-3.8a3.8 3.8 0 000 7.6c2 0 3.5-1.4 5.3-3.8s3.3-3.8 5.3-3.8a3.8 3.8 0 010 7.6c-2 0-3.5-1.4-5.3-3.8z" {...STROKE} />,
   /** Get it: an arrow down into a tray. */
   ask: (
     <>

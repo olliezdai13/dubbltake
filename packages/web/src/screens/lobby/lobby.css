@@ -652,8 +652,9 @@
 
 /*
  * ---------- Game Settings: the second setup tab ----------
- * The settings sit side by side straight on the band, split by thin rules,
- * each an icon and name over a stepper. No cards inside it.
+ * The settings sit side by side, packed against the band's left edge and
+ * split by thin rules: each an icon and name over a toggle over its hint.
+ * No cards inside it.
  */
 
 .lb-settings {
@@ -666,19 +667,21 @@
   --set-pip-on: var(--c-ink);
   color: var(--set-text);
 }
-/* One equal column per setting shown (Solo has no Role assignment). */
+/* One column per setting shown (Solo has no Roles), each as wide as it needs. */
 .lb-settings-rows {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  display: flex;
+  justify-content: flex-start;
 }
 .lb-setting {
   display: flex;
   flex-direction: column;
-  align-items: center;
+  align-items: flex-start;
   gap: 8px;
   min-width: 0;
-  padding: 4px 16px;
+  padding: 4px 24px;
+}
+.lb-setting:first-child {
+  padding-left: 0;
 }
 .lb-setting + .lb-setting {
   border-left: 2px solid var(--set-rule);
@@ -700,107 +703,90 @@
   width: 18px;
   height: 18px;
 }
-/* The stepper (OptionStepper.tsx): arrow key, value with pips, arrow key. */
-.lb-step {
-  --step-key: 34px;
-  display: grid;
-  grid-template-columns: var(--step-key) 84px var(--step-key);
-  align-items: center;
-  gap: 6px;
+/*
+ * The toggle (OptionToggle.tsx): every choice side by side in one pill, the
+ * picked one filled Ink, so what each click does is plain to see. Every
+ * choice is the same width (--toggle-opt-w), so all the toggles match and
+ * line up when they stack on a phone. Labels stay one short word; the hint
+ * under the toggle says the rest.
+ */
+/* The toggle and its hint are cells of the setting's row. */
+.lb-toggle-wrap {
+  display: contents;
 }
-.lb-step.is-readonly {
-  grid-template-columns: 84px;
-}
-.lb-step-arrow {
-  display: grid;
-  place-items: center;
-  width: var(--step-key);
-  height: var(--step-key);
-  padding: 0;
-  color: var(--c-ink);
+.lb-toggle {
+  --toggle-opt-w: 108px;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: var(--toggle-opt-w);
+  padding: 3px;
   background: var(--c-white);
   border: 2px solid var(--c-ink);
-  border-radius: 50%;
+  border-radius: var(--radius-pill);
   box-shadow: var(--shadow-xs);
+}
+.lb-toggle-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 7px 6px;
+  font: 400 1.1rem/1 var(--font-display);
+  color: var(--c-ink);
+  white-space: nowrap;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-pill);
   cursor: pointer;
   transition:
-    transform var(--dur-fast),
-    box-shadow var(--dur-fast);
+    background-color var(--dur-fast),
+    color var(--dur-fast);
 }
-.lb-step-arrow:hover:not(:disabled) {
-  transform: translate(-1px, -1px);
-  box-shadow: var(--shadow-sm);
+.lb-toggle-opt:hover:not(.is-on):not(:disabled) {
+  background: color-mix(in srgb, var(--c-ink) 8%, transparent);
 }
-.lb-step-arrow:active:not(:disabled) {
-  transform: translate(2px, 2px);
-  box-shadow: none;
-}
-.lb-step-arrow:disabled {
-  opacity: 0.3;
-  box-shadow: none;
+.lb-toggle-opt.is-on {
+  color: var(--c-white);
+  background: var(--c-ink);
   cursor: default;
 }
-.lb-step-arrow:focus-visible {
+.lb-toggle-icon {
+  display: grid;
+  flex: none;
+}
+.lb-toggle-opt:focus-visible {
   outline: 3px solid var(--c-butter);
   outline-offset: 2px;
 }
-.lb-step-value {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 5px;
+/* Everyone but the host: shown, not pressable, like the read-only Game Mode. */
+.lb-toggle.is-readonly {
+  opacity: 0.6;
+  box-shadow: none;
+}
+.lb-toggle.is-readonly .lb-toggle-opt {
+  cursor: default;
+}
+.lb-toggle-opt:disabled {
+  color: var(--c-ink);
+}
+/* What the picked choice means, in a few words; it fades in on each change. */
+.lb-toggle-hint {
   min-width: 0;
-  overflow: hidden;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--set-muted);
+  animation: lb-hint-in var(--dur) ease-out both;
 }
-.lb-step-label {
-  display: block;
-  max-width: 100%;
-  font: 400 1.2rem/1 var(--font-display);
-  color: var(--set-text);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  animation: lb-step-in var(--dur) var(--ease-bounce) both;
-}
-.lb-step-label.is-from-left {
-  --step-from: -12px;
-}
-.lb-step-label.is-from-right {
-  --step-from: 12px;
-}
-@keyframes lb-step-in {
+@keyframes lb-hint-in {
   from {
     opacity: 0;
-    transform: translateX(var(--step-from, 12px));
+    transform: translateY(-3px);
   }
 }
-.lb-step-pips {
-  display: flex;
-  gap: 4px;
-}
-.lb-step-pips > span {
-  width: 12px;
-  height: 5px;
-  border-radius: var(--radius-pill);
-  background: var(--set-pip);
-  transition: background-color var(--dur-fast);
-}
-.lb-step-pips > span.is-on {
-  background: var(--set-pip-on);
-}
-.lb-step-default {
-  font-size: 10px;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  opacity: 0.6;
-}
-.lb-step-default.is-hidden {
-  visibility: hidden;
-}
 @media (prefers-reduced-motion: reduce) {
-  .lb-step-label {
+  .lb-toggle-hint {
     animation: none;
   }
 }
@@ -998,17 +984,14 @@
   }
 
   .lb-setting {
-    padding: 4px 8px;
+    padding: 4px 16px;
   }
-  .lb-step {
-    --step-key: 30px;
-    grid-template-columns: var(--step-key) 76px var(--step-key);
+  .lb-toggle {
+    --toggle-opt-w: 98px;
   }
-  .lb-step.is-readonly {
-    grid-template-columns: 76px;
-  }
-  .lb-step-label {
-    font-size: 1.1rem;
+  .lb-toggle-opt {
+    padding: 6px;
+    font-size: 1rem;
   }
   .lb-foot {
     min-height: 80px;
@@ -1180,59 +1163,58 @@
   }
 
   /*
-   * Game Settings: the settings stack, each with its name on the left and a
-   * fixed-width stepper on the right, so nothing stretches across the screen.
-   * Stacked, they can outgrow Game Mode (Role assignment comes and goes with
-   * the mode), so the pane takes no height of its own: it fills what Game
-   * Mode needs and scrolls inside that, and the band never changes size.
+   * Game Settings: the settings stack, each with its name and hint on the
+   * left and a toggle on the right, so nothing stretches across the screen.
+   * The lobby scrolls as a whole here, so the band simply grows to fit
+   * whichever pane is taller (both share its grid cell, so flipping tabs
+   * never changes its size) and every hint stays in view.
    */
-  /* It scrolls across the band's full width, so the steppers' arrows, shadows and touch targets aren't clipped at its edge. */
-  .lb-pane.lb-settings {
-    margin: 0 calc(-1 * var(--lb-pad));
-    padding: 0 var(--lb-pad);
-    contain: size;
-    align-content: safe center;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
   .lb-settings-rows {
-    grid-auto-flow: row;
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Name over its hint on the left, the toggle on the right: the hint fits beside the toggle, adding no height. */
   .lb-setting {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name toggle" "hint toggle";
+    align-items: center;
+    gap: 2px 10px;
     padding: 8px 0;
   }
   .lb-setting + .lb-setting {
     border-left: none;
     border-top: 2px solid var(--set-rule);
   }
-  /* On the smallest phones a long name wraps rather than crowd the stepper. */
+  /* On the smallest phones a long name wraps rather than crowd the toggle. */
   .lb-setting-name {
+    grid-area: name;
+    align-self: end;
     min-width: 0;
     font-size: 0.9rem;
     line-height: 1.15;
     white-space: normal;
   }
-  .lb-step {
-    --step-key: 40px;
-    flex: none;
-    grid-template-columns: var(--step-key) 80px var(--step-key);
+  /* 40px tall choices, with a 44px touch target. */
+  .lb-toggle {
+    --toggle-opt-w: 100px;
+    grid-area: toggle;
   }
-  .lb-step.is-readonly {
-    grid-template-columns: 80px;
+  .lb-toggle-hint {
+    grid-area: hint;
+    align-self: start;
+    font-size: 0.75rem;
   }
-  /* 40px keys, with a 44px touch target. */
-  .lb-step-arrow {
+  .lb-toggle-opt {
     position: relative;
+    gap: 5px;
+    min-height: 34px;
+    padding: 6px;
   }
-  .lb-step-arrow::before {
+  .lb-toggle-opt::before {
     content: "";
     position: absolute;
-    inset: -4px;
+    inset: -5px 0;
   }
 
   /* Start: stuck to the stage's bottom edge while the rest scrolls under it. */
@@ -1369,23 +1351,21 @@
   min-height: 220px;
 }
 .dt-frame--sideways .lb-setting {
-  padding: 0 6px;
+  padding: 0 16px;
 }
-/* Three settings share one short row, so the keys and value shrink a little (the touch target stays 44px). */
-.dt-frame--sideways .lb-step {
-  --step-key: 36px;
-  grid-template-columns: var(--step-key) 68px var(--step-key);
+/* The band is short here, so the choices shrink a little (the touch target stays 44px). */
+.dt-frame--sideways .lb-toggle {
+  --toggle-opt-w: 96px;
 }
-.dt-frame--sideways .lb-step.is-readonly {
-  grid-template-columns: 68px;
-}
-.dt-frame--sideways .lb-step-arrow {
+.dt-frame--sideways .lb-toggle-opt {
   position: relative;
+  padding: 6px;
+  font-size: 1rem;
 }
-.dt-frame--sideways .lb-step-arrow::before {
+.dt-frame--sideways .lb-toggle-opt::before {
   content: "";
   position: absolute;
-  inset: -4px;
+  inset: -6px 0;
 }
 .dt-frame--sideways .lb-foot {
   position: sticky;
@@ -1422,9 +1402,8 @@
     --btn-fg: var(--c-ink);
     --btn-press-bg: var(--c-paper-line);
   }
-  .lb-step-arrow:hover:not(:disabled) {
-    transform: none;
-    box-shadow: var(--shadow-xs);
+  .lb-toggle-opt:hover:not(.is-on):not(:disabled) {
+    background: transparent;
   }
 }
 
