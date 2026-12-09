@@ -1,7 +1,7 @@
 /*
  * Lobby & setup, on the calm white stage. The stage is cut into panels like a
- * comic page: logo and Game Mode across the top, the scenes, the Game settings
- * drawer, then the Start row. The panels share one set of 4px Ink rules that
+ * comic page: logo and the Game Mode / Game Settings tabs across the top, the
+ * scenes, then the Start row. The panels share one set of 4px Ink rules that
  * run edge to edge, into the stage's own outline, and meet in clean T joins.
  * Only the scene list scrolls.
  */
@@ -18,11 +18,10 @@
   min-height: 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas:
     "top"
     "scenes"
-    "settings"
     "foot";
 }
 
@@ -42,7 +41,7 @@
   color: var(--c-paper-muted);
 }
 
-/* ---------- Top panel: the wordmark, outlined in Ink so it reads on white and centred, then Game Mode ---------- */
+/* ---------- Top panel: the wordmark, outlined in Ink so it reads on white and centred, then the setup tabs ---------- */
 
 .lb-top {
   grid-area: top;
@@ -50,7 +49,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px var(--lb-pad) 20px;
+  /* No bottom padding: the setup band runs down to the rule. */
+  padding: 18px var(--lb-pad) 0;
   border-bottom: var(--lb-rule);
 }
 .lb-logo {
@@ -91,14 +91,72 @@
 }
 
 /*
+ * Setup (SetupTabs in Lobby.tsx): Game Mode and Game Settings on a Lilac
+ * band (Paper line) that runs edge to edge, from under the logo down to the
+ * panel's bottom rule. Folder tabs stand on the band: the picked one is
+ * Lilac too, so tab and pane read as one shape; the other is paler. Both
+ * panes fill the same grid cell and the hidden one only goes invisible, so
+ * the band keeps the larger pane's size and flipping tabs moves nothing.
+ */
+.lb-setup {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.lb-tabs {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.lb-tab {
+  min-width: 0;
+  padding: 10px 20px 9px;
+  font: 400 1.25rem/1 var(--font-display);
+  color: var(--c-paper-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  background: color-mix(in srgb, var(--c-paper-line) 45%, var(--c-white));
+  border: 0;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  cursor: pointer;
+  transition:
+    background var(--dur-fast),
+    color var(--dur-fast);
+}
+.lb-tab:hover:not(.is-on) {
+  color: var(--c-ink);
+}
+.lb-tab.is-on {
+  color: var(--c-ink);
+  background: var(--c-paper-line);
+  cursor: default;
+}
+.lb-tab:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: -6px;
+}
+.lb-panes {
+  display: grid;
+  margin: 0 calc(-1 * var(--lb-pad));
+  padding: 16px var(--lb-pad) 20px;
+  background: var(--c-paper-line);
+}
+.lb-pane {
+  grid-area: 1 / 1;
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  visibility: hidden;
+}
+.lb-pane.is-shown {
+  visibility: visible;
+}
+
+/*
  * Game Mode: four kit buttons in one row that never wraps. The picked one is
  * a raised Mint block; modes still to come keep their outline but go quiet.
  */
-.lb-modes-wrap {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
 .lb-modes {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -593,92 +651,26 @@
 }
 
 /*
- * ---------- Game settings: a drawer above the Start row ----------
- * A band across the full width, between the same Ink rules as the other
- * panels: white like the rest of the stage, and Navy on phones (below). Its bar opens and shuts the drawer; open, the settings sit
- * side by side straight on the band, split by thin rules, each an icon and
- * name over a stepper. No cards inside it.
+ * ---------- Game Settings: the second setup tab ----------
+ * The settings sit side by side straight on the band, split by thin rules,
+ * each an icon and name over a stepper. No cards inside it.
  */
 
 .lb-settings {
-  --set-bg: var(--c-white);
   --set-text: var(--c-ink);
   --set-muted: var(--c-paper-muted);
   --set-icon: var(--c-ink);
-  --set-rule: var(--c-paper-line);
-  --set-pip: var(--c-paper-line);
+  /* Rules and unlit pips dark enough to show on the Lilac band. */
+  --set-rule: color-mix(in srgb, var(--c-ink) 12%, transparent);
+  --set-pip: color-mix(in srgb, var(--c-ink) 16%, transparent);
   --set-pip-on: var(--c-ink);
-  grid-area: settings;
   color: var(--set-text);
-  background: var(--set-bg);
-  border-top: var(--lb-rule);
-}
-.lb-settings-bar {
-  display: flex;
-  align-items: center;
-  gap: 16px;
-  width: 100%;
-  min-height: 52px;
-  padding: 10px var(--lb-pad);
-  font: inherit;
-  color: inherit;
-  text-align: left;
-  background: none;
-  border: 0;
-  cursor: pointer;
-}
-.lb-settings-bar:focus-visible {
-  outline: 3px solid var(--c-butter);
-  outline-offset: -5px;
-}
-.lb-settings-bar > .lb-label {
-  flex: none;
-  color: var(--set-text);
-}
-.lb-settings-chevron {
-  flex: none;
-  margin-left: auto;
-  display: grid;
-  place-items: center;
-  width: 30px;
-  height: 30px;
-  color: var(--c-ink);
-  background: var(--c-white);
-  border: 2px solid var(--c-ink);
-  border-radius: 50%;
-  box-shadow: var(--shadow-xs);
-  transition: box-shadow var(--dur-fast);
-}
-/* Only the arrow turns, so the button's shadow stays down-right like every other. */
-.lb-settings-chevron svg {
-  transition: transform var(--dur) var(--ease-bounce);
-  transform: rotate(-90deg);
-}
-.lb-settings.is-open .lb-settings-chevron svg {
-  transform: rotate(90deg);
-}
-.lb-settings-bar:hover .lb-settings-chevron {
-  box-shadow: var(--shadow-sm);
-}
-.lb-settings-bar:active .lb-settings-chevron {
-  box-shadow: none;
-}
-/* Opens by growing its row from nothing, so it slides rather than pops. */
-.lb-settings-body {
-  display: grid;
-  grid-template-rows: 0fr;
-  transition: grid-template-rows var(--dur) var(--ease-out);
-}
-.lb-settings.is-open .lb-settings-body {
-  grid-template-rows: 1fr;
 }
 /* One equal column per setting shown (Solo has no Role assignment). */
 .lb-settings-rows {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(0, 1fr);
-  min-height: 0;
-  overflow: hidden;
 }
 .lb-setting {
   display: flex;
@@ -686,7 +678,7 @@
   align-items: center;
   gap: 8px;
   min-width: 0;
-  padding: 2px 16px 16px;
+  padding: 4px 16px;
 }
 .lb-setting + .lb-setting {
   border-left: 2px solid var(--set-rule);
@@ -708,14 +700,6 @@
   width: 18px;
   height: 18px;
 }
-@media (prefers-reduced-motion: reduce) {
-  .lb-settings-body,
-  .lb-settings-chevron,
-  .lb-settings-chevron svg {
-    transition: none;
-  }
-}
-
 /* The stepper (OptionStepper.tsx): arrow key, value with pips, arrow key. */
 .lb-step {
   --step-key: 34px;
@@ -974,7 +958,6 @@
   .lb-top {
     gap: 10px;
     padding-top: 16px;
-    padding-bottom: 18px;
   }
   .lb-logo .dt-wordmark {
     font-size: 36px;
@@ -1015,7 +998,7 @@
   }
 
   .lb-setting {
-    padding: 2px 8px 14px;
+    padding: 4px 8px;
   }
   .lb-step {
     --step-key: 30px;
@@ -1073,11 +1056,11 @@
 /*
  * A phone (a stage under 560px wide; desktop stages never go below 600px):
  * one column that scrolls as a whole, in the order the host works through
- * it: Game Mode, Scenes, Game settings. The Start row sticks to the bottom of the
+ * it: the setup tabs, then Scenes. The Start row sticks to the bottom of the
  * stage, so starting is always one tap away. The way out and a small
  * wordmark share the top row (the room code is in the frame's top bar).
- * Game Mode is a 2 x 2 grid of chips; open, the settings stack, and a
- * scene's "save a copy" button is hidden.
+ * Game Mode is a 2 x 2 grid of chips, the settings stack, and a scene's
+ * "save a copy" button is hidden.
  */
 @container stage (max-width: 560px) {
   .lb {
@@ -1085,9 +1068,10 @@
     height: auto;
     min-height: 100%;
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto 1fr auto auto;
+    grid-template-rows: auto 1fr auto;
   }
-  .lb-label {
+  .lb-label,
+  .lb-tab {
     font-size: 1.15rem;
   }
 
@@ -1096,7 +1080,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 12px 10px;
-    padding: 12px var(--lb-pad) 14px;
+    padding: 12px var(--lb-pad) 0;
   }
   .lb-exit.dt-room-chip {
     position: static;
@@ -1119,9 +1103,8 @@
     grid-column: 1 / -1;
     justify-self: center;
   }
-  .lb-modes-wrap {
+  .lb-setup {
     grid-column: 1 / -1;
-    gap: 8px;
   }
 
   /*
@@ -1197,25 +1180,21 @@
   }
 
   /*
-   * Game settings: open, the settings stack, each with its name on the left and a fixed-width
-   * stepper on the right, so nothing stretches across the screen.
+   * Game Settings: the settings stack, each with its name on the left and a
+   * fixed-width stepper on the right, so nothing stretches across the screen.
+   * Stacked, they can outgrow Game Mode (Role assignment comes and goes with
+   * the mode), so the pane takes no height of its own: it fills what Game
+   * Mode needs and scrolls inside that, and the band never changes size.
    */
-  /* On a phone the drawer is a Navy band, set apart from the scene tiles above it. */
-  .lb-settings {
-    --set-bg: var(--c-navy);
-    --set-text: var(--c-white);
-    --set-muted: var(--c-ice-muted);
-    --set-icon: var(--c-butter);
-    --set-rule: var(--c-slate);
-    --set-pip: color-mix(in srgb, var(--c-ice-muted) 40%, transparent);
-    --set-pip-on: var(--c-butter);
-  }
-  .lb-settings-bar {
-    min-height: 56px;
-  }
-  .lb-settings-chevron {
-    width: 36px;
-    height: 36px;
+  /* It scrolls across the band's full width, so the steppers' arrows, shadows and touch targets aren't clipped at its edge. */
+  .lb-pane.lb-settings {
+    margin: 0 calc(-1 * var(--lb-pad));
+    padding: 0 var(--lb-pad);
+    contain: size;
+    align-content: safe center;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
   }
   .lb-settings-rows {
     grid-auto-flow: row;
@@ -1225,14 +1204,11 @@
     flex-direction: row;
     justify-content: space-between;
     gap: 10px;
-    padding: 8px var(--lb-pad);
+    padding: 8px 0;
   }
   .lb-setting + .lb-setting {
     border-left: none;
     border-top: 2px solid var(--set-rule);
-  }
-  .lb-setting:last-child {
-    padding-bottom: 14px;
   }
   /* On the smallest phones a long name wraps rather than crowd the stepper. */
   .lb-setting-name {
@@ -1291,33 +1267,52 @@
 /*
  * A phone held sideways (or any short screen): height is what's scarce, so
  * the panels give up their fixed heights and the lobby scrolls as a whole,
- * with the Start row stuck to the bottom. A smaller wordmark sits beside
- * the way out, and Game Mode beside its label.
+ * with the Start row stuck to the bottom. The wordmark goes, and the way
+ * out sits in the setup tabs' strip.
  */
 /* Held sideways (AppFrame sets dt-frame--sideways from the device's rotation, so an open keyboard never flips it). */
 .dt-frame--sideways .lb {
   height: auto;
   min-height: 100%;
-  grid-template-rows: auto 1fr auto auto;
+  grid-template-rows: auto 1fr auto;
 }
+/*
+ * The way out joins the tab strip, and the picked pane takes the whole row
+ * below.
+ */
 .dt-frame--sideways .lb-top {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding: 10px var(--lb-pad) 10px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: end;
+  gap: 0 12px;
+  padding: 8px var(--lb-pad) 0;
 }
 .dt-frame--sideways .lb-exit.dt-room-chip {
   position: static;
-  flex: none;
+  grid-row: 1;
+  grid-column: 1;
   min-height: 44px;
+  margin-bottom: 10px;
 }
-.dt-frame--sideways .lb-logo,
-.dt-frame--sideways .lb-modes-wrap > .lb-label {
+.dt-frame--sideways .lb-logo {
   display: none;
 }
-.dt-frame--sideways .lb-modes-wrap {
-  flex: 1;
-  min-width: 0;
+.dt-frame--sideways .lb-setup {
+  display: contents;
+}
+.dt-frame--sideways .lb-tabs {
+  grid-row: 1;
+  grid-column: 2;
+}
+.dt-frame--sideways .lb-tab {
+  padding: 8px 14px 7px;
+  font-size: 1.05rem;
+}
+.dt-frame--sideways .lb-panes {
+  grid-row: 2;
+  grid-column: 1 / -1;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 .dt-frame--sideways .lb-modes {
   display: grid;
@@ -1373,8 +1368,16 @@
   flex: none;
   min-height: 220px;
 }
+.dt-frame--sideways .lb-setting {
+  padding: 0 6px;
+}
+/* Three settings share one short row, so the keys and value shrink a little (the touch target stays 44px). */
 .dt-frame--sideways .lb-step {
-  --step-key: 40px;
+  --step-key: 36px;
+  grid-template-columns: var(--step-key) 68px var(--step-key);
+}
+.dt-frame--sideways .lb-step.is-readonly {
+  grid-template-columns: 68px;
 }
 .dt-frame--sideways .lb-step-arrow {
   position: relative;
