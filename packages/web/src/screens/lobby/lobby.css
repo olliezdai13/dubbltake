@@ -702,7 +702,10 @@
 }
 /*
  * The toggle (OptionToggle.tsx): every choice side by side in one pill, the
- * picked one filled Ink, so what each click does is plain to see.
+ * picked one filled Ink, so what each click does is plain to see. Every
+ * choice is the same width (--toggle-opt-w), so all the toggles match and
+ * line up when they stack on a phone. Labels stay one short word; the hint
+ * under the toggle says the rest.
  */
 .lb-toggle-wrap {
   display: flex;
@@ -713,9 +716,10 @@
   max-width: 100%;
 }
 .lb-toggle {
+  --toggle-opt-w: 108px;
   display: inline-grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-columns: var(--toggle-opt-w);
   padding: 3px;
   background: var(--c-white);
   border: 2px solid var(--c-ink);
@@ -727,8 +731,8 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-width: 84px;
-  padding: 7px 14px;
+  min-width: 0;
+  padding: 7px 6px;
   font: 400 1.1rem/1 var(--font-display);
   color: var(--c-ink);
   white-space: nowrap;
@@ -984,9 +988,11 @@
   .lb-setting {
     padding: 4px 8px;
   }
+  .lb-toggle {
+    --toggle-opt-w: 98px;
+  }
   .lb-toggle-opt {
-    min-width: 76px;
-    padding: 6px 12px;
+    padding: 6px;
     font-size: 1rem;
   }
   .lb-foot {
@@ -1196,6 +1202,7 @@
     display: contents;
   }
   .lb-toggle {
+    --toggle-opt-w: 100px;
     grid-area: toggle;
   }
   .lb-toggle-hint {
@@ -1207,9 +1214,8 @@
   .lb-toggle-opt {
     position: relative;
     gap: 5px;
-    min-width: 0;
     min-height: 34px;
-    padding: 6px 11px;
+    padding: 6px;
   }
   .lb-toggle-opt::before {
     content: "";
@@ -1354,10 +1360,12 @@
   padding: 0 6px;
 }
 /* The settings share one short row, so the choices shrink a little (the touch target stays 44px). */
+.dt-frame--sideways .lb-toggle {
+  --toggle-opt-w: 96px;
+}
 .dt-frame--sideways .lb-toggle-opt {
   position: relative;
-  min-width: 68px;
-  padding: 6px 10px;
+  padding: 6px;
   font-size: 1rem;
 }
 .dt-frame--sideways .lb-toggle-opt::before {

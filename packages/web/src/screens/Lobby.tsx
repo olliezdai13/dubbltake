@@ -137,10 +137,10 @@ function ExitButton({ isHost, onLeave }: { isHost: boolean; onLeave: () => void 
  * short hint under the toggle for the picked one (the others on hover). New
  * players don't know a scene's characters are shared out, or what's timed.
  * "vote" is the players picking their roles (RoleAssignment.tsx), so it
- * reads "Players pick" here, matching "Pick your roles" in the game.
+ * reads "Pick" here, matching "Pick your roles" in the game.
  */
 const ROLE_OPTIONS = [
-  { value: "vote", label: "Players pick", icon: <LobbyIcon name="hand" size={16} />, hint: "Everyone picks their roles" },
+  { value: "vote", label: "Pick", icon: <LobbyIcon name="hand" size={16} />, hint: "Players pick their own roles" },
   { value: "random", label: "Random", icon: <Icon name="dice" size={16} />, hint: "Roles are dealt at random" },
 ] as const
 /**
