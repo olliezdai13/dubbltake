@@ -652,9 +652,9 @@
 
 /*
  * ---------- Game Settings: the second setup tab ----------
- * The settings stack at the band's left, one row each, split by thin
- * rules: icon and name, toggle, hint. The rows share their columns
- * (subgrid), so the toggles and hints line up. No cards inside it.
+ * The settings sit side by side, packed against the band's left edge and
+ * split by thin rules: each an icon and name over a toggle over its hint.
+ * No cards inside it.
  */
 
 .lb-settings {
@@ -667,23 +667,24 @@
   --set-pip-on: var(--c-ink);
   color: var(--set-text);
 }
-/* One row per setting shown (Solo has no Roles). */
+/* One column per setting shown (Solo has no Roles), each as wide as it needs. */
 .lb-settings-rows {
-  display: grid;
-  grid-template-columns: auto auto auto;
-  justify-content: start;
+  display: flex;
+  justify-content: flex-start;
 }
 .lb-setting {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-items: center;
-  column-gap: 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
   min-width: 0;
-  padding: 7px 0;
+  padding: 4px 24px;
+}
+.lb-setting:first-child {
+  padding-left: 0;
 }
 .lb-setting + .lb-setting {
-  border-top: 2px solid var(--set-rule);
+  border-left: 2px solid var(--set-rule);
 }
 .lb-setting-name {
   display: inline-flex;
@@ -983,8 +984,7 @@
   }
 
   .lb-setting {
-    column-gap: 12px;
-    padding: 5px 0;
+    padding: 4px 16px;
   }
   .lb-toggle {
     --toggle-opt-w: 98px;
@@ -1170,6 +1170,7 @@
    * never changes its size) and every hint stays in view.
    */
   .lb-settings-rows {
+    display: grid;
     grid-template-columns: minmax(0, 1fr);
   }
   /* Name over its hint on the left, the toggle on the right: the hint fits beside the toggle, adding no height. */
@@ -1180,6 +1181,10 @@
     align-items: center;
     gap: 2px 10px;
     padding: 8px 0;
+  }
+  .lb-setting + .lb-setting {
+    border-left: none;
+    border-top: 2px solid var(--set-rule);
   }
   /* On the smallest phones a long name wraps rather than crowd the toggle. */
   .lb-setting-name {
@@ -1346,7 +1351,7 @@
   min-height: 220px;
 }
 .dt-frame--sideways .lb-setting {
-  padding: 3px 0;
+  padding: 0 16px;
 }
 /* The band is short here, so the choices shrink a little (the touch target stays 44px). */
 .dt-frame--sideways .lb-toggle {
