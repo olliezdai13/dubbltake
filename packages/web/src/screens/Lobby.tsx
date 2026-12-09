@@ -132,9 +132,16 @@ function ExitButton({ isHost, onLeave }: { isHost: boolean; onLeave: () => void 
   )
 }
 
+/*
+ * Each setting says in plain words what it does: an icon per choice, and a
+ * short hint under the toggle for the picked one (the others on hover). New
+ * players don't know a scene's characters are shared out, or what's timed.
+ * "vote" is the players picking their roles (RoleAssignment.tsx), so it
+ * reads "Players pick" here, matching "Pick your roles" in the game.
+ */
 const ROLE_OPTIONS = [
-  { value: "vote", label: "Vote" },
-  { value: "random", label: "Random" },
+  { value: "vote", label: "Players pick", icon: <LobbyIcon name="hand" size={16} />, hint: "Everyone picks their roles" },
+  { value: "random", label: "Random", icon: <Icon name="dice" size={16} />, hint: "Roles are dealt at random" },
 ] as const
 /**
  * Recording is timed or not; players don't care how long the timer is, so a
@@ -143,8 +150,8 @@ const ROLE_OPTIONS = [
  */
 type RecordingChoice = "timed" | "untimed"
 const RECORDING_OPTIONS = [
-  { value: "timed", label: "Timed" },
-  { value: "untimed", label: "Untimed" },
+  { value: "timed", label: "Timed", icon: <LobbyIcon name="stopwatch" size={16} />, hint: "Record before time runs out" },
+  { value: "untimed", label: "Untimed", icon: <LobbyIcon name="infinity" size={16} />, hint: "Finish when you're ready" },
 ] as const
 const TIMED_DUBBING: DubbingTime = DEFAULT_SETTINGS.dubbingTime
 
@@ -234,9 +241,9 @@ function SettingsRows({ settings, edit, update }: SettingsProps) {
     <div className="lb-settings-rows">
       {/* Solo voices every role, so there's nothing to assign. */}
       {!isSolo(settings.mode) && (
-        <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
+        <Setting icon={<LobbyIcon name="people" />} name="Roles">
           <OptionToggle
-            label="Role assignment"
+            label="Roles"
             options={ROLE_OPTIONS}
             value={settings.roleAssignment}
             onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}

@@ -704,6 +704,14 @@
  * The toggle (OptionToggle.tsx): every choice side by side in one pill, the
  * picked one filled Ink, so what each click does is plain to see.
  */
+.lb-toggle-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
 .lb-toggle {
   display: inline-grid;
   grid-auto-flow: column;
@@ -715,6 +723,10 @@
   box-shadow: var(--shadow-xs);
 }
 .lb-toggle-opt {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
   min-width: 84px;
   padding: 7px 14px;
   font: 400 1.1rem/1 var(--font-display);
@@ -736,6 +748,10 @@
   background: var(--c-ink);
   cursor: default;
 }
+.lb-toggle-icon {
+  display: grid;
+  flex: none;
+}
 .lb-toggle-opt:focus-visible {
   outline: 3px solid var(--c-butter);
   outline-offset: 2px;
@@ -750,6 +766,27 @@
 }
 .lb-toggle-opt:disabled {
   color: var(--c-ink);
+}
+/* What the picked choice means, in a few words; it fades in on each change. */
+.lb-toggle-hint {
+  max-width: 100%;
+  font-size: 0.8rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-align: center;
+  color: var(--set-muted);
+  animation: lb-hint-in var(--dur) ease-out both;
+}
+@keyframes lb-hint-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lb-toggle-hint {
+    animation: none;
+  }
 }
 
 /*
@@ -1122,30 +1159,23 @@
   }
 
   /*
-   * Game Settings: the settings stack, each with its name on the left and a
-   * toggle on the right, so nothing stretches across the screen.
-   * Stacked, they can outgrow Game Mode (Role assignment comes and goes with
-   * the mode), so the pane takes no height of its own: it fills what Game
-   * Mode needs and scrolls inside that, and the band never changes size.
+   * Game Settings: the settings stack, each with its name and hint on the
+   * left and a toggle on the right, so nothing stretches across the screen.
+   * The lobby scrolls as a whole here, so the band simply grows to fit
+   * whichever pane is taller (both share its grid cell, so flipping tabs
+   * never changes its size) and every hint stays in view.
    */
-  /* It scrolls across the band's full width, so the toggles' shadows and touch targets aren't clipped at its edge. */
-  .lb-pane.lb-settings {
-    margin: 0 calc(-1 * var(--lb-pad));
-    padding: 0 var(--lb-pad);
-    contain: size;
-    align-content: safe center;
-    overflow-x: hidden;
-    overflow-y: auto;
-    overscroll-behavior: contain;
-  }
   .lb-settings-rows {
     grid-auto-flow: row;
     grid-template-columns: minmax(0, 1fr);
   }
+  /* Name over its hint on the left, the toggle on the right: the hint fits beside the toggle, adding no height. */
   .lb-setting {
-    flex-direction: row;
-    justify-content: space-between;
-    gap: 10px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "name toggle" "hint toggle";
+    align-items: center;
+    gap: 2px 10px;
     padding: 8px 0;
   }
   .lb-setting + .lb-setting {
@@ -1154,19 +1184,32 @@
   }
   /* On the smallest phones a long name wraps rather than crowd the toggle. */
   .lb-setting-name {
+    grid-area: name;
+    align-self: end;
     min-width: 0;
     font-size: 0.9rem;
     line-height: 1.15;
     white-space: normal;
   }
   /* 40px tall choices, with a 44px touch target. */
+  .lb-toggle-wrap {
+    display: contents;
+  }
   .lb-toggle {
-    flex: none;
+    grid-area: toggle;
+  }
+  .lb-toggle-hint {
+    grid-area: hint;
+    align-self: start;
+    font-size: 0.75rem;
+    text-align: left;
   }
   .lb-toggle-opt {
     position: relative;
-    min-width: 80px;
+    gap: 5px;
+    min-width: 0;
     min-height: 34px;
+    padding: 6px 11px;
   }
   .lb-toggle-opt::before {
     content: "";

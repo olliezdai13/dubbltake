@@ -1,9 +1,13 @@
-import { useRef, type KeyboardEvent } from "react"
+import { useId, useRef, type KeyboardEvent, type ReactNode } from "react"
 import { playSfx } from "../../sfx/sfx"
 
 export interface ToggleOption<T extends string> {
   value: T
   label: string
+  /** Shown before the label, so the choice reads at a glance. */
+  icon?: ReactNode
+  /** What the choice means in a few words: under the toggle while it's picked, and on hover. */
+  hint?: string
 }
 
 export interface OptionToggleProps<T extends string> {
@@ -17,16 +21,19 @@ export interface OptionToggleProps<T extends string> {
 }
 
 /**
- * A segmented toggle: every choice is on screen at once in one pill, and the
- * picked one is filled, so there's nothing to guess about what's next. Click
- * a choice to pick it; the left and right arrow keys move between them, as
- * in any radio group. Read-only players see the same pill without the
- * buttons responding.
+ * A segmented toggle: every choice is on screen at once in one pill, each
+ * with an icon, and the picked one is filled, so there's nothing to guess
+ * about what's next. Under it, the picked choice says what it means; the
+ * others say so on hover. Click a choice to pick it; the left and right
+ * arrow keys move between them, as in any radio group. Read-only players see
+ * the same pill and hint without the buttons responding.
  */
 export function OptionToggle<T extends string>({ label, options, value, onChange }: OptionToggleProps<T>) {
   const buttons = useRef<(HTMLButtonElement | null)[]>([])
+  const hintId = useId()
   const readOnly = onChange === null
   const index = options.findIndex((o) => o.value === value)
+  const hint = options[index]?.hint
 
   const pick = (next: T) => {
     if (!onChange || next === value) return
@@ -44,29 +51,44 @@ export function OptionToggle<T extends string>({ label, options, value, onChange
   }
 
   return (
-    <div className={`lb-toggle${readOnly ? " is-readonly" : ""}`} role="radiogroup" aria-label={label} aria-readonly={readOnly}>
-      {options.map((o, i) => {
-        const on = i === index
-        return (
-          <button
-            key={o.value}
-            ref={(el) => {
-              buttons.current[i] = el
-            }}
-            type="button"
-            role="radio"
-            aria-checked={on}
-            // One stop in the tab order: the picked choice (or the first, if none is).
-            tabIndex={readOnly ? -1 : on || (index === -1 && i === 0) ? 0 : -1}
-            className={`lb-toggle-opt${on ? " is-on" : ""}`}
-            disabled={readOnly && !on}
-            onClick={() => pick(o.value)}
-            onKeyDown={readOnly ? undefined : (e) => onKey(e, i)}
-          >
-            {o.label}
-          </button>
-        )
-      })}
+    <div className="lb-toggle-wrap">
+      <div
+        className={`lb-toggle${readOnly ? " is-readonly" : ""}`}
+        role="radiogroup"
+        aria-label={label}
+        aria-readonly={readOnly}
+        aria-describedby={hint ? hintId : undefined}
+      >
+        {options.map((o, i) => {
+          const on = i === index
+          return (
+            <button
+              key={o.value}
+              ref={(el) => {
+                buttons.current[i] = el
+              }}
+              type="button"
+              role="radio"
+              aria-checked={on}
+              // One stop in the tab order: the picked choice (or the first, if none is).
+              tabIndex={readOnly ? -1 : on || (index === -1 && i === 0) ? 0 : -1}
+              className={`lb-toggle-opt${on ? " is-on" : ""}`}
+              title={o.hint}
+              disabled={readOnly && !on}
+              onClick={() => pick(o.value)}
+              onKeyDown={readOnly ? undefined : (e) => onKey(e, i)}
+            >
+              {o.icon && <span className="lb-toggle-icon">{o.icon}</span>}
+              {o.label}
+            </button>
+          )
+        })}
+      </div>
+      {hint && (
+        <span key={value} id={hintId} className="lb-toggle-hint" aria-live="polite">
+          {hint}
+        </span>
+      )}
     </div>
   )
 }
