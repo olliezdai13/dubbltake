@@ -22,6 +22,7 @@ import {
   type JoinRejectedMessage,
   type SceneLibrary,
 } from "@dubbltake/shared"
+import { analytics } from "../analytics"
 import { openLibrary, sceneQuality } from "../library/open-library"
 import { starterPack } from "../starter/starter-pack"
 import { HostedRoom } from "./hosted-room"
@@ -117,9 +118,11 @@ export class GameController {
         if (this.view.room !== room) return
         // Couldn't get a room code from the signaling server. Once the room's open, later errors are ignored.
         if (room.status === "error" && !room.roomCode) {
+          analytics.track("host_result", { result: "error" })
           this.reset()
           return this.set({ error: "Couldn't create a room. Try again." })
         }
+        if (room.roomCode && !this.view.roomCode) analytics.track("host_result", { result: "ok" })
         this.set({ roomCode: room.roomCode })
       })
       this.set({ client: room.client, room, roomCode: null, connection: "connected", error: null, libraryRoom: room.libraryRoom })
@@ -135,6 +138,7 @@ export class GameController {
     // Started now, so the deadline covers everything up to the host's answer.
     const watch = new JoinWatch((failure) => {
       if (attempt !== this.attempt) return
+      analytics.track("join_result", { result: failure })
       this.reset()
       this.set({ error: JOIN_FAILURES[failure] })
     })
@@ -162,9 +166,11 @@ export class GameController {
               const joinedAs = client.getView().state?.players.find((p) => p.id === outcome.playerId)?.name ?? name
               rememberIdentity(roomCode, identity, joinedAs)
               this.joined = { roomCode, playerId: outcome.playerId }
+              analytics.track("join_result", { result: "ok" })
               this.set({ connection: "connected", roomCode })
               return
             }
+            analytics.track("join_result", { result: outcome.reason })
             if (outcome.reason === "not-recognized") forgetIdentity(roomCode, identity.playerId)
             this.reset()
             this.set({ connection: "disconnected", error: JOIN_REJECTIONS[outcome.reason] })

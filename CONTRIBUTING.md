@@ -30,7 +30,7 @@ Follow [Getting started](README.md#getting-started) in the README. You'll need N
 
 These keep the game private, playable everywhere, and safe to publish.
 
-- **Privacy:** user content (recordings, scenes, names, chat) never goes to or is stored on a server. Servers may only serve static files and introduce peers.
+- **Privacy:** user content (recordings, scenes, names, chat) never goes to or is stored on a server. Servers may only serve static files and introduce peers. The exception is anonymous usage stats: add events to `analytics/events.ts`, and never include anything that identifies a player.
 - **Host-authoritative state:** game state changes only through the pure reducer in `packages/shared`. Clients send intents and the host broadcasts the result.
 - **Keep `packages/shared` environment-agnostic:** no DOM, WebRTC or PeerJS calls there. Go through the transport interfaces instead. It's imported as TypeScript source and must pass the web app's stricter `tsconfig`.
 - **Browsers:** desktop Chrome and Firefox, Android Chrome, and iOS 16.4+ Safari and Chrome. Feature-detect gaps rather than sniffing user agents. The scene editor is desktop-only.

@@ -65,21 +65,26 @@ export async function openMicStream(constraints: MediaStreamConstraints): Promis
  * already allowed or blocked. Never throws: if the player says no, the desk
  * explains when they press Record.
  */
-export async function askForMicEarly(): Promise<void> {
-  if (!navigator.mediaDevices?.getUserMedia) return
+export async function askForMicEarly(): Promise<MicPermissionResult> {
+  if (!navigator.mediaDevices?.getUserMedia) return "unsupported"
   try {
     const status = await navigator.permissions?.query({ name: "microphone" as PermissionName })
-    if (status && status.state !== "prompt") return
+    if (status && status.state !== "prompt") return status.state === "granted" ? "already-granted" : "already-denied"
   } catch {
     // Some browsers can't say for the mic: ask anyway.
   }
   try {
     releaseMicStream(await openMicStream({ audio: true }))
     audioLog("mic: permission asked early, and released")
+    return "granted"
   } catch (e) {
     audioLog("mic: early permission not given", e)
+    return "denied"
   }
 }
+
+/** How askForMicEarly went. */
+export type MicPermissionResult = "granted" | "denied" | "already-granted" | "already-denied" | "unsupported"
 
 /** Stops a stream from openMicStream, so the mic indicator goes off. Safe to call twice. */
 export function releaseMicStream(stream: MediaStream): void {

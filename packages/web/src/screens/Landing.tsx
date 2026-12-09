@@ -3,9 +3,10 @@ import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { MAX_NAME_LENGTH, oneLine, randomAvatar, sanitizeAvatar, typingText, type AvatarSpec } from "@dubbltake/shared"
 import { describeAvatar } from "../avatars/catalog"
 import { forgetLastRoomCode, lastRoom } from "../networking/player-identity"
-import { AppFrame, Avatar, Button, Card, Icon, Stage, Wordmark } from "../ui"
+import { AppFrame, Avatar, Button, Card, Icon, SettingsCog, Stage, Wordmark } from "../ui"
+import { MicSettings } from "../room/MicSettings"
 import { AvatarParts } from "./AvatarCreator"
-import { MicWizard } from "../mic-setup/MicWizard"
+import { MicWizard, type MicSetupSource } from "../mic-setup/MicWizard"
 import { LibraryProvider, roomLibraryUi } from "../library/library-ui"
 import { fileUrl, SCENES_URL } from "../starter/scenes-host"
 import { LobbyIcon } from "./lobby/lobby-icons"
@@ -13,6 +14,7 @@ import { SceneBrowser, type SceneBrowserActions } from "./lobby/browser/SceneBro
 import { LibraryPromptDialog } from "./lobby/LibraryPrompt"
 import { starterPack } from "../starter/starter-pack"
 import { Tutorial } from "./tutorial/Tutorial"
+import { analytics } from "../analytics"
 import { hasAcceptedPrivacy, hasSeenTutorial, opensByItself } from "./tutorial/tutorial-model"
 import "./landing.css"
 
@@ -44,8 +46,11 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
   const [editing, setEditing] = useState(false)
   // What's missing, said next to its field, instead of a disabled button that doesn't say why.
   const [missing, setMissing] = useState<"name" | "code" | null>(null)
-  const [tutorial, setTutorial] = useState(() => opensByItself({ tutorial: hasSeenTutorial() }))
-  const [micSetup, setMicSetup] = useState(false)
+  // What opened the tutorial, and so the mic setup it ends in: null while closed.
+  const [tutorial, setTutorial] = useState<TutorialOpener | null>(() =>
+    opensByItself({ tutorial: hasSeenTutorial() }) ? "first-visit" : null,
+  )
+  const [micSetup, setMicSetup] = useState<MicSetupSource | null>(null)
   const [managing, setManaging] = useState(false)
   const nameInput = useRef<HTMLInputElement>(null)
   const codeInput = useRef<HTMLInputElement>(null)
@@ -55,6 +60,7 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
   const reduceMotion = useReducedMotion()
   const trimmedName = oneLine(name, MAX_NAME_LENGTH)
   const pickAvatar = (next: AvatarSpec) => {
+    analytics.trackOnce("avatar", "avatar_customised")
     setAvatar(next)
     saveAvatar(next)
   }
@@ -77,10 +83,16 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
   }
 
   return (
-    <AppFrame theme="bright" mainOnly pageScroll pageSize={{ width: 810, minHeight: 600 }}>
+    <AppFrame
+      theme="bright"
+      mainOnly
+      pageScroll
+      pageSize={{ width: 810, minHeight: 600 }}
+      cog={<SettingsCog micTest={<MicSettings onSetUp={() => setMicSetup("settings")} />} />}
+    >
       <Stage screenKey="landing" transition="swap" enteredAt={0} hostNow={Date.now}>
         {/* Always rendered, under the tutorial too, so a first visit (and a crawler) still gets the heading and what the game is. */}
-        <div className="dt-landing" inert={tutorial || micSetup}>
+        <div className="dt-landing" inert={tutorial !== null || micSetup !== null}>
           <header className="dt-landing-hero">
             <Wordmark size="xl" />
             <h1 className="dt-landing-title">Dub over movie scenes with friends</h1>
@@ -230,7 +242,7 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
           </Card>
 
           <p className="dt-landing-links">
-            <Button variant="ghost" size="sm" icon="play" onClick={() => setTutorial(true)}>
+            <Button variant="ghost" size="sm" icon="play" onClick={() => setTutorial("tutorial-replay")}>
               Tutorial
             </Button>
             {/* The editor needs a computer (DesktopOnly), so phones don't get the button (landing.css). */}
@@ -250,10 +262,10 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
           avatar={avatar}
           privacyAccepted={hasAcceptedPrivacy()}
           onDone={() => {
-            setTutorial(false)
             // The tutorial always ends in mic setup, however it closes, so a player who put it off
             // finds it again (and learns it's in the settings cog) by replaying Tutorial.
-            setMicSetup(true)
+            setMicSetup(tutorial)
+            setTutorial(null)
           }}
         />
       )}
@@ -264,10 +276,20 @@ export function Landing({ onHost, onJoin, joining, error, onOpenEditor }: Landin
           <SceneBrowser actions={LANDING_BROWSER} players={[]} initial={{ view: { kind: "yours" } }} onDone={() => setManaging(false)} />
         </LibraryProvider>
       )}
-      {micSetup && <MicWizard kicker="Before your first game" leaveLabel="Later" onClose={() => setMicSetup(false)} />}
+      {micSetup && (
+        <MicWizard
+          kicker={micSetup === "settings" ? "Settings" : "Before your first game"}
+          leaveLabel={micSetup === "settings" ? "Cancel" : "Later"}
+          source={micSetup}
+          onClose={() => setMicSetup(null)}
+        />
+      )}
     </AppFrame>
   )
 }
+
+/** What opened the tutorial, which ends in mic setup: a first visit, or the Tutorial button. */
+type TutorialOpener = Exclude<MicSetupSource, "settings">
 
 /** The Scene library outside a room: this browser's scenes, nobody else's. */
 const LANDING_LIBRARY = roomLibraryUi(null)

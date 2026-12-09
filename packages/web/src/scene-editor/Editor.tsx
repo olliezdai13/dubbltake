@@ -40,6 +40,8 @@ import {
   type SceneRole,
   type VideoQualityId,
 } from "@dubbltake/shared"
+import { analytics, setPlace } from "../analytics"
+import { useTrackOnMount } from "../analytics/hooks"
 import { ScenePlayer, type AudioLayer } from "../audio/scene-player"
 import { fileBaseName } from "../files/file-name"
 import { saveDubbl } from "../files/save-file"
@@ -73,6 +75,10 @@ const HIGHEST_QUALITY = VIDEO_QUALITY_IDS[VIDEO_QUALITY_IDS.length - 1]
 export function Editor() {
   const [scene, setScene] = useState<LocalScene | null>(null)
   const [loading, setLoading] = useState(false)
+  /** Whether the open scene started from the automatic scene maker, for analytics. */
+  const [autoMade, setAutoMade] = useState(false)
+  useTrackOnMount("editor_opened")
+  useEffect(() => setPlace("editor"), [])
   const [loadError, setLoadError] = useState<string | null>(null)
   const [title, setTitle] = useState("")
   /** The film or show it's cut from (SceneManifest.source), also its rights record's title. */
@@ -192,6 +198,7 @@ export function Editor() {
       // duration can now run a few ms past the end. Trim it, or export fails.
       const loadedClips = (draft?.clips ?? loaded.manifest?.clips ?? []).map((c) => clampClip(c, loaded.media.original.durationMs))
       setScene(loaded)
+      setAutoMade(draft !== undefined)
       // Older scenes may have longer names than the editor now allows: cut them to fit (text.ts).
       setTitle(oneLine(loaded.title, TEXT_LIMITS.sceneTitle))
       setSource(loaded.manifest ? oneLine(sceneSourceTitle(loaded.manifest), TEXT_LIMITS.sourceTitle) : "")
@@ -338,6 +345,7 @@ export function Editor() {
       const { bytes } = await exportDubbl(scene, { ...clean, rights: finished.rights, thumbnail }, video.bytes)
       const fileName = saveDubbl(bytes, fileBaseName(clean.title, scene.id))
       setExportStatus({ kind: "saved", text: `Saved ${fileName}` })
+      analytics.track("scene_saved", { auto_maker: autoMade, roles: clean.roles.length, lines: clean.clips.length })
     } catch (e) {
       setExportStatus({ kind: "failed", text: `Can't export: ${errorText(e)}` })
     }

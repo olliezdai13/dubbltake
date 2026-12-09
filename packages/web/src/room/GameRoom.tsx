@@ -180,7 +180,7 @@ export function GameRoom({ client, state, ownId, scene, scenes, roomCode, onLeav
           />
         </Stage>
       </AppFrame>
-      {micSetup && <MicWizard kicker="Settings" leaveLabel="Cancel" onClose={() => setMicSetup(false)} />}
+      {micSetup && <MicWizard kicker="Settings" leaveLabel="Cancel" source="settings" onClose={() => setMicSetup(false)} />}
     </RoundProvider>
   )
 }

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react"
 import { useMicDevices } from "../audio/mic-device"
 import { loadSyncOffsetMs, onSyncOffsetChange, saveSyncOffsetMs, SYNC_OFFSET_MAX_MS } from "../audio/sync-offset"
+import { analytics } from "../analytics"
 import { loadVoiceLevel, onVoiceLevelChange, saveVoiceLevel, VOICE_LEVEL_MAX, VOICE_LEVEL_MIN } from "../audio/voice-level"
 import { Button } from "../ui"
 import { MicTest } from "./MicTest"
@@ -72,7 +73,10 @@ export function MicPicker({ disabled = false }: { disabled?: boolean }) {
         aria-label="Microphone"
         value={mics.chosenMissing ? "" : (mics.chosen ?? "")}
         disabled={disabled}
-        onChange={(e) => mics.choose(e.target.value || null)}
+        onChange={(e) => {
+          analytics.trackOnce("setting:mic", "settings_changed", { setting: "mic" })
+          mics.choose(e.target.value || null)
+        }}
       >
         <option value="">System default</option>
         {mics.options.map((o) => (
@@ -119,7 +123,10 @@ export function MicSettings({ dubbing = false, onSetUp }: { dubbing?: boolean; o
           step={0.05}
           value={level}
           shown={`${Math.round(level * 100)}%`}
-          onChange={saveVoiceLevel}
+          onChange={(v) => {
+            analytics.trackOnce("setting:mic-volume", "settings_changed", { setting: "mic-volume" })
+            saveVoiceLevel(v)
+          }}
           onReset={() => saveVoiceLevel(1)}
         />
         <SettingSlider
@@ -130,7 +137,10 @@ export function MicSettings({ dubbing = false, onSetUp }: { dubbing?: boolean; o
           value={correction}
           shown={`${correction} ms`}
           spoken={`Corrects ${correction} ms of recording delay`}
-          onChange={saveSyncOffsetMs}
+          onChange={(ms) => {
+            analytics.trackOnce("setting:latency", "settings_changed", { setting: "latency" })
+            saveSyncOffsetMs(ms)
+          }}
           onReset={() => saveSyncOffsetMs(null)}
         />
       </div>
