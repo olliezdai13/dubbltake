@@ -79,7 +79,8 @@ Each round plays one scene. Solo skips the phases that need other players: a rou
 
 ## 6. Privacy & Safety
 
-- **Zero server storage:** No accounts, emails, analytics, or tracking cookies. Display names, avatars, chat, and recordings live only in players' browsers for the session (and custom scenes stay in local browser storage).
+- **Zero server storage:** No accounts, emails, or tracking cookies. Display names, avatars, chat, and recordings live only in players' browsers for the session (and custom scenes stay in local browser storage).
+- **Anonymous usage stats:** The official build sends anonymous events to PostHog to show where players drop off. Opt out in the settings cog. Events are listed in `packages/web/src/analytics/events.ts`.
 - **Peer IP visibility:** Because connections are direct P2P without a relay, connected peers can see each other's IP addresses. The landing tutorial states this plainly so players only share room codes with people they trust.
 - **Microphone discipline:** Mic access is requested once on room join/create and stays live only while recording a take, calibrating, or testing in settings, always paired with a clear recording light.
 - **Input sanitization:** Player-visible text (names, chat, scene/role/script fields) is stripped of control/invisible characters, collapsed to single-line plain text, and length-bounded on input and on the host.

@@ -1,6 +1,7 @@
 import { useEffect, useId, useMemo, useRef, useState, type DragEvent } from "react"
 import { createPortal } from "react-dom"
 import { AnimatePresence, motion } from "motion/react"
+import { useTrackOnMount } from "../../../analytics/hooks"
 import { type AvatarSpec, type Catalog, type RecContext, type RoomScene, type SceneManifest, type ScenePackage } from "@dubbltake/shared"
 import { getScenes, useHubView, useLibraryUi, useRoomView } from "../../../library/library-ui"
 import { playedLabel, useRecentScenes } from "../../../library/recent-scenes"
@@ -107,6 +108,7 @@ export function SceneBrowser({ actions, game, inGame, players, votes, local, see
   const room = game?.room ?? 0
   const inRoom = players.length > 0
   const names = useMemo(() => new Map(players.map((p) => [p.id, p.name])), [players])
+  useTrackOnMount("library_opened", { in_room: inRoom, host: isHost })
 
   const [view, setView] = useState<BrowserView>(initial?.view ?? SHELVES)
   const [load, setLoad] = useState<Load>({ state: "loading" })

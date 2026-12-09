@@ -272,7 +272,7 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     id: "lobby-settings",
     group: "Lobby",
     title: "Settings cog open",
-    notes: "Sound mix, then the mic: picker (only with 2+ mics, so this browser's own), Test mic, Volume and Latency correction, Run mic setup.",
+    notes: "Sound mix, then the mic: picker (only with 2+ mics, so this browser's own), Test mic, Volume and Latency correction, Run mic setup. Then Privacy: the usage stats opt-out.",
     build: () => {
       const g = new MockGame({ players: room(3), scenes: [DINER] })
       return { state: g.state, ownId: "olive", at: g.now, settingsOpen: true }

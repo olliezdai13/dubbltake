@@ -15,7 +15,7 @@ export interface AppFrameProps {
   left?: ReactNode
   /** Right column: chat. */
   right?: ReactNode
-  /** The settings cog. It hovers just off the top right corner of the right column. */
+  /** The settings cog. It hovers just off the top right corner of the right column, or in the main area's top right corner with mainOnly. */
   cog?: ReactNode
   /** Landing, Scene editor and Game ended use the main area only. */
   mainOnly?: boolean
@@ -222,7 +222,10 @@ export function AppFrame({ theme, left, right, cog, mainOnly, pageScroll, pageSi
         }
       >
         <div className="dt-frame-grid dt-frame-grid--main-only">
-          <main className="dt-frame-main">{children}</main>
+          <main className="dt-frame-main">
+            {children}
+            {cog && <div className="dt-frame-corner">{cog}</div>}
+          </main>
         </div>
       </div>
     )

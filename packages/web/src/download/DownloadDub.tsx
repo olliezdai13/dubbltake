@@ -1,5 +1,6 @@
 import type { ReactNode } from "react"
 import type { KeptDub, ScenePackage } from "@dubbltake/shared"
+import { analytics } from "../analytics"
 import { Button } from "../ui"
 import { dubFileName, dubTags } from "./dub-credits"
 import { useDubDownloads, useDubJob } from "./dub-downloads-context"
@@ -38,13 +39,19 @@ export function DownloadDub({ dub, scene, getTake, compact = false, label }: Dow
 
   function download() {
     const now = new Date()
+    analytics.track("download_clicked")
     store.start({
       key: dub.key,
       fileName: dubFileName(title, now),
       make: async (signal, onProgress) => {
+        const seconds = () => Math.round((Date.now() - now.getTime()) / 1000)
         try {
-          return await renderDub({ scene, cast: dub.cast, dubs: dub.dubs, getTake, tags: dubTags(scene.manifest, now), onProgress, signal })
+          const made = await renderDub({ scene, cast: dub.cast, dubs: dub.dubs, getTake, tags: dubTags(scene.manifest, now), onProgress, signal })
+          analytics.track("download_result", { result: "ok", seconds: seconds() })
+          return made
         } catch (e) {
+          const result = signal.aborted ? "cancelled" : e instanceof DubRenderUnsupportedError ? "unsupported" : "error"
+          analytics.track("download_result", { result, seconds: seconds() })
           if (signal.aborted) throw e
           console.warn("Couldn't make the dubbed scene", e)
           throw new Error(e instanceof DubRenderUnsupportedError ? e.message : `Something went wrong (${e instanceof Error ? e.message : String(e)}).`)

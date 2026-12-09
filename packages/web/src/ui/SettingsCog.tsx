@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from "motion/react"
 import { useEffect, useRef, useState, type ReactNode } from "react"
 import { setChannelMuted, setChannelVolume, useVolumeMix, type MixChannel } from "../audio/volume-mix"
+import { analytics, useAnalyticsSetting } from "../analytics"
 import { useSfxSettings } from "../sfx/sfx"
 import { Button, IconButton } from "./Button"
 
@@ -9,6 +10,8 @@ const CHANNELS: { channel: MixChannel; label: string; name: string }[] = [
   { channel: "sfx", label: "SFX", name: "sound effects" },
   { channel: "scene", label: "Scene", name: "the scene" },
 ]
+
+const noteVolumeChange = () => analytics.trackOnce("setting:volume", "settings_changed", { setting: "volume" })
 
 /** The volume mix (audio/volume-mix.ts): Master, SFX and Scene, each a slider and a mute button. */
 function SoundMix() {
@@ -32,20 +35,49 @@ function SoundMix() {
               disabled={off}
               aria-label={`${label} volume`}
               aria-valuetext={`${Math.round(volume * 100)}%`}
-              onChange={(e) => setChannelVolume(channel, Number(e.target.value))}
+              onChange={(e) => {
+                noteVolumeChange()
+                setChannelVolume(channel, Number(e.target.value))
+              }}
             />
             <IconButton
               icon={muted ? "mute" : "volume"}
               label={muted ? `Unmute ${name}` : `Mute ${name}`}
               size="sm"
               variant={muted ? "red" : "ghost"}
-              onClick={() => setChannelMuted(channel, !muted)}
+              onClick={() => {
+                noteVolumeChange()
+                setChannelMuted(channel, !muted)
+              }}
             />
           </div>
         )
       })}
       {sfx.quiet && <p className="dt-cog-note">Sound effects are quiet while recording.</p>}
     </div>
+  )
+}
+
+/** The usage stats opt-out (analytics/). On unless turned off, and always off when the browser sends Global Privacy Control. */
+function UsageStats() {
+  const { enabled, blockedByBrowser } = useAnalyticsSetting()
+  return (
+    <>
+      <label className="dt-cog-check">
+        <input
+          type="checkbox"
+          checked={enabled && !blockedByBrowser}
+          disabled={blockedByBrowser}
+          onChange={(e) => analytics.setEnabled(e.target.checked)}
+        />
+        Share anonymous usage stats
+      </label>
+      <p className="dt-cog-note">
+        {blockedByBrowser
+          ? "Off, as your browser asks sites not to track."
+          : "No names, voice, chat, or your own scenes are ever shared."}
+      </p>
+    </>
   )
 }
 
@@ -121,6 +153,10 @@ export function SettingsCog({ onReturnToLobby, micTest, onLeave, leaveLabel = "L
                   <span className="dt-wip">WIP</span>
                 </div>
               )}
+            </section>
+            <section className="dt-cog-section">
+              <h4>Privacy</h4>
+              <UsageStats />
             </section>
             {children}
             {(onReturnToLobby || onLeave) && (

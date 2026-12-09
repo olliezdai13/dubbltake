@@ -1,5 +1,6 @@
-import { useEffect, useId, useRef, useState } from "react"
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react"
 import { createPortal } from "react-dom"
+import { analytics, type AnalyticsEvents } from "../analytics"
 import { audioError } from "../audio/audio-log"
 import { micErrorMessage } from "../audio/mic-recorder"
 import { saveSyncOffsetMs } from "../audio/sync-offset"
@@ -18,8 +19,12 @@ export interface MicWizardProps {
   kicker: string
   /** "Later" after the tutorial, "Cancel" from the cog. */
   leaveLabel: string
+  source: MicSetupSource
   onClose: () => void
 }
+
+/** What opened the wizard: the tutorial on a first visit, the tutorial replayed, or the settings cog. */
+export type MicSetupSource = AnalyticsEvents["mic_setup"]["source"]
 
 /**
  * The mic setup wizard, as a dialog over the page. It opens after every run of
@@ -27,7 +32,7 @@ export interface MicWizardProps {
  * from the player's speakers-or-headphones choice to the summary; leaving at
  * any point closes it, keeping whatever earlier steps already saved.
  */
-export function MicWizard({ kicker, leaveLabel, onClose }: MicWizardProps) {
+export function MicWizard({ kicker, leaveLabel, source, onClose }: MicWizardProps) {
   const titleId = useId()
   const dialog = useRef<HTMLDivElement>(null)
   const [state, setState] = useState<WizardState>(WIZARD_START)
@@ -40,6 +45,20 @@ export function MicWizard({ kicker, leaveLabel, onClose }: MicWizardProps) {
   useEffect(() => {
     close.current = onClose
   }, [onClose])
+
+  /** Closes the wizard, noting how far the player got. */
+  const finish = (result: "done" | "left") => {
+    analytics.track("mic_setup", {
+      source,
+      result,
+      step: state.step,
+      output: state.output,
+      sync: state.sync?.kind ?? null,
+      latency_ms: state.sync?.kind === "measured" ? Math.round(state.sync.ms) : null,
+    })
+    close.current()
+  }
+  const leaveOnEscape = useEffectEvent(() => finish("left"))
 
   const clearTimers = () => {
     for (const t of timers.current) window.clearTimeout(t)
@@ -57,7 +76,7 @@ export function MicWizard({ kicker, leaveLabel, onClose }: MicWizardProps) {
   useEffect(() => {
     const before = document.activeElement instanceof HTMLElement ? document.activeElement : null
     dialog.current?.focus()
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close.current()
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && leaveOnEscape()
     document.addEventListener("keydown", onKey)
     return () => {
       document.removeEventListener("keydown", onKey)
@@ -193,8 +212,8 @@ export function MicWizard({ kicker, leaveLabel, onClose }: MicWizardProps) {
           onNext={next}
           onRetry={retry}
           onSkip={skipSync}
-          onLeave={() => close.current()}
-          onDone={() => close.current()}
+          onLeave={() => finish("left")}
+          onDone={() => finish("done")}
         />
       </div>
     </div>,

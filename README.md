@@ -31,7 +31,8 @@ Privacy comes from how the game is built, not from a policy:
 
 - The host's browser runs the game. Players connect to it directly (peer to peer), and recordings, chat, names and scenes only ever travel between players.
 - The only servers involved serve the website and the starter scenes, and introduce players to the host. None of them see or store anything players make.
-- There are no accounts, analytics or tracking cookies.
+- There are no accounts or tracking cookies.
+- The official site collects anonymous usage stats (no names, voices, chat or your own scenes). Turn them off in the settings cog. The full list is in [`analytics/events.ts`](packages/web/src/analytics/events.ts).
 - Because connections are direct, players in a room can see each other's IP addresses. Only share room codes with people you trust.
 
 ## Getting started
@@ -46,6 +47,8 @@ npm run dev
 ```
 
 Then open http://localhost:5173. To try a round on your own, host a room: it starts in Solo. Other modes need at least two players, so open the app in two tabs: host a room in one and join it with the code in the other. Keeping both tabs visible side by side works best, as a hidden tab pauses its animations and sound.
+
+To see your own usage events in PostHog while developing, put `VITE_POSTHOG_KEY` in `packages/web/.env.development.local`. Events from dev carry `env=development`.
 
 You don't need any scene files to get going. In development, starter scenes come through the dev server at `/dev-scenes`, which uses the live scenes from `scenes.dubbltake.io`. If you build a starter pack of your own (see [Starter scenes](#starter-scenes)), it serves that instead. The dev server says which one it's using when it starts.
 
@@ -120,6 +123,7 @@ If you host it yourself:
 
 - **Headers:** serve the site with `Cross-Origin-Opener-Policy: same-origin` and `Cross-Origin-Embedder-Policy: credentialless`. The scene editor's models need them for WebAssembly threads. `packages/web/public/_headers` sets them, along with caching rules, on Cloudflare and Netlify.
 - **Scenes:** set `VITE_SCENES_URL` at build time to point at your own scenes host. It must allow cross-origin `GET` and `HEAD` requests.
+- **Analytics:** set `VITE_POSTHOG_KEY` (and `VITE_POSTHOG_HOST`, default PostHog EU) at build time to send usage stats to your own PostHog project. Without a key, nothing is sent. The official site sets them as Cloudflare build variables.
 - **HTTPS:** browsers only allow the microphone on HTTPS pages (or localhost), so test on phones through a deployed preview rather than your LAN address.
 
 ## Contributing

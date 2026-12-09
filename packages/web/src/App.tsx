@@ -1,5 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react"
 import { useClientView, useGameController } from "./networking/use-game"
+import { analytics } from "./analytics"
+import { useRoomAnalytics } from "./analytics/hooks"
 import { askForMicEarly } from "./audio/mic-recorder"
 import { DubDownloadsProvider } from "./download/DubDownloadsProvider"
 import { DubList } from "./download/DubList"
@@ -109,6 +111,7 @@ function Game({ onOpenEditor }: { onOpenEditor: () => void }) {
   // The scene library, with everyone else's scenes in the room.
   const libraryUi = useMemo(() => roomLibraryUi(libraryRoom), [libraryRoom])
   const dropped = connection === "disconnected" || connection === "error"
+  useRoomAnalytics({ client, state, isHost: room !== null, dropped, roomClosed })
   // Dub videos keep going across every screen of the room, Disconnected included.
   const withDownloads = (children: ReactNode) => (
     <DubDownloadsProvider session={client} dubs={dubs}>
@@ -140,14 +143,27 @@ function Game({ onOpenEditor }: { onOpenEditor: () => void }) {
         roomCode={roomCode}
         onLeave={() => controller.leave()}
         leaveLabel={room ? "Close room" : "Leave room"}
-        onAddScene={room ? (pkg) => room.addScene(pkg) : undefined}
+        onAddScene={
+          room
+            ? (pkg) => {
+                analytics.track("scene_added", { source: "file" })
+                return room.addScene(pkg)
+              }
+            : undefined
+        }
         sceneBrowser={{
           getCatalog: starterPack.getCatalog,
           thumbnailUrl: starterThumbnailUrl,
           getManifest: starterPack.getManifest,
           ...(room && {
-            addPublic: (sceneHash: string) => room.addStarterScene(sceneHash),
-            addOwn: async (sceneHash: string) => room.addScene(await (await openLibrary()).loadPackage(sceneHash)),
+            addPublic: (sceneHash: string) => {
+              analytics.track("scene_added", { source: "starter" })
+              return room.addStarterScene(sceneHash)
+            },
+            addOwn: async (sceneHash: string) => {
+              analytics.track("scene_added", { source: "own" })
+              return room.addScene(await (await openLibrary()).loadPackage(sceneHash))
+            },
           }),
         }}
         onRetrySceneDownload={() => client.retrySceneDownload()}
@@ -158,11 +174,11 @@ function Game({ onOpenEditor }: { onOpenEditor: () => void }) {
   return (
     <Landing
       onHost={(name, avatar) => {
-        void askForMicEarly()
+        leaveLanding("host")
         controller.host(name, avatar)
       }}
       onJoin={(code, name, avatar) => {
-        void askForMicEarly()
+        leaveLanding("join")
         controller.join(code, name, avatar)
       }}
       joining={connection === "connecting"}
@@ -170,6 +186,12 @@ function Game({ onOpenEditor }: { onOpenEditor: () => void }) {
       onOpenEditor={onOpenEditor}
     />
   )
+}
+
+/** Leaving the landing page to host or join, which is when the mic permission is first asked for. */
+function leaveLanding(choice: "host" | "join"): void {
+  analytics.track("landing_choice", { choice })
+  void askForMicEarly().then((result) => analytics.track("mic_permission", { result }))
 }
 
 export default App
