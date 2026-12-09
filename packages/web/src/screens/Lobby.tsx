@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react"
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import {
   DEFAULT_SETTINGS,
   GAME_MODES,
@@ -42,8 +42,8 @@ export interface LobbyProps extends ScreenProps {
  * room code and chat are in the frame (room/GameRoom.tsx).
  *
  * The stage is split into panels, like a comic page, that fill it and never
- * scroll: logo and Game Mode across the top, the scenes (only their list
- * scrolls), the Game settings drawer, then the Start row. The panels share one
+ * scroll: logo and the Game Mode / Game Settings tabs across the top, the
+ * scenes (only their list scrolls), then the Start row. The panels share one
  * set of thick Ink rules that run edge to edge and meet in clean joins. The
  * logo is centred, with the way out ("Close lobby" for the host, "Leave" for
  * everyone else) in the top-left corner. After a game, the Start row's left end
@@ -67,10 +67,7 @@ export function Lobby({ client, state, ownId, submit, scenes, onAddScene, onRetr
         <h2 className="lb-logo">
           <Wordmark size="md" />
         </h2>
-        <section className="lb-modes-wrap" aria-label="Game Mode">
-          <span className="lb-label">Game Mode</span>
-          <ModePicker value={settings.mode} onChange={edit((mode: GameMode) => update({ mode }))} />
-        </section>
+        <SetupTabs settings={settings} edit={edit} update={update} />
       </header>
 
       <SceneList
@@ -85,8 +82,6 @@ export function Lobby({ client, state, ownId, submit, scenes, onAddScene, onRetr
         sceneBrowser={sceneBrowser}
         onVoteScene={isHost ? undefined : (sceneHash, vote) => submit({ type: "VOTE_SCENE", sceneHash, vote })}
       />
-
-      <SettingsDrawer settings={settings} edit={edit} update={update} />
 
       <StartRow
         state={state}
@@ -147,28 +142,20 @@ const LEVEL_OPTIONS = PACE_LEVELS.map((level) => ({ value: level, label: LEVEL_N
 /** Solo can also record with no time limit. */
 const SOLO_RECORD_OPTIONS = [...LEVEL_OPTIONS, { value: "unlimited" as const, label: "No limit" }]
 
-const OPEN_KEY = "dt-lobby-settings-open"
-
-function readOpen(): boolean {
-  try {
-    return localStorage.getItem(OPEN_KEY) === "1"
-  } catch {
-    return false
-  }
-}
-
-/** How long the drawer takes to open (--dur in tokens.css), after which it's scrolled into view. */
-const OPEN_MS = 220
+type SetupTab = "mode" | "settings"
+const SETUP_TABS: { id: SetupTab; label: string }[] = [
+  { id: "mode", label: "Game Mode" },
+  { id: "settings", label: "Game Settings" },
+]
 
 /**
- * Game settings: a drawer across the full width of the stage, just above
- * the Start row. Its bar opens and shuts it; open, each setting gets a
- * stepper. It's the same on every screen size, and each player's browser
- * remembers whether they left it open. On a phone, where the lobby scrolls
- * as a whole, opening it scrolls down until all of it shows above the
- * sticky Start row.
+ * Game Mode and Game Settings share one tinted band across the top panel,
+ * picked by two folder tabs standing on it. Both panes sit in the same grid
+ * cell, the hidden one only made invisible, so the band is always as big as
+ * the larger of the two and flipping tabs never moves anything around it. It opens on Game Mode
+ * every time; each player flips it for themselves.
  */
-function SettingsDrawer({
+function SetupTabs({
   settings,
   edit,
   update,
@@ -177,80 +164,112 @@ function SettingsDrawer({
   edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
   update: (change: Partial<GameSettings>) => void
 }) {
-  const [open, setOpen] = useState(readOpen)
-  const section = useRef<HTMLElement>(null)
-  const toggle = () => {
-    const next = !open
-    setOpen(next)
-    try {
-      localStorage.setItem(OPEN_KEY, next ? "1" : "0")
-    } catch {
-      // Remembering it is only a nicety.
-    }
-    if (next) setTimeout(() => revealDrawer(section.current), OPEN_MS)
+  const [tab, setTab] = useState<SetupTab>("mode")
+  const tabs = useRef<(HTMLButtonElement | null)[]>([])
+
+  /** Left and right arrows move between the tabs, as in any tab list. */
+  const onKeyDown = (e: ReactKeyboardEvent, index: number) => {
+    if (e.key !== "ArrowLeft" && e.key !== "ArrowRight") return
+    e.preventDefault()
+    const next = SETUP_TABS[(index + (e.key === "ArrowRight" ? 1 : SETUP_TABS.length - 1)) % SETUP_TABS.length]
+    setTab(next.id)
+    tabs.current[SETUP_TABS.indexOf(next)]?.focus()
   }
 
   return (
-    <section ref={section} className={`lb-settings${open ? " is-open" : ""}`} aria-label="Game settings">
-      <button type="button" className="lb-settings-bar" aria-expanded={open} aria-controls="lb-settings-body" onClick={toggle}>
-        <span className="lb-label">Game settings</span>
-        <span className="lb-settings-chevron" aria-hidden="true">
-          <Icon name="next" size={18} />
-        </span>
-      </button>
-      <div id="lb-settings-body" className="lb-settings-body" inert={!open}>
-        <div className="lb-settings-rows">
-          {/* Solo voices every role, so there's nothing to assign. */}
-          {!isSolo(settings.mode) && (
-            <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
-              <OptionStepper
-                label="Role assignment"
-                options={ROLE_OPTIONS}
-                defaultValue={DEFAULT_SETTINGS.roleAssignment}
-                value={settings.roleAssignment}
-                onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
-              />
-            </Setting>
-          )}
-          <Setting icon={<LobbyIcon name="stopwatch" />} name="Time to vote">
-            <OptionStepper
-              label="Time to vote"
-              options={LEVEL_OPTIONS}
-              defaultValue={DEFAULT_SETTINGS.pace}
-              value={settings.pace}
-              onChange={edit((pace: PaceLevel) => update({ pace }))}
-            />
-          </Setting>
-          <Setting icon={<Icon name="mic" size={20} />} name="Time to record">
-            <OptionStepper
-              label="Time to record"
-              options={isSolo(settings.mode) ? SOLO_RECORD_OPTIONS : LEVEL_OPTIONS}
-              defaultValue={DEFAULT_SETTINGS.dubbingTime}
-              value={settings.dubbingTime}
-              onChange={edit((dubbingTime: DubbingTime) => update({ dubbingTime }))}
-            />
-          </Setting>
+    <section className="lb-setup" aria-label="Game setup">
+      <div className="lb-tabs" role="tablist" aria-label="Game setup">
+        {SETUP_TABS.map(({ id, label }, index) => (
+          <button
+            key={id}
+            ref={(el) => {
+              tabs.current[index] = el
+            }}
+            type="button"
+            role="tab"
+            id={`lb-tab-${id}`}
+            aria-selected={tab === id}
+            aria-controls={`lb-pane-${id}`}
+            tabIndex={tab === id ? 0 : -1}
+            className={`lb-tab${tab === id ? " is-on" : ""}`}
+            onClick={() => setTab(id)}
+            onKeyDown={(e) => onKeyDown(e, index)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+      <div className="lb-panes">
+        <div
+          role="tabpanel"
+          id="lb-pane-mode"
+          aria-labelledby="lb-tab-mode"
+          className={`lb-pane${tab === "mode" ? " is-shown" : ""}`}
+          inert={tab !== "mode"}
+        >
+          <ModePicker value={settings.mode} onChange={edit((mode: GameMode) => update({ mode }))} />
+        </div>
+        <div
+          role="tabpanel"
+          id="lb-pane-settings"
+          aria-labelledby="lb-tab-settings"
+          className={`lb-pane lb-settings${tab === "settings" ? " is-shown" : ""}`}
+          inert={tab !== "settings"}
+        >
+          <SettingsRows settings={settings} edit={edit} update={update} />
         </div>
       </div>
     </section>
   )
 }
 
-/**
- * Scrolls the open drawer fully into view, if it runs off the bottom. A
- * sticky Start row (phones) covers the bottom of the view, so the drawer
- * keeps that much clear of it.
- */
-function revealDrawer(el: HTMLElement | null) {
-  if (!el) return
-  const foot = el.parentElement?.querySelector<HTMLElement>(".lb-foot")
-  const covered = foot && getComputedStyle(foot).position === "sticky" ? foot.offsetHeight : 0
-  el.style.scrollMarginBottom = `${covered}px`
-  const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  el.scrollIntoView({ block: "nearest", behavior: still ? "auto" : "smooth" })
+/** Game settings, side by side (stacked on a phone), each an icon and name over a stepper. */
+function SettingsRows({
+  settings,
+  edit,
+  update,
+}: {
+  settings: GameSettings
+  edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
+  update: (change: Partial<GameSettings>) => void
+}) {
+  return (
+    <div className="lb-settings-rows">
+      {/* Solo voices every role, so there's nothing to assign. */}
+      {!isSolo(settings.mode) && (
+        <Setting icon={<LobbyIcon name="people" />} name="Role assignment">
+          <OptionStepper
+            label="Role assignment"
+            options={ROLE_OPTIONS}
+            defaultValue={DEFAULT_SETTINGS.roleAssignment}
+            value={settings.roleAssignment}
+            onChange={edit((roleAssignment: GameSettings["roleAssignment"]) => update({ roleAssignment }))}
+          />
+        </Setting>
+      )}
+      <Setting icon={<LobbyIcon name="stopwatch" />} name="Time to vote">
+        <OptionStepper
+          label="Time to vote"
+          options={LEVEL_OPTIONS}
+          defaultValue={DEFAULT_SETTINGS.pace}
+          value={settings.pace}
+          onChange={edit((pace: PaceLevel) => update({ pace }))}
+        />
+      </Setting>
+      <Setting icon={<Icon name="mic" size={20} />} name="Time to record">
+        <OptionStepper
+          label="Time to record"
+          options={isSolo(settings.mode) ? SOLO_RECORD_OPTIONS : LEVEL_OPTIONS}
+          defaultValue={DEFAULT_SETTINGS.dubbingTime}
+          value={settings.dubbingTime}
+          onChange={edit((dubbingTime: DubbingTime) => update({ dubbingTime }))}
+        />
+      </Setting>
+    </div>
+  )
 }
 
-/** One setting in the drawer: its icon and name, then its stepper. */
+/** One setting: its icon and name, then its stepper. */
 function Setting({ icon, name, children }: { icon: ReactNode; name: string; children: ReactNode }) {
   return (
     <div className="lb-setting">
