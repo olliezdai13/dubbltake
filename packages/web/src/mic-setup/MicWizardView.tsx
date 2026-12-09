@@ -40,6 +40,8 @@ export interface MicWizardViewProps {
   onSkip: () => void
   onLeave: () => void
   onDone: () => void
+  /** On the summary: back to the first screen, to run setup again from scratch. */
+  onRestart: () => void
 }
 
 /**
@@ -208,8 +210,8 @@ function screenFor(p: MicWizardViewProps): Screen {
       if (state.phase === "result" && state.volume) {
         const words = describeVolume(state.volume)
         return {
-          title: "Volume set",
-          status: `${words.headline} ${words.detail}`,
+          title: volumeNeedsAttention(state.volume) ? "Check your mic" : "Volume set",
+          status: `${words.headline} ${words.detail}`.trim(),
           body: <Result headline={words.headline} detail={words.detail} warn={volumeNeedsAttention(state.volume)} />,
           actions: (
             <>
@@ -269,8 +271,9 @@ function screenFor(p: MicWizardViewProps): Screen {
               {summaryRows(state).map((row) => (
                 <div key={row.label} className="mw-summary-row">
                   <dt>
-                    <span className={`mw-summary-mark${row.skipped ? " is-skipped" : ""}`} aria-hidden>
-                      {!row.skipped && <Icon name="check" size={12} />}
+                    <span className={`mw-summary-mark is-${row.mark}`} aria-hidden>
+                      {row.mark === "done" && <Icon name="check" size={12} />}
+                      {row.mark === "warn" && "!"}
                     </span>
                     {row.label}
                   </dt>
@@ -280,8 +283,25 @@ function screenFor(p: MicWizardViewProps): Screen {
             </dl>
             {p.hearYourself && (
               <div className="mw-hear">
-                <p className="mw-hear-title">Test your mic</p>
-                <p className="mw-hear-text">Record a line and hear it back, as everyone else will.</p>
+                <p className="mw-hear-title">Hear yourself</p>
+                {/* What the test does, as a picture: you speak, then it plays back. */}
+                <ol className="mw-hear-steps" aria-label="Record a line, then hear it played back">
+                  <li>
+                    <span className="mw-hear-step-icon is-record" aria-hidden>
+                      <Icon name="mic" size={18} />
+                    </span>
+                    Say a line
+                  </li>
+                  <li className="mw-hear-arrow" aria-hidden>
+                    <Icon name="next" size={16} />
+                  </li>
+                  <li>
+                    <span className="mw-hear-step-icon is-play" aria-hidden>
+                      <Icon name="volume" size={18} />
+                    </span>
+                    Hear it back
+                  </li>
+                </ol>
                 {p.hearYourself}
               </div>
             )}
@@ -291,9 +311,14 @@ function screenFor(p: MicWizardViewProps): Screen {
           </>
         ),
         actions: (
-          <Button variant="butter" size="lg" icon="check" onClick={p.onDone}>
-            Done
-          </Button>
+          <>
+            <Button variant="ghost" icon="restart" onClick={p.onRestart}>
+              Start over
+            </Button>
+            <Button variant="butter" size="lg" icon="check" onClick={p.onDone}>
+              Done
+            </Button>
+          </>
         ),
       }
   }
@@ -305,7 +330,7 @@ function syncResult(p: MicWizardViewProps): Screen | null {
   const words = describeSync(p.state.sync)
   return {
     title: "Timing synced",
-    status: `${words.headline} ${words.detail}`,
+    status: `${words.headline} ${words.detail}`.trim(),
     body: <Result headline={words.headline} detail={words.detail} />,
     actions: (
       <>
@@ -541,7 +566,7 @@ function Result({ headline, detail, warn = false }: { headline: string; detail: 
         {warn ? "!" : <Icon name="check" size={28} />}
       </span>
       <p className="mw-result-headline">{headline}</p>
-      <p className="mw-result-detail">{detail}</p>
+      {detail && <p className="mw-result-detail">{detail}</p>}
     </div>
   )
 }

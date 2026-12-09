@@ -535,6 +535,10 @@
   border-radius: 50%;
   background: var(--c-mint);
 }
+.mw-summary-mark.is-warn {
+  background: var(--c-butter);
+  font: 900 12px/1 var(--font-display);
+}
 .mw-summary-mark.is-skipped {
   border: 2px dashed var(--c-paper-muted);
   background: none;
@@ -559,10 +563,38 @@
   margin: 0;
   font-weight: 900;
 }
-.mw-hear-text {
+/* Say a line -> Hear it back: what the test does, before anyone reads a word. */
+.mw-hear-steps {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   margin: 0;
+  padding: 0;
+  list-style: none;
   font-size: 14px;
-  font-weight: 700;
+  font-weight: 800;
+}
+.mw-hear-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.mw-hear-step-icon {
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid var(--c-ink);
+  border-radius: 50%;
+}
+.mw-hear-step-icon.is-record {
+  background: var(--c-red);
+  color: var(--c-white);
+}
+.mw-hear-step-icon.is-play {
+  background: var(--c-mint);
+}
+.mw-hear-arrow {
   color: var(--c-paper-muted);
 }
 
@@ -573,6 +605,10 @@
   align-items: center;
   gap: var(--space-3);
   margin-top: var(--space-1);
+}
+/* Labels stay on one line, so "Start over" doesn't fold beside Done on a phone. */
+.mw-actions > * {
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

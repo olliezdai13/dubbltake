@@ -23,6 +23,22 @@ const SCREENS: { name: string; state: WizardState; meter?: number; litWords?: nu
     name: "Volume: too quiet",
     state: { ...WIZARD_START, output: "speakers", step: "volume", phase: "result", device: MIC, volume: { level: 4, tooQuiet: true, clipping: false } },
   },
+  {
+    name: "Volume: too loud",
+    state: { ...WIZARD_START, output: "speakers", step: "volume", phase: "result", device: MIC, volume: { level: 0.5, tooQuiet: false, clipping: true } },
+  },
+  {
+    name: "All set (too quiet)",
+    state: {
+      ...WIZARD_START,
+      output: "speakers",
+      step: "done",
+      phase: "ready",
+      device: MIC,
+      volume: { level: 4, tooQuiet: true, clipping: false },
+      sync: { kind: "measured", ms: 82 },
+    },
+  },
   { name: "Volume: not heard", state: { ...WIZARD_START, output: "speakers", step: "volume", phase: "failed", device: MIC } },
   { name: "Sync: ready", state: { ...WIZARD_START, output: "speakers", step: "sync", phase: "ready", device: MIC, volume: ok } },
   { name: "Sync: chiming", state: { ...WIZARD_START, output: "speakers", step: "sync", phase: "busy", device: MIC, volume: ok }, beats: 3 },
@@ -84,7 +100,7 @@ export function MicWizardGallery() {
               screen.state.step === "done" ? (
                 <div className="dt-cog-row">
                   <Button variant="ghost" size="sm" icon="record">
-                    Record
+                    Record a line
                   </Button>
                 </div>
               ) : undefined
@@ -96,6 +112,7 @@ export function MicWizardGallery() {
             onSkip={nothing}
             onLeave={nothing}
             onDone={nothing}
+            onRestart={nothing}
           />
         </div>
       </div>

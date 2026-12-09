@@ -40,6 +40,7 @@ export type IconName =
   | "door"
   | "ticket"
   | "return"
+  | "restart"
   | "send"
   | "close"
   | "download"
@@ -162,6 +163,8 @@ const PATHS: Record<IconName, ReactNode> = {
   ),
   // An arrow pointing back, its tail curling down.
   return: <path d="M9 4.5L4 9.5l5 5M4.5 9.5h9a6.5 6.5 0 0 1 6.5 6.5v3.5" {...STROKE} />,
+  // A circle nearly closed, its arrow running back round to the start.
+  restart: <path d="M4.5 12a7.5 7.5 0 1 0 2.2-5.3M6.5 3v4h4" {...STROKE} />,
   mic: (
     <>
       <rect x="9" y="3" width="6" height="11" rx="3" fill="currentColor" />

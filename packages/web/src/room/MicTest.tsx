@@ -50,8 +50,11 @@ export function MicTest({
   disabled = false,
   onActiveChange,
   beside,
+  label = "Test mic",
 }: {
   disabled?: boolean
+  /** The record button's label: "Test mic" in the cog. */
+  label?: string
   onActiveChange?: (active: boolean) => void
   /** Shown beside the Test mic button, e.g. the cog's Run mic setup. */
   beside?: ReactNode
@@ -212,7 +215,7 @@ export function MicTest({
           </Button>
         ) : (
           <Button variant="ghost" size="sm" icon="record" disabled={disabled} onClick={() => void record()}>
-            Test mic
+            {label}
           </Button>
         )}
         {beside}
