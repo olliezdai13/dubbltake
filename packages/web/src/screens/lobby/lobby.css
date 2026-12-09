@@ -49,7 +49,8 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
-  padding: 18px var(--lb-pad) 20px;
+  /* No bottom padding: the setup band runs down to the rule. */
+  padding: 18px var(--lb-pad) 0;
   border-bottom: var(--lb-rule);
 }
 .lb-logo {
@@ -90,16 +91,13 @@
 }
 
 /*
- * Setup (SetupTabs in Lobby.tsx): Game Mode and Game Settings on a Lilac band
- * (Paper line) that runs edge to edge, from under the logo down to the
- * panel's bottom rule. Folder tabs stand on the band: the picked one is Lilac
- * too, so tab and pane read as one shape; the other is paler. Both panes fill the same grid
- * cell and the hidden one only goes invisible, so the band keeps the larger
- * pane's size and flipping tabs moves nothing.
+ * Setup (SetupTabs in Lobby.tsx): Game Mode and Game Settings on a Lilac
+ * band (Paper line) that runs edge to edge, from under the logo down to the
+ * panel's bottom rule. Folder tabs stand on the band: the picked one is
+ * Lilac too, so tab and pane read as one shape; the other is paler. Both
+ * panes fill the same grid cell and the hidden one only goes invisible, so
+ * the band keeps the larger pane's size and flipping tabs moves nothing.
  */
-.lb-top:has(.lb-setup) {
-  padding-bottom: 0;
-}
 .lb-setup {
   display: flex;
   flex-direction: column;
@@ -960,7 +958,6 @@
   .lb-top {
     gap: 10px;
     padding-top: 16px;
-    padding-bottom: 18px;
   }
   .lb-logo .dt-wordmark {
     font-size: 36px;
@@ -1083,7 +1080,7 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 12px 10px;
-    padding: 12px var(--lb-pad) 14px;
+    padding: 12px var(--lb-pad) 0;
   }
   .lb-exit.dt-room-chip {
     position: static;
@@ -1374,7 +1371,7 @@
 .dt-frame--sideways .lb-setting {
   padding: 0 6px;
 }
-/* Three settings share the box beside the way out, so the keys and value shrink a little (the touch target stays 44px). */
+/* Three settings share one short row, so the keys and value shrink a little (the touch target stays 44px). */
 .dt-frame--sideways .lb-step {
   --step-key: 36px;
   grid-template-columns: var(--step-key) 68px var(--step-key);

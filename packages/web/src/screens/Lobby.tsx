@@ -142,6 +142,13 @@ const LEVEL_OPTIONS = PACE_LEVELS.map((level) => ({ value: level, label: LEVEL_N
 /** Solo can also record with no time limit. */
 const SOLO_RECORD_OPTIONS = [...LEVEL_OPTIONS, { value: "unlimited" as const, label: "No limit" }]
 
+interface SettingsProps {
+  settings: GameSettings
+  /** The host's change handler, or null for everyone else (shown, not editable). */
+  edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
+  update: (change: Partial<GameSettings>) => void
+}
+
 type SetupTab = "mode" | "settings"
 const SETUP_TABS: { id: SetupTab; label: string }[] = [
   { id: "mode", label: "Game Mode" },
@@ -152,18 +159,10 @@ const SETUP_TABS: { id: SetupTab; label: string }[] = [
  * Game Mode and Game Settings share one tinted band across the top panel,
  * picked by two folder tabs standing on it. Both panes sit in the same grid
  * cell, the hidden one only made invisible, so the band is always as big as
- * the larger of the two and flipping tabs never moves anything around it. It opens on Game Mode
- * every time; each player flips it for themselves.
+ * the larger of the two and flipping tabs never moves anything around it.
+ * It opens on Game Mode every time; each player flips it for themselves.
  */
-function SetupTabs({
-  settings,
-  edit,
-  update,
-}: {
-  settings: GameSettings
-  edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
-  update: (change: Partial<GameSettings>) => void
-}) {
+function SetupTabs({ settings, edit, update }: SettingsProps) {
   const [tab, setTab] = useState<SetupTab>("mode")
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -177,7 +176,7 @@ function SetupTabs({
   }
 
   return (
-    <section className="lb-setup" aria-label="Game setup">
+    <div className="lb-setup">
       <div className="lb-tabs" role="tablist" aria-label="Game setup">
         {SETUP_TABS.map(({ id, label }, index) => (
           <button
@@ -219,20 +218,12 @@ function SetupTabs({
           <SettingsRows settings={settings} edit={edit} update={update} />
         </div>
       </div>
-    </section>
+    </div>
   )
 }
 
 /** Game settings, side by side (stacked on a phone), each an icon and name over a stepper. */
-function SettingsRows({
-  settings,
-  edit,
-  update,
-}: {
-  settings: GameSettings
-  edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
-  update: (change: Partial<GameSettings>) => void
-}) {
+function SettingsRows({ settings, edit, update }: SettingsProps) {
   return (
     <div className="lb-settings-rows">
       {/* Solo voices every role, so there's nothing to assign. */}
