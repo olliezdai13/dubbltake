@@ -235,7 +235,7 @@ function SetupTabs({ settings, edit, update }: SettingsProps) {
   )
 }
 
-/** Game settings, side by side (stacked on a phone), each an icon and name over a toggle. */
+/** Game settings, stacked at the left: each an icon and name, a toggle and a hint (on a phone, the hint under the name). */
 function SettingsRows({ settings, edit, update }: SettingsProps) {
   return (
     <div className="lb-settings-rows">
