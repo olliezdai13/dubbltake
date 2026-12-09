@@ -383,13 +383,12 @@ export function DubbingDesk(props: DubbingDeskProps) {
         {message && <span className="dt-desk-message">{message}</span>}
       </div>
 
-      <div className="dt-desk-footer">
-        {endsAt === null ? (
-          <span className="dt-desk-no-limit">No time limit. Press Finish when you're happy.</span>
-        ) : (
+      {/* Untimed dubbing has no timer, and nothing in its place. */}
+      {endsAt !== null && (
+        <div className="dt-desk-footer">
           <TimerBar endsAt={endsAt} durationMs={Math.max(1, endsAt - startsAt)} hostNow={hostNow} label="Time left" urgentAt={10} />
-        )}
-      </div>
+        </div>
+      )}
     </div>
   )
 }
