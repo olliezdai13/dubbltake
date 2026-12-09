@@ -60,7 +60,9 @@ const QUIET_TAKE_DB = -45
  * in scene order, then the next role's, roles in the order they first speak.
  * Each line opens by playing the original, then the player can play the
  * original again, listen to it without the voice (or with their take), record
- * and re-record, skip ahead and go back.
+ * and re-record, skip ahead and go back. While a take is recording, Done ends
+ * it there and keeps it, for a player who has finished their line before the
+ * take ends by itself.
  *
  * Every take is sent to the host as soon as it's recorded. A player who
  * re-joins starts at their first line (in that order) the host has no take of.
@@ -245,6 +247,12 @@ export function DubbingDesk(props: DubbingDeskProps) {
     player.stop()
   }
 
+  /** Ends the take now, keeping what was recorded: the player has said their line. */
+  function finishTake() {
+    audioLog("desk: done")
+    tools().recorder.finishEarly()
+  }
+
   function goTo(next: number) {
     if (busy) stop()
     setConfirmFinish(false)
@@ -325,7 +333,9 @@ export function DubbingDesk(props: DubbingDeskProps) {
             onClick={() => void play("Original", clipRange(line), [], true)}
             clickSound={false}
           />
-          {busy ? (
+          {micLive ? (
+            <IconButton icon="check" label="Done" caption variant="mint" size="lg" className="dt-desk-record" onClick={finishTake} clickSound={false} />
+          ) : busy ? (
             <IconButton icon="stop" label="Stop" caption variant="red" size="lg" className="dt-desk-record" onClick={stop} clickSound={false} />
           ) : (
             <IconButton

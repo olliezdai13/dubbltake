@@ -173,6 +173,25 @@ describe("TakeRecorder", () => {
     expect(recorder.micOpen).toBe(false)
   })
 
+  it("keeps what was recorded when a take is finished early, marked as cut short", async () => {
+    const mic = new FakeMic()
+    mic.stop = () => Promise.resolve([{ startFrame: 0, samples: new Float32Array(100_000).fill(0.1) }])
+    const ctx = fakeContext() as { currentTime: number } & AudioContext
+    const recorder = new TakeRecorder(ctx, fakePlayer("stop"), async () => mic)
+
+    const recording = recorder.record(clip, scene, { window: DEFAULT_RECORDING_WINDOW })
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    // Half a second into the 1 s line, after the 0.5 s lead-in.
+    ctx.currentTime = 1
+    recorder.finishEarly()
+
+    const take = await recording
+    expect(take?.complete).toBe(false)
+    // The kept 0.5 s before the line, and the half of the line that was said.
+    expect(take?.buffer.duration).toBeCloseTo(1)
+    expect(mic.closed).toBe(true)
+  })
+
   it("keeps no mic when opening it fails", async () => {
     const recorder = new TakeRecorder(fakeContext(), fakePlayer("itself"), () => Promise.reject(new Error("denied")))
     await expect(recorder.record(clip, scene, { window: DEFAULT_RECORDING_WINDOW })).rejects.toThrow("denied")

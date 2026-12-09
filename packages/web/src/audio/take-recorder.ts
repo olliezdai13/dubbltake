@@ -12,8 +12,9 @@
  *
  * A take in progress can end two ways besides finishing normally:
  * - cancel(): the take is thrown away.
- * - finishEarly(): recording stops now and keeps what it has, for when the
- *   dubbing time runs out part-way through a line.
+ * - finishEarly(): recording stops now and keeps what it has, for a player
+ *   who presses Done after saying their line, or when the dubbing time runs
+ *   out part-way through a line.
  */
 
 import type { SceneClip } from "@dubbltake/shared"
