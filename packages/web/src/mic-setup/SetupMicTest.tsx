@@ -8,8 +8,8 @@ import { TakeRecorder } from "../audio/take-recorder"
 import { resumeOnGesture } from "../audio/unlock-on-gesture"
 import { VoiceTimeline, type TimelineLane } from "../audio/VoiceTimeline"
 import { loadVoiceLevel } from "../audio/voice-level"
-import { Button, Icon } from "../ui"
-import { TEST_LINE, TEST_MARK, TEST_SCENE_SEC, TEST_VIEW, TEST_WINDOW, micTestCue, viewPercent } from "./setup-mic-test"
+import { Button } from "../ui"
+import { TEST_LINE, TEST_SCENE_SEC, TEST_VIEW, TEST_WINDOW, TEST_WORDS, viewPercent, wordState } from "./setup-mic-test"
 
 /** Where the mic test is: ready, opening the mic, recording, playing it back, or stuck. */
 export type MicTestPhase =
@@ -34,42 +34,38 @@ export interface SetupMicTestViewProps {
 }
 
 /**
- * The mic test, drawn from its state alone so the styleguide can show
- * it: the take's timeline with the line's start and end marks, the marks
- * lighting up while it's time to talk, and the take's waveform once
- * recorded, landing between the marks or not.
+ * The mic test, drawn from its state alone so the styleguide can show it.
+ * Karaoke: "One", "two", "three" sit on the timeline at their beats and light
+ * up as the playhead reaches each one, so the player says each word as it
+ * lights. Afterwards their waveform shows under the words: on the beat, or
+ * not. There's nothing to stay inside, so talking around the words is fine.
  */
 export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: SetupMicTestViewProps) {
   const lanes = useMemo<TimelineLane[]>(() => [{ label: "You", layers: take ? [{ buffer: take.buffer, sceneOffset: take.sceneStart }] : [] }], [take])
-  const recording = phase.kind === "recording" || phase.kind === "opening"
-  const busy = recording || phase.kind === "playing"
-  const talking = phase.kind === "recording" && micTestCue(phase.sceneTime) === "talk"
+  const busy = phase.kind === "opening" || phase.kind === "recording" || phase.kind === "playing"
   const playhead = phase.kind === "recording" || phase.kind === "playing" ? phase.sceneTime : null
-  const left = viewPercent(TEST_MARK.start)
-  const width = viewPercent(TEST_MARK.end) - left
+  const states = TEST_WORDS.map((w) => (playhead === null ? "todo" : wordState(w, playhead)))
+  const now = TEST_WORDS.find((_, i) => states[i] === "now")
+  const place = (w: { start: number; end: number }) => ({ left: `${viewPercent(w.start)}%`, width: `${viewPercent(w.end) - viewPercent(w.start)}%` })
 
   return (
     <div className={`mw-mictest is-${phase.kind}`}>
+      {/* The words, over the timeline, each above its beat. */}
+      <div className="mw-mictest-words" aria-hidden>
+        {TEST_WORDS.map((w, i) => (
+          <span key={w.word} className={`dt-display mw-mictest-word is-${states[i]}`} style={place(w)}>
+            {w.word}
+          </span>
+        ))}
+      </div>
       <VoiceTimeline
         window={TEST_VIEW}
         lanes={lanes}
-        marks={[TEST_MARK]}
+        marks={[]}
         playhead={playhead}
-        overlay={
-          <>
-            {/* The line: talk from its start mark to its end mark. */}
-            <div className={`mw-mictest-line${talking ? " is-talk" : ""}`} style={{ left: `${left}%`, width: `${width}%` }} aria-hidden>
-              {/* Flags on the two marker lines, so the lines themselves say when to talk. */}
-              <span className="mw-mictest-flag is-start">Start</span>
-              <span className="mw-mictest-flag is-stop">Stop</span>
-              {(talking || (!take && !busy)) && (
-                <span className="mw-mictest-mic">
-                  <Icon name="mic" size={18} />
-                </span>
-              )}
-            </div>
-          </>
-        }
+        overlay={TEST_WORDS.map((w, i) => (
+          <span key={w.word} className={`mw-mictest-beat is-${states[i]}`} style={place(w)} aria-hidden />
+        ))}
       />
       <div className="mw-mictest-controls">
         {busy ? (
@@ -94,13 +90,13 @@ export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: Setu
       <p className="mw-sr" aria-live="polite">
         {phase.kind === "failed"
           ? phase.message
-          : talking
-              ? "Talk now"
-              : phase.kind === "playing"
-                ? "Playing it back"
-                : phase.kind === "idle" && !take
-                  ? "Press Record, then start talking at the first line and stop at the second."
-                  : ""}
+          : phase.kind === "recording" && now
+            ? now.word
+            : phase.kind === "playing"
+              ? "Playing it back"
+              : phase.kind === "idle" && !take
+                ? "Press Record, then say one, two, three, each word as it lights up."
+                : ""}
       </p>
       {phase.kind === "failed" && <p className="mw-mictest-error">{phase.message}</p>}
     </div>

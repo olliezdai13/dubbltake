@@ -564,8 +564,8 @@
   font-weight: 900;
 }
 /*
- * The mic test: its timeline, like the dubbing desk's, with the line
- * between two marks. The marks light up while it's time to talk.
+ * The mic test: its timeline, like the dubbing desk's, with "one, two,
+ * three" over it, each word above its beat.
  */
 .mw-mictest {
   display: grid;
@@ -595,69 +595,45 @@
   z-index: 2;
   background: var(--c-butter);
 }
-.mw-mictest-line {
+/* The words, karaoke style: plain until their beat, lit and bigger while it's on, faded once said. */
+.mw-mictest-words {
+  position: relative;
+  height: 26px;
+  margin: 0 2px;
+}
+.mw-mictest-word {
+  position: absolute;
+  bottom: 0;
+  display: grid;
+  place-items: end center;
+  white-space: nowrap;
+  font-size: 20px;
+  line-height: 1;
+  color: var(--c-ink);
+  transform-origin: bottom center;
+  transition:
+    color 0.12s,
+    transform 0.12s,
+    opacity 0.2s;
+}
+.mw-mictest-word.is-now {
+  color: var(--c-mint-deep);
+  transform: scale(1.3);
+}
+.mw-mictest-word.is-done {
+  opacity: 0.4;
+}
+/* Each word's beat, down through the timeline: where the voice should land. */
+.mw-mictest-beat {
   position: absolute;
   top: 0;
   bottom: 0;
-  display: grid;
-  place-items: center;
-  border-inline: 3px solid var(--c-red);
-  transition:
-    background-color 0.15s,
-    border-color 0.15s;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--c-butter) 22%, transparent);
+  transition: background-color 0.12s;
 }
-/* "Start" and "Stop", hanging from the top of each marker line, inside the line's span. */
-.mw-mictest-flag {
-  position: absolute;
-  top: 0;
-  padding: 1px 5px 2px;
-  background: var(--c-red);
-  color: var(--c-white);
-  font-size: 10px;
-  font-weight: 900;
-  line-height: 1.2;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  transition:
-    background-color 0.15s,
-    color 0.15s;
-}
-.mw-mictest-flag.is-start {
-  left: 0;
-  border-bottom-right-radius: 6px;
-}
-.mw-mictest-flag.is-stop {
-  right: 0;
-  border-bottom-left-radius: 6px;
-}
-.mw-mictest-line.is-talk .mw-mictest-flag {
-  background: var(--c-mint);
-  color: var(--c-ink);
-}
-.mw-mictest-line.is-talk {
-  border-color: var(--c-mint);
-  background: color-mix(in srgb, var(--c-mint) 22%, transparent);
-}
-.mw-mictest-mic {
-  display: grid;
-  place-items: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  background: var(--c-red);
-  color: var(--c-white);
-  opacity: 0.85;
-}
-.mw-mictest-line.is-talk .mw-mictest-mic {
-  background: var(--c-mint);
-  color: var(--c-ink);
-  opacity: 1;
-  animation: mw-mictest-pulse 0.8s ease-in-out infinite alternate;
-}
-@keyframes mw-mictest-pulse {
-  to {
-    transform: scale(1.2);
-  }
+.mw-mictest-beat.is-now {
+  background: color-mix(in srgb, var(--c-mint) 55%, transparent);
 }
 .mw-mictest-controls {
   display: flex;
@@ -689,8 +665,7 @@
   .mw-count-word.is-lit,
   .mw-click.is-on,
   .mw-beat.is-now,
-  .mw-cue.is-clap,
-  .mw-mictest-line.is-talk .mw-mictest-mic {
+  .mw-cue.is-clap {
     animation: none;
   }
   .mw-progress-step.is-now .mw-progress-dot {

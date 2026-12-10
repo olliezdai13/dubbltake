@@ -1,8 +1,9 @@
 /**
  * The mic test at the end of mic setup: a 4-second recording made just
- * like a take in the dubbing phase, so the player sees whether their voice
- * lands between the line's start and end marks with their new volume and
- * timing. Kept free of React and Web Audio so it can be tested.
+ * like a take in the dubbing phase, at the player's new volume and timing.
+ * They say "one, two, three" karaoke style, each word on its own beat as the
+ * playhead reaches it, then see whether their voice landed under the words.
+ * Kept free of React and Web Audio so it can be tested.
  *
  * Recording starts straight away. Scene time runs from 0: the head (half a
  * second, the game's lead-in), the line from 0.5 s to 3.5 s, then the tail,
@@ -23,7 +24,7 @@ export const TEST_WINDOW: RecordingWindow = {
   cueVoice: false,
 }
 
-/** The line itself, where the player should be talking. */
+/** The line, as the recorder plans it: the words fall inside it. */
 export const TEST_MARK: TimeRange = { start: TEST_LINE.startMs / 1000, end: TEST_LINE.endMs / 1000 }
 
 /** What the timeline shows: the whole take, head to tail. */
@@ -35,13 +36,19 @@ export const TEST_VIEW: TimeRange = {
 /** The silent scene the take is recorded over: just long enough for the tail. */
 export const TEST_SCENE_SEC = TEST_VIEW.end
 
-/** What the player is cued to do at a scene time: wait for the start mark, talk, or stop. */
-export type MicTestCue = "wait" | "talk" | "stop"
+/** The words to say, each on a beat a second apart: what to aim the voice at, in scene time. */
+export const TEST_WORDS: readonly { word: string; start: number; end: number }[] = [
+  { word: "One", start: 0.7, end: 1.3 },
+  { word: "two", start: 1.7, end: 2.3 },
+  { word: "three", start: 2.7, end: 3.3 },
+]
 
-export function micTestCue(sceneTime: number): MicTestCue {
-  if (sceneTime < TEST_MARK.start) return "wait"
-  if (sceneTime < TEST_MARK.end) return "talk"
-  return "stop"
+/** A word, at a scene time: still to come, to say now, or said. */
+export type WordState = "todo" | "now" | "done"
+
+export function wordState(word: { start: number; end: number }, sceneTime: number): WordState {
+  if (sceneTime < word.start) return "todo"
+  return sceneTime < word.end ? "now" : "done"
 }
 
 /** Where a scene time sits across the timeline, as a percentage of its width. */

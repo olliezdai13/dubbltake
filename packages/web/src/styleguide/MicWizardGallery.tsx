@@ -1,23 +1,23 @@
 import { useState } from "react"
 import { MicWizardView } from "../mic-setup/MicWizardView"
 import { SetupMicTestView, type MicTestPhase, type MicTestRecording } from "../mic-setup/SetupMicTest"
-import { TEST_MARK, TEST_VIEW } from "../mic-setup/setup-mic-test"
+import { TEST_VIEW, TEST_WORDS } from "../mic-setup/setup-mic-test"
 import { WIZARD_START, type WizardState } from "../mic-setup/wizard-model"
 import { Button } from "../ui"
 
 const MIC = "MacBook Pro Microphone"
 const ok = { level: 1.4, tooQuiet: false, clipping: false }
 
-/** A made-up mic test recording: a voice-like wobble from `lateSec` after the line's start to its end. */
+/** A made-up mic test recording: "one, two, three", each word `lateSec` after its beat. */
 function fakeTake(lateSec: number): MicTestRecording {
   const rate = 8000
   const buffer = new AudioBuffer({ length: (TEST_VIEW.end - TEST_VIEW.start) * rate, sampleRate: rate })
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) {
     const t = TEST_VIEW.start + i / rate
-    const on = t >= TEST_MARK.start + lateSec && t < TEST_MARK.end - 0.2 + lateSec
-    const syllables = Math.abs(Math.sin(t * 9)) * (0.6 + 0.4 * Math.sin(t * 2.3))
-    data[i] = (on ? syllables : 0.02) * Math.sin(i * 0.9)
+    const word = TEST_WORDS.find((w) => t >= w.start + lateSec && t < w.end - 0.1 + lateSec)
+    const shape = word ? Math.sin((Math.PI * (t - word.start - lateSec)) / (word.end - 0.1 - word.start)) : 0.02
+    data[i] = shape * Math.sin(i * 0.9)
   }
   return { buffer, sceneStart: TEST_VIEW.start }
 }
@@ -26,10 +26,10 @@ function fakeTake(lateSec: number): MicTestRecording {
 const MIC_TESTS: { name: string; phase: MicTestPhase; take?: () => MicTestRecording }[] = [
   { name: "Ready", phase: { kind: "idle" } },
   { name: "Head", phase: { kind: "recording", sceneTime: 0.3 } },
-  { name: "Talk", phase: { kind: "recording", sceneTime: 1.6 } },
+  { name: "Saying two", phase: { kind: "recording", sceneTime: 1.9 } },
   { name: "On time", phase: { kind: "idle" }, take: () => fakeTake(0.02) },
   { name: "Late", phase: { kind: "idle" }, take: () => fakeTake(0.35) },
-  { name: "Playing", phase: { kind: "playing", sceneTime: 2.1 }, take: () => fakeTake(0.02) },
+  { name: "Playing", phase: { kind: "playing", sceneTime: 2.9 }, take: () => fakeTake(0.02) },
   { name: "Failed", phase: { kind: "failed", message: "Mic access was blocked." } },
 ]
 
