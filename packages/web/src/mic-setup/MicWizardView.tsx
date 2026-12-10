@@ -31,7 +31,7 @@ export interface MicWizardViewProps {
   litWords: number
   /** Sync step: how many chimes (speakers) or beats (headphones) have played. */
   beats: number
-  /** On the summary: the record-and-play-back test (MicTest). */
+  /** On the summary: a mic test, recorded and played back like one in the game (SetupMicTest). */
   hearYourself?: ReactNode
   onChoose: (output: Output) => void
   onStart: () => void
@@ -40,6 +40,8 @@ export interface MicWizardViewProps {
   onSkip: () => void
   onLeave: () => void
   onDone: () => void
+  /** On the summary: back to the first screen, to run setup again from scratch. */
+  onRestart: () => void
 }
 
 /**
@@ -209,7 +211,7 @@ function screenFor(p: MicWizardViewProps): Screen {
         const words = describeVolume(state.volume)
         return {
           title: "Volume set",
-          status: `${words.headline} ${words.detail}`,
+          status: `${words.headline} ${words.detail}`.trim(),
           body: <Result headline={words.headline} detail={words.detail} warn={volumeNeedsAttention(state.volume)} />,
           actions: (
             <>
@@ -269,8 +271,9 @@ function screenFor(p: MicWizardViewProps): Screen {
               {summaryRows(state).map((row) => (
                 <div key={row.label} className="mw-summary-row">
                   <dt>
-                    <span className={`mw-summary-mark${row.skipped ? " is-skipped" : ""}`} aria-hidden>
-                      {!row.skipped && <Icon name="check" size={12} />}
+                    <span className={`mw-summary-mark is-${row.mark}`} aria-hidden>
+                      {row.mark === "done" && <Icon name="check" size={12} />}
+                      {row.mark === "warn" && "!"}
                     </span>
                     {row.label}
                   </dt>
@@ -281,7 +284,6 @@ function screenFor(p: MicWizardViewProps): Screen {
             {p.hearYourself && (
               <div className="mw-hear">
                 <p className="mw-hear-title">Test your mic</p>
-                <p className="mw-hear-text">Record a line and hear it back, as everyone else will.</p>
                 {p.hearYourself}
               </div>
             )}
@@ -291,9 +293,14 @@ function screenFor(p: MicWizardViewProps): Screen {
           </>
         ),
         actions: (
-          <Button variant="butter" size="lg" icon="check" onClick={p.onDone}>
-            Done
-          </Button>
+          <>
+            <Button variant="ghost" icon="restart" onClick={p.onRestart}>
+              Start over
+            </Button>
+            <Button variant="butter" size="lg" icon="check" onClick={p.onDone}>
+              Done
+            </Button>
+          </>
         ),
       }
   }
@@ -305,7 +312,7 @@ function syncResult(p: MicWizardViewProps): Screen | null {
   const words = describeSync(p.state.sync)
   return {
     title: "Timing synced",
-    status: `${words.headline} ${words.detail}`,
+    status: `${words.headline} ${words.detail}`.trim(),
     body: <Result headline={words.headline} detail={words.detail} />,
     actions: (
       <>
@@ -541,7 +548,7 @@ function Result({ headline, detail, warn = false }: { headline: string; detail: 
         {warn ? "!" : <Icon name="check" size={28} />}
       </span>
       <p className="mw-result-headline">{headline}</p>
-      <p className="mw-result-detail">{detail}</p>
+      {detail && <p className="mw-result-detail">{detail}</p>}
     </div>
   )
 }

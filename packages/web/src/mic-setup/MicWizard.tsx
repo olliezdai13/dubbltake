@@ -6,10 +6,10 @@ import { micErrorMessage } from "../audio/mic-recorder"
 import { saveSyncOffsetMs } from "../audio/sync-offset"
 import { saveVoiceLevel } from "../audio/voice-level"
 import { CALIBRATION_CLICKS, CLAP_BEATS, DEFAULT_SYNC_OFFSET_MS } from "../audio/sync-offset"
-import { MicTest } from "../room/MicTest"
 import { MicSession, SessionClosed } from "./mic-session"
 import { MicWizardView } from "./MicWizardView"
-import { advance, COUNT_WORDS, WIZARD_START, type Output, type WizardState } from "./wizard-model"
+import { SetupMicTest } from "./SetupMicTest"
+import { advance, COUNT_WORDS, redo, WIZARD_START, type Output, type WizardState } from "./wizard-model"
 
 /** How long "Found your mic" shows before the volume step. */
 const FOUND_MS = 900
@@ -182,10 +182,20 @@ export function MicWizard({ kicker, leaveLabel, source, onClose }: MicWizardProp
   }
 
   const start = () => (state.step === "volume" ? measureVolume() : measureSync())
+  /** The mic check reruns by itself; volume and sync go back to their Start screen, for the player to start when ready. */
   const retry = () => {
     if (state.step === "mic") return state.output && checkMic(state.output)
     clearTimers()
-    start()
+    setLitWords(0)
+    setBeats(0)
+    setState(redo)
+  }
+  /** From the summary, setup from the very start: the mic goes off until the player picks speakers or headphones again. */
+  const restart = () => {
+    endSession()
+    setLitWords(0)
+    setBeats(0)
+    setState(WIZARD_START)
   }
   const skipSync = () => {
     endSession()
@@ -206,7 +216,7 @@ export function MicWizard({ kicker, leaveLabel, source, onClose }: MicWizardProp
           meter={meter}
           litWords={litWords}
           beats={beats}
-          hearYourself={state.step === "done" ? <MicTest /> : undefined}
+          hearYourself={state.step === "done" ? <SetupMicTest /> : undefined}
           onChoose={checkMic}
           onStart={start}
           onNext={next}
@@ -214,6 +224,7 @@ export function MicWizard({ kicker, leaveLabel, source, onClose }: MicWizardProp
           onSkip={skipSync}
           onLeave={() => finish("left")}
           onDone={() => finish("done")}
+          onRestart={restart}
         />
       </div>
     </div>,

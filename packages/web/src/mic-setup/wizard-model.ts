@@ -10,7 +10,7 @@
  *   volume  The player counts "one, two, three", which sets their volume.
  *   sync    On speakers, five clicks timed on the way back; on headphones,
  *           the player claps along to a beat.
- *   done    A summary, and a chance to hear yourself.
+ *   done    A summary, a chance to hear yourself, and a way to start over.
  */
 
 export type Output = "speakers" | "headphones"
@@ -95,6 +95,11 @@ export function nextStep(step: WizardStep): WizardStep {
   }
 }
 
+/** Back to the start of the current step, so the player can press Start again when they're ready. */
+export function redo(state: WizardState): WizardState {
+  return { ...state, phase: "ready", error: null }
+}
+
 /** Moves on to the next screen, ready for the player. */
 export function advance(state: WizardState): WizardState {
   const step = nextStep(state.step)
@@ -106,23 +111,29 @@ const LEVEL_SAME = 0.1
 /** Offsets this small count as already in sync. */
 const SYNC_SAME_MS = 15
 
-/** The volume result in a sentence, for the player. */
+/**
+ * The volume result for the player: what we set, in one headline, and a fix
+ * only when their mic needs one. A mic too quiet to bring up all the way still
+ * gets the most we can give, which is said, so turning it up in the sound
+ * settings afterwards means redoing this step or sounding far too loud.
+ */
 export function describeVolume(result: VolumeResult): {
   headline: string
   detail: string
 } {
   const percent = `${Math.round(result.level * 100)}%`
-  const headline =
-    Math.abs(result.level - 1) < LEVEL_SAME
+  const headline = result.tooQuiet
+    ? `We turned you up to ${percent}, the most we can.`
+    : Math.abs(result.level - 1) < LEVEL_SAME
       ? "Your volume is spot on."
       : result.level > 1
-        ? `Your mic is on the quiet side, so we'll turn you up to ${percent}.`
-        : `Your mic is on the loud side, so we'll turn you down to ${percent}.`
+        ? `We turned you up to ${percent}.`
+        : `We turned you down to ${percent}.`
   const detail = result.clipping
-    ? "Your mic is distorting. Turn its input down in your computer's sound settings, then try again."
+    ? "But your mic is distorting. Turn it down in your sound settings, then Redo."
     : result.tooQuiet
-      ? "Your mic is very quiet, even turned all the way up. Turn its input up in your computer's sound settings, or move closer."
-      : "Now you'll sound as loud as everyone else."
+      ? "Your mic is very quiet. If you turn it up in your sound settings, Redo this step after, or you'll be too loud."
+      : ""
   return { headline, detail }
 }
 
@@ -154,15 +165,23 @@ export function describeSync(result: SyncResult): {
   }
 }
 
-/** One line per step for the summary: what it's called, what it found, and whether it was skipped. */
-export function summaryRows(state: WizardState): { label: string; value: string; skipped: boolean }[] {
-  const rows = [{ label: "Mic", value: state.device ?? "Working", skipped: false }]
-  if (state.volume) rows.push({ label: "Volume", value: `${Math.round(state.volume.level * 100)}%`, skipped: false })
-  if (state.sync?.kind === "skipped") rows.push({ label: "Sync", value: "Skipped", skipped: true })
-  else if (state.sync?.kind === "typical") rows.push({ label: "Sync", value: `Typical (${state.sync.ms} ms earlier)`, skipped: false })
+export type SummaryMark = "done" | "warn" | "skipped"
+
+/** One line per step for the summary: what it's called, what it found, and how it went. */
+export function summaryRows(state: WizardState): { label: string; value: string; mark: SummaryMark }[] {
+  const rows: { label: string; value: string; mark: SummaryMark }[] = [{ label: "Mic", value: state.device ?? "Working", mark: "done" }]
+  const volume = state.volume
+  if (volume) {
+    const percent = `${Math.round(volume.level * 100)}%`
+    if (volume.clipping) rows.push({ label: "Volume", value: `${percent}, distorting`, mark: "warn" })
+    else if (volume.tooQuiet) rows.push({ label: "Volume", value: `${percent} (the most)`, mark: "warn" })
+    else rows.push({ label: "Volume", value: percent, mark: "done" })
+  }
+  if (state.sync?.kind === "skipped") rows.push({ label: "Sync", value: "Skipped", mark: "skipped" })
+  else if (state.sync?.kind === "typical") rows.push({ label: "Sync", value: `Typical (${state.sync.ms} ms earlier)`, mark: "done" })
   else if (state.sync) {
     const ms = Math.round(state.sync.ms)
-    rows.push({ label: "Sync", value: ms < SYNC_SAME_MS ? "On time" : `${ms} ms earlier`, skipped: false })
+    rows.push({ label: "Sync", value: ms < SYNC_SAME_MS ? "On time" : `${ms} ms earlier`, mark: "done" })
   }
   return rows
 }

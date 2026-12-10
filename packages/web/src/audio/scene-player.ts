@@ -85,14 +85,15 @@ export class ScenePlayer {
   /** Bumped by stop(), so a play() still setting up knows it was cancelled. */
   private generation = 0
   private readonly ctx: AudioContext
-  private readonly video: HTMLVideoElement
+  /** Null for audio alone, like the mic setup's practice take: the clock and scheduling are the same. */
+  private readonly video: HTMLVideoElement | null
   private readonly followMix: boolean
 
   /**
    * `followMix`: play at the player's Scene volume (audio/volume-mix.ts).
    * The game's screens do; tools like the scene editor play at full volume.
    */
-  constructor(ctx: AudioContext, video: HTMLVideoElement, options: { followMix?: boolean } = {}) {
+  constructor(ctx: AudioContext, video: HTMLVideoElement | null, options: { followMix?: boolean } = {}) {
     this.ctx = ctx
     this.video = video
     this.followMix = options.followMix ?? false
@@ -122,8 +123,10 @@ export class ScenePlayer {
     const generation = this.generation
     const cancelled = () => generation !== this.generation
     const video = this.video
-    video.pause()
-    video.playbackRate = 1
+    if (video) {
+      video.pause()
+      video.playbackRate = 1
+    }
     // resume() can wait indefinitely if the browser wants a tap first (Safari on iPhone, and after
     // an interruption there), so it's given a while, then play() gives up rather than hang.
     let wake!: () => void
@@ -140,11 +143,14 @@ export class ScenePlayer {
       throw new AudioPausedError()
     }
     // Following a clock, the video seeks to about where it will start; the steering below does the rest.
-    await seek(video, options.alignTo ? clamp(options.alignTo() + LEAD_SEC, range.start, range.end) : range.start)
+    if (video) await seek(video, options.alignTo ? clamp(options.alignTo() + LEAD_SEC, range.start, range.end) : range.start)
     if (cancelled()) return { startAt: this.ctx.currentTime, finished: Promise.resolve("stopped") }
-    video.muted = !options.videoAudio
-
-    if (options.videoAudio) return this.playVideoOnly(range, options, cancelled)
+    if (options.videoAudio) {
+      if (!video) throw new Error("There's no video to play.")
+      video.muted = false
+      return this.playVideoOnly(video, range, options, cancelled)
+    }
+    if (video) video.muted = true
 
     const ctx = this.ctx
     // The scene time `start` is scheduled at startAt, and heard outputLatency later.
@@ -179,13 +185,14 @@ export class ScenePlayer {
     let videoTries = 0
     let lastVideoTry = 0
     const startVideo = () => {
+      if (!video) return
       videoTries++
       lastVideoTry = performance.now()
       video.play().catch((e: unknown) => {
         if (videoTries <= 3) audioError(`player: the video didn't start (try ${videoTries})`, e)
       })
     }
-    const videoStart = window.setTimeout(startVideo, (startAt + this.outputLatency - ctx.currentTime) * 1000)
+    const videoStart = video === null ? 0 : window.setTimeout(startVideo, (startAt + this.outputLatency - ctx.currentTime) * 1000)
     audioLog(`player: playing ${start.toFixed(2)}-${range.end.toFixed(2)} s, ${sources.length} layers`, describeContext(ctx))
     let notRunningSince: number | null = null
 
@@ -201,10 +208,13 @@ export class ScenePlayer {
       const sceneTime = start + Math.max(-delay, heardAt() - startAt)
       if (sceneTime >= range.end) return finish("ended")
       // The video should be going by now: try again now and then if the browser refused.
-      if (video.paused && videoTries > 0 && sceneTime > start + 0.5 && performance.now() - lastVideoTry > VIDEO_RETRY_MS) startVideo()
-      const drift = video.paused ? 0 : video.currentTime - sceneTime
-      if (Math.abs(drift) > HARD_SYNC_SEC) video.currentTime = sceneTime
-      else video.playbackRate = clamp(1 - drift * 2, 0.9, 1.1)
+      let drift = 0
+      if (video) {
+        if (video.paused && videoTries > 0 && sceneTime > start + 0.5 && performance.now() - lastVideoTry > VIDEO_RETRY_MS) startVideo()
+        drift = video.paused ? 0 : video.currentTime - sceneTime
+        if (Math.abs(drift) > HARD_SYNC_SEC) video.currentTime = sceneTime
+        else video.playbackRate = clamp(1 - drift * 2, 0.9, 1.1)
+      }
       options.onProgress?.(sceneTime, drift)
     }, () => {
       window.clearTimeout(videoStart)
@@ -216,37 +226,38 @@ export class ScenePlayer {
 
   /** The original mix: just the video element, stopped at range.end. */
   private async playVideoOnly(
+    video: HTMLVideoElement,
     range: { start: number; end: number },
     options: PlayOptions,
     cancelled: () => boolean,
   ): Promise<Playback> {
-    const unfollow = this.followScene((gain) => (this.video.volume = gain))
+    const unfollow = this.followScene((gain) => (video.volume = gain))
     try {
-      await withTimeout(this.video.play(), VIDEO_PLAY_WAIT_MS, "Starting the video")
+      await withTimeout(video.play(), VIDEO_PLAY_WAIT_MS, "Starting the video")
     } catch (e) {
       audioError("player: the original didn't start", e)
       unfollow()
-      this.video.pause()
+      video.pause()
       throw e
     }
     audioLog(`player: playing the original ${range.start.toFixed(2)}-${range.end.toFixed(2)} s`)
     if (cancelled()) {
       unfollow()
-      this.video.pause()
+      video.pause()
       return { startAt: this.ctx.currentTime, finished: Promise.resolve("stopped") }
     }
     let pausedSince: number | null = null
     return this.run(this.ctx.currentTime, (finish) => {
-      if (this.video.currentTime >= range.end) return finish("ended")
+      if (video.currentTime >= range.end) return finish("ended")
       // Paused by something else (Safari pauses media when the audio session is interrupted), it would never reach the end.
-      if (this.video.paused) {
+      if (video.paused) {
         pausedSince ??= performance.now()
         if (performance.now() - pausedSince > STALL_MS) {
           audioError("player: the original was paused by the browser")
           return finish("stalled")
         }
       } else pausedSince = null
-      options.onProgress?.(this.video.currentTime, 0)
+      options.onProgress?.(video.currentTime, 0)
     }, unfollow)
   }
 
@@ -265,10 +276,12 @@ export class ScenePlayer {
       done = true
       cancelAnimationFrame(frame)
       cleanup()
-      this.video.pause()
-      this.video.playbackRate = 1
-      // Leave the native controls usable for scrubbing with sound.
-      this.video.muted = false
+      if (this.video) {
+        this.video.pause()
+        this.video.playbackRate = 1
+        // Leave the native controls usable for scrubbing with sound.
+        this.video.muted = false
+      }
       if (this.stopCurrent === stopThis) this.stopCurrent = null
       resolve(reason)
     }
