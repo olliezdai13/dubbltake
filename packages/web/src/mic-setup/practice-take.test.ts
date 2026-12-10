@@ -11,12 +11,11 @@ describe("practice take", () => {
     expect(PRACTICE_VIEW.end - PRACTICE_VIEW.start).toBe(4)
   })
 
-  it("counts 3, 2, 1, then cues talking, then stopping", () => {
-    expect(practiceCue(0)).toEqual({ kind: "count", n: 3 })
-    expect(practiceCue(1.2)).toEqual({ kind: "count", n: 2 })
-    expect(practiceCue(2.9)).toEqual({ kind: "count", n: 1 })
-    expect(practiceCue(PRACTICE_MARK.start)).toEqual({ kind: "talk" })
-    expect(practiceCue(PRACTICE_MARK.end + 0.1)).toEqual({ kind: "stop" })
+  it("starts straight away: the head, then talking, then stopping", () => {
+    expect(PRACTICE_VIEW.start).toBe(0)
+    expect(practiceCue(0.2)).toBe("wait")
+    expect(practiceCue(PRACTICE_MARK.start)).toBe("talk")
+    expect(practiceCue(PRACTICE_MARK.end + 0.1)).toBe("stop")
   })
 
   it("puts the line's marks inside the timeline, after the head", () => {

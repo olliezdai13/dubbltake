@@ -25,11 +25,11 @@ function fakeTake(lateSec: number): PracticeRecording {
 /** The practice take on the summary, in each of its states. */
 const PRACTICE: { name: string; phase: PracticePhase; take?: () => PracticeRecording }[] = [
   { name: "Ready", phase: { kind: "idle" } },
-  { name: "Counting in", phase: { kind: "recording", sceneTime: 1.4 } },
-  { name: "Talk", phase: { kind: "recording", sceneTime: 4.1 } },
+  { name: "Head", phase: { kind: "recording", sceneTime: 0.3 } },
+  { name: "Talk", phase: { kind: "recording", sceneTime: 1.6 } },
   { name: "On time", phase: { kind: "idle" }, take: () => fakeTake(0.02) },
   { name: "Late", phase: { kind: "idle" }, take: () => fakeTake(0.35) },
-  { name: "Playing", phase: { kind: "playing", sceneTime: 4.6 }, take: () => fakeTake(0.02) },
+  { name: "Playing", phase: { kind: "playing", sceneTime: 2.1 }, take: () => fakeTake(0.02) },
   { name: "Failed", phase: { kind: "failed", message: "Mic access was blocked." } },
 ]
 

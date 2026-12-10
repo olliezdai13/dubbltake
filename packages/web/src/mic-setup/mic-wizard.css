@@ -565,8 +565,7 @@
 }
 /*
  * The practice take: its timeline, like the dubbing desk's, with the line
- * between two marks. The marks light up while it's time to talk, and a big
- * 3-2-1 counts in over the timeline.
+ * between two marks. The marks light up while it's time to talk.
  */
 .mw-practice {
   display: grid;
@@ -632,22 +631,6 @@
     transform: scale(1.2);
   }
 }
-.mw-practice-count {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  background: color-mix(in srgb, var(--c-navy) 70%, transparent);
-  color: var(--c-butter);
-  font-size: 40px;
-  line-height: 1;
-  animation: mw-pop 0.3s var(--ease-bounce);
-}
-.mw-practice-count.is-waiting {
-  opacity: 0.5;
-  animation: none;
-}
 .mw-practice-controls {
   display: flex;
   gap: 10px;
@@ -679,7 +662,6 @@
   .mw-click.is-on,
   .mw-beat.is-now,
   .mw-cue.is-clap,
-  .mw-practice-count,
   .mw-practice-line.is-talk .mw-practice-mic {
     animation: none;
   }

@@ -35,16 +35,15 @@ export interface PracticeTakeViewProps {
 
 /**
  * The practice take, drawn from its state alone so the styleguide can show
- * it: the take's timeline with the line's start and end marks, a 3-2-1 over
- * it while counting in, the marks lighting up while it's time to talk, and
- * the take's waveform once recorded, landing between the marks or not.
+ * it: the take's timeline with the line's start and end marks, the marks
+ * lighting up while it's time to talk, and the take's waveform once
+ * recorded, landing between the marks or not.
  */
 export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: PracticeTakeViewProps) {
   const lanes = useMemo<TimelineLane[]>(() => [{ label: "You", layers: take ? [{ buffer: take.buffer, sceneOffset: take.sceneStart }] : [] }], [take])
   const recording = phase.kind === "recording" || phase.kind === "opening"
   const busy = recording || phase.kind === "playing"
-  const cue = phase.kind === "recording" ? practiceCue(phase.sceneTime) : phase.kind === "opening" ? practiceCue(0) : null
-  const talking = cue?.kind === "talk"
+  const talking = phase.kind === "recording" && practiceCue(phase.sceneTime) === "talk"
   const playhead = phase.kind === "recording" || phase.kind === "playing" ? phase.sceneTime : null
   const left = viewPercent(PRACTICE_MARK.start)
   const width = viewPercent(PRACTICE_MARK.end) - left
@@ -66,11 +65,6 @@ export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: Prac
                 </span>
               )}
             </div>
-            {cue?.kind === "count" && (
-              <span key={cue.n} className={`dt-display mw-practice-count${phase.kind === "opening" ? " is-waiting" : ""}`} aria-hidden>
-                {cue.n}
-              </span>
-            )}
           </>
         }
       />
@@ -97,9 +91,7 @@ export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: Prac
       <p className="mw-sr" aria-live="polite">
         {phase.kind === "failed"
           ? phase.message
-          : cue?.kind === "count"
-            ? `${cue.n}`
-            : talking
+          : talking
               ? "Talk now"
               : phase.kind === "playing"
                 ? "Playing your take back"

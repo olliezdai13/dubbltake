@@ -4,21 +4,21 @@
  * lands between the line's start and end marks with their new volume and
  * timing. Kept free of React and Web Audio so it can be tested.
  *
- * Scene time runs from 0: a silent 3-second count-in (3, 2, 1), the line
- * from 3 s to 6 s, then the tail. As in the game, the take keeps a little
- * of the count-in before the line (the head) and the tail after it, which
- * makes the 4 seconds shown.
+ * Recording starts straight away. Scene time runs from 0: the head (half a
+ * second, the game's lead-in), the line from 0.5 s to 3.5 s, then the tail,
+ * which makes the 4 seconds shown. As in the game, the take keeps the head
+ * and the tail, for a line started early or finished late.
  */
 
 import type { RecordingWindow, TimeRange } from "../audio/recording-window"
 
 /** The practice line, in scene time. */
-export const PRACTICE_LINE = { startMs: 3000, endMs: 6000 } as const
+export const PRACTICE_LINE = { startMs: 500, endMs: 3500 } as const
 
-/** A long count-in, since there's no video to cue the line: the head and tail match the game's. */
+/** The game's head and tail, with the head starting right at the start of the scene. */
 export const PRACTICE_WINDOW: RecordingWindow = {
   leadInSec: PRACTICE_LINE.startMs / 1000,
-  keepBeforeSec: 0.5,
+  keepBeforeSec: PRACTICE_LINE.startMs / 1000,
   tailSec: 0.5,
   cueVoice: false,
 }
@@ -35,13 +35,13 @@ export const PRACTICE_VIEW: TimeRange = {
 /** The silent scene the take is recorded over: just long enough for the tail. */
 export const PRACTICE_SCENE_SEC = PRACTICE_VIEW.end
 
-/** What the player is cued to do at a scene time: wait for the count, talk, or stop. */
-export type PracticeCue = { kind: "count"; n: number } | { kind: "talk" } | { kind: "stop" }
+/** What the player is cued to do at a scene time: wait for the start mark, talk, or stop. */
+export type PracticeCue = "wait" | "talk" | "stop"
 
 export function practiceCue(sceneTime: number): PracticeCue {
-  if (sceneTime < PRACTICE_MARK.start) return { kind: "count", n: Math.max(1, Math.ceil(PRACTICE_MARK.start - sceneTime)) }
-  if (sceneTime < PRACTICE_MARK.end) return { kind: "talk" }
-  return { kind: "stop" }
+  if (sceneTime < PRACTICE_MARK.start) return "wait"
+  if (sceneTime < PRACTICE_MARK.end) return "talk"
+  return "stop"
 }
 
 /** Where a scene time sits across the timeline, as a percentage of its width. */
