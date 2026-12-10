@@ -59,6 +59,9 @@ export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: Setu
           <>
             {/* The line: talk from its start mark to its end mark. */}
             <div className={`mw-mictest-line${talking ? " is-talk" : ""}`} style={{ left: `${left}%`, width: `${width}%` }} aria-hidden>
+              {/* Flags on the two marker lines, so the lines themselves say when to talk. */}
+              <span className="mw-mictest-flag is-start">Start</span>
+              <span className="mw-mictest-flag is-stop">Stop</span>
               {(talking || (!take && !busy)) && (
                 <span className="mw-mictest-mic">
                   <Icon name="mic" size={18} />
@@ -95,7 +98,9 @@ export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: Setu
               ? "Talk now"
               : phase.kind === "playing"
                 ? "Playing it back"
-                : ""}
+                : phase.kind === "idle" && !take
+                  ? "Press Record, then start talking at the first line and stop at the second."
+                  : ""}
       </p>
       {phase.kind === "failed" && <p className="mw-mictest-error">{phase.message}</p>}
     </div>

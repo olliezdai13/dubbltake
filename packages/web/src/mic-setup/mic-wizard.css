@@ -606,6 +606,34 @@
     background-color 0.15s,
     border-color 0.15s;
 }
+/* "Start" and "Stop", hanging from the top of each marker line, inside the line's span. */
+.mw-mictest-flag {
+  position: absolute;
+  top: 0;
+  padding: 1px 5px 2px;
+  background: var(--c-red);
+  color: var(--c-white);
+  font-size: 10px;
+  font-weight: 900;
+  line-height: 1.2;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  transition:
+    background-color 0.15s,
+    color 0.15s;
+}
+.mw-mictest-flag.is-start {
+  left: 0;
+  border-bottom-right-radius: 6px;
+}
+.mw-mictest-flag.is-stop {
+  right: 0;
+  border-bottom-left-radius: 6px;
+}
+.mw-mictest-line.is-talk .mw-mictest-flag {
+  background: var(--c-mint);
+  color: var(--c-ink);
+}
 .mw-mictest-line.is-talk {
   border-color: var(--c-mint);
   background: color-mix(in srgb, var(--c-mint) 22%, transparent);
