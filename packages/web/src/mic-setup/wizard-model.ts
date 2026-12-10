@@ -112,19 +112,29 @@ const LEVEL_SAME = 0.1
 const SYNC_SAME_MS = 15
 
 /**
- * The volume result for the player: one headline, and a fix only when their
- * mic needs one. A mic too quiet or too loud to correct says just that, not
- * what level was saved, so the two never contradict each other.
+ * The volume result for the player: what we set, in one headline, and a fix
+ * only when their mic needs one. A mic too quiet to bring up all the way still
+ * gets the most we can give, which is said, so turning it up in the sound
+ * settings afterwards means redoing this step or sounding far too loud.
  */
 export function describeVolume(result: VolumeResult): {
   headline: string
   detail: string
 } {
-  if (result.clipping) return { headline: "Your mic is too loud.", detail: "Turn its input down in your sound settings, then Redo." }
-  if (result.tooQuiet) return { headline: "Your mic is too quiet.", detail: "Turn its input up in your sound settings, or move closer, then Redo." }
   const percent = `${Math.round(result.level * 100)}%`
-  if (Math.abs(result.level - 1) < LEVEL_SAME) return { headline: "Your volume is spot on.", detail: "" }
-  return { headline: result.level > 1 ? `We turned you up to ${percent}.` : `We turned you down to ${percent}.`, detail: "" }
+  const headline = result.tooQuiet
+    ? `We turned you up to ${percent}, the most we can.`
+    : Math.abs(result.level - 1) < LEVEL_SAME
+      ? "Your volume is spot on."
+      : result.level > 1
+        ? `We turned you up to ${percent}.`
+        : `We turned you down to ${percent}.`
+  const detail = result.clipping
+    ? "But your mic is distorting. Turn it down in your sound settings, then Redo."
+    : result.tooQuiet
+      ? "Your mic is very quiet. If you turn it up in your sound settings, Redo this step after, or you'll be too loud."
+      : ""
+  return { headline, detail }
 }
 
 /** Whether the volume result needs the player's attention. */
@@ -162,9 +172,10 @@ export function summaryRows(state: WizardState): { label: string; value: string;
   const rows: { label: string; value: string; mark: SummaryMark }[] = [{ label: "Mic", value: state.device ?? "Working", mark: "done" }]
   const volume = state.volume
   if (volume) {
-    if (volume.clipping) rows.push({ label: "Volume", value: "Too loud", mark: "warn" })
-    else if (volume.tooQuiet) rows.push({ label: "Volume", value: "Too quiet", mark: "warn" })
-    else rows.push({ label: "Volume", value: `${Math.round(volume.level * 100)}%`, mark: "done" })
+    const percent = `${Math.round(volume.level * 100)}%`
+    if (volume.clipping) rows.push({ label: "Volume", value: `${percent}, distorting`, mark: "warn" })
+    else if (volume.tooQuiet) rows.push({ label: "Volume", value: `${percent} (the most)`, mark: "warn" })
+    else rows.push({ label: "Volume", value: percent, mark: "done" })
   }
   if (state.sync?.kind === "skipped") rows.push({ label: "Sync", value: "Skipped", mark: "skipped" })
   else if (state.sync?.kind === "typical") rows.push({ label: "Sync", value: `Typical (${state.sync.ms} ms earlier)`, mark: "done" })

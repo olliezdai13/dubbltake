@@ -31,7 +31,7 @@ export interface MicWizardViewProps {
   litWords: number
   /** Sync step: how many chimes (speakers) or beats (headphones) have played. */
   beats: number
-  /** On the summary: the record-and-play-back test (MicTest). */
+  /** On the summary: a practice take, recorded and played back like one in the game (PracticeTake). */
   hearYourself?: ReactNode
   onChoose: (output: Output) => void
   onStart: () => void
@@ -210,7 +210,7 @@ function screenFor(p: MicWizardViewProps): Screen {
       if (state.phase === "result" && state.volume) {
         const words = describeVolume(state.volume)
         return {
-          title: volumeNeedsAttention(state.volume) ? "Check your mic" : "Volume set",
+          title: "Volume set",
           status: `${words.headline} ${words.detail}`.trim(),
           body: <Result headline={words.headline} detail={words.detail} warn={volumeNeedsAttention(state.volume)} />,
           actions: (
@@ -283,25 +283,7 @@ function screenFor(p: MicWizardViewProps): Screen {
             </dl>
             {p.hearYourself && (
               <div className="mw-hear">
-                <p className="mw-hear-title">Hear yourself</p>
-                {/* What the test does, as a picture: you speak, then it plays back. */}
-                <ol className="mw-hear-steps" aria-label="Record a line, then hear it played back">
-                  <li>
-                    <span className="mw-hear-step-icon is-record" aria-hidden>
-                      <Icon name="mic" size={18} />
-                    </span>
-                    Say a line
-                  </li>
-                  <li className="mw-hear-arrow" aria-hidden>
-                    <Icon name="next" size={16} />
-                  </li>
-                  <li>
-                    <span className="mw-hear-step-icon is-play" aria-hidden>
-                      <Icon name="volume" size={18} />
-                    </span>
-                    Hear it back
-                  </li>
-                </ol>
+                <p className="mw-hear-title">Try a practice take</p>
                 {p.hearYourself}
               </div>
             )}

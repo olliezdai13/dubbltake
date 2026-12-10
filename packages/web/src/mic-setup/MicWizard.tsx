@@ -6,9 +6,9 @@ import { micErrorMessage } from "../audio/mic-recorder"
 import { saveSyncOffsetMs } from "../audio/sync-offset"
 import { saveVoiceLevel } from "../audio/voice-level"
 import { CALIBRATION_CLICKS, CLAP_BEATS, DEFAULT_SYNC_OFFSET_MS } from "../audio/sync-offset"
-import { MicTest } from "../room/MicTest"
 import { MicSession, SessionClosed } from "./mic-session"
 import { MicWizardView } from "./MicWizardView"
+import { PracticeTake } from "./PracticeTake"
 import { advance, COUNT_WORDS, redo, WIZARD_START, type Output, type WizardState } from "./wizard-model"
 
 /** How long "Found your mic" shows before the volume step. */
@@ -216,7 +216,7 @@ export function MicWizard({ kicker, leaveLabel, source, onClose }: MicWizardProp
           meter={meter}
           litWords={litWords}
           beats={beats}
-          hearYourself={state.step === "done" ? <MicTest label="Record a line" /> : undefined}
+          hearYourself={state.step === "done" ? <PracticeTake /> : undefined}
           onChoose={checkMic}
           onStart={start}
           onNext={next}

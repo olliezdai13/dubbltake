@@ -563,38 +563,99 @@
   margin: 0;
   font-weight: 900;
 }
-/* Say a line -> Hear it back: what the test does, before anyone reads a word. */
-.mw-hear-steps {
-  display: flex;
-  align-items: center;
-  gap: 10px;
+/*
+ * The practice take: its timeline, like the dubbing desk's, with the line
+ * between two marks. The marks light up while it's time to talk, and a big
+ * 3-2-1 counts in over the timeline.
+ */
+.mw-practice {
+  display: grid;
+  gap: var(--space-2);
+}
+.mw-practice .voice-timeline {
+  --voice-lane-h: 56px;
   margin: 0;
-  padding: 0;
-  list-style: none;
-  font-size: 14px;
+  font-size: 12px;
   font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--c-paper-muted);
 }
-.mw-hear-steps li {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
+/* One lane, the player's own: no label needed. */
+.mw-practice .voice-timeline-labels {
+  display: none;
 }
-.mw-hear-step-icon {
+.mw-practice .voice-timeline-track {
+  border: 2px solid var(--c-ink);
+  border-radius: var(--radius-sm);
+  background: var(--c-navy);
+  color: var(--c-white);
+  overflow: hidden;
+}
+.mw-practice .voice-timeline-playhead {
+  z-index: 2;
+  background: var(--c-butter);
+}
+.mw-practice-line {
+  position: absolute;
+  top: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
-  border: 2px solid var(--c-ink);
-  border-radius: 50%;
+  border-inline: 3px solid var(--c-red);
+  transition:
+    background-color 0.15s,
+    border-color 0.15s;
 }
-.mw-hear-step-icon.is-record {
+.mw-practice-line.is-talk {
+  border-color: var(--c-mint);
+  background: color-mix(in srgb, var(--c-mint) 22%, transparent);
+}
+.mw-practice-mic {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
   background: var(--c-red);
   color: var(--c-white);
+  opacity: 0.85;
 }
-.mw-hear-step-icon.is-play {
+.mw-practice-line.is-talk .mw-practice-mic {
   background: var(--c-mint);
+  color: var(--c-ink);
+  opacity: 1;
+  animation: mw-practice-pulse 0.8s ease-in-out infinite alternate;
 }
-.mw-hear-arrow {
+@keyframes mw-practice-pulse {
+  to {
+    transform: scale(1.2);
+  }
+}
+.mw-practice-count {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
+  background: color-mix(in srgb, var(--c-navy) 70%, transparent);
+  color: var(--c-butter);
+  font-size: 40px;
+  line-height: 1;
+  animation: mw-pop 0.3s var(--ease-bounce);
+}
+.mw-practice-count.is-waiting {
+  opacity: 0.5;
+  animation: none;
+}
+.mw-practice-controls {
+  display: flex;
+  gap: 10px;
+}
+.mw-practice-error {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
   color: var(--c-paper-muted);
 }
 
@@ -617,7 +678,9 @@
   .mw-count-word.is-lit,
   .mw-click.is-on,
   .mw-beat.is-now,
-  .mw-cue.is-clap {
+  .mw-cue.is-clap,
+  .mw-practice-count,
+  .mw-practice-line.is-talk .mw-practice-mic {
     animation: none;
   }
   .mw-progress-step.is-now .mw-progress-dot {

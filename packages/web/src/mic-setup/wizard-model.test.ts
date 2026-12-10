@@ -66,13 +66,16 @@ describe("mic setup wizard", () => {
     expect(describeVolume({ level: 0.7, tooQuiet: false, clipping: false }).headline).toBe("We turned you down to 70%.")
   })
 
-  it("asks for a fix, and only that, when the mic is too quiet or too loud", () => {
+  it("says what it set even when the mic is too quiet, and to redo after turning it up", () => {
     const quiet = describeVolume({ level: 4, tooQuiet: true, clipping: false })
-    expect(quiet.headline).toBe("Your mic is too quiet.")
-    expect(`${quiet.headline} ${quiet.detail}`).not.toMatch(/turned|400%/)
-    expect(describeVolume({ level: 0.5, tooQuiet: false, clipping: true }).headline).toBe("Your mic is too loud.")
+    expect(quiet.headline).toBe("We turned you up to 400%, the most we can.")
+    expect(quiet.detail).toContain("Redo this step after")
+    expect(describeVolume({ level: 0.5, tooQuiet: false, clipping: true })).toEqual({
+      headline: "We turned you down to 50%.",
+      detail: "But your mic is distorting. Turn it down in your sound settings, then Redo.",
+    })
     const state = at({ step: "done", volume: { level: 4, tooQuiet: true, clipping: false } })
-    expect(summaryRows(state).find((r) => r.label === "Volume")).toEqual({ label: "Volume", value: "Too quiet", mark: "warn" })
+    expect(summaryRows(state).find((r) => r.label === "Volume")).toEqual({ label: "Volume", value: "400% (the most)", mark: "warn" })
   })
 
   it("redoes a step from its start screen, not straight into measuring", () => {

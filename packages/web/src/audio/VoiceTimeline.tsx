@@ -8,7 +8,7 @@
  * positioned element, so it can move every frame without redrawing.
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react"
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode, type RefObject } from "react"
 import type { AudioLayer } from "./scene-player"
 
 export interface TimelineLane {
@@ -23,6 +23,8 @@ interface Props {
   marks: { start: number; end: number }[]
   /** Scene time being heard, or null to hide the playhead. */
   playhead: number | null
+  /** Drawn over the track, under the playhead, e.g. cues positioned in % of the window. */
+  overlay?: ReactNode
 }
 
 /**
@@ -33,7 +35,7 @@ interface Props {
 const LANE_HEIGHT = 48
 const LANE_HEIGHT_CSS = `var(--voice-lane-h, ${LANE_HEIGHT}px)`
 
-export function VoiceTimeline({ window: view, lanes, marks, playhead }: Props) {
+export function VoiceTimeline({ window: view, lanes, marks, playhead, overlay }: Props) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const duration = view.end - view.start
   const size = useBoxSize(canvasRef)
@@ -108,6 +110,7 @@ export function VoiceTimeline({ window: view, lanes, marks, playhead }: Props) {
       </div>
       <div className="voice-timeline-track">
         <canvas ref={canvasRef} style={{ height: `calc(${LANE_HEIGHT_CSS} * var(--voice-lanes))` }} />
+        {overlay}
         {playheadPct !== null && playheadPct >= 0 && playheadPct <= 100 && (
           <div className="voice-timeline-playhead" style={{ left: `${playheadPct}%` }} />
         )}
