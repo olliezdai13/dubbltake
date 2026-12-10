@@ -46,8 +46,14 @@ const DOUBLE_UP_COST = 0.1
 /** The freshness of the scene just played; older plays climb evenly back towards 1. */
 const JUST_PLAYED = 0.3
 
-/** How well a scene's roles suit the room: 1 when everyone gets exactly one role. */
+/** A one-role scene in a room of two or more: one player dubs and everyone else watches. Never recommended there. */
+export function isSoloSceneForGroup(roles: number, players: number): boolean {
+  return roles === 1 && players >= 2
+}
+
+/** How well a scene's roles suit the room: 1 when everyone gets exactly one role, 0 for a solo scene in a group. */
 export function fitFor(roles: number, players: number): number {
+  if (isSoloSceneForGroup(roles, players)) return 0
   const fit = roles === players ? 1 : roles < players ? 1 - SPECTATOR_COST * (players - roles) : 1 - DOUBLE_UP_COST * (roles - players)
   return Math.min(1, Math.max(0, fit))
 }
@@ -95,7 +101,7 @@ function byScore<T extends RecScene>(scenes: readonly T[], ctx: RecContext, rank
   return scored.sort((a, b) => b.v - a.v).map((x) => x.s)
 }
 
-/** Every scene, best first: "Recommended" in All scenes. */
+/** Every scene, best first: "Recommended" in All scenes. Solo scenes in a group score 0, so they come last. */
 export function recommended<T extends RecScene>(scenes: readonly T[], ctx: RecContext, rec: Recommender = recommenderFor()): T[] {
   return byScore(scenes, ctx, (s) => rec.score(s, ctx))
 }
@@ -113,20 +119,22 @@ export function goodForPlayers<T extends RecScene>(scenes: readonly T[], ctx: Re
     ctx,
     rec,
   )
-  if (fits.length >= GOOD_FIT_MIN_COUNT || fits.length === scenes.length) return fits
+  // Backfilling never reaches for a solo scene.
+  const candidates = scenes.filter((s) => !isSoloSceneForGroup(s.roles, ctx.players))
+  if (fits.length >= GOOD_FIT_MIN_COUNT || fits.length === candidates.length) return fits
   const seen = new Set(fits)
   const rest = recommended(
-    scenes.filter((s) => !seen.has(s)),
+    candidates.filter((s) => !seen.has(s)),
     ctx,
     rec,
   )
   return [...fits, ...rest.slice(0, GOOD_FIT_MIN_COUNT - fits.length)]
 }
 
-/** The "Short, quick scenes" shelf: a minute or less, the least recently played first. */
+/** The "Short, quick scenes" shelf: a minute or less, the least recently played first. Not solo scenes, in a group. */
 export function quickScenes<T extends RecScene>(scenes: readonly T[], ctx: RecContext): T[] {
   return byScore(
-    scenes.filter((s) => s.durationMs <= QUICK_SCENE_MS),
+    scenes.filter((s) => s.durationMs <= QUICK_SCENE_MS && !isSoloSceneForGroup(s.roles, ctx.players)),
     ctx,
     (s) => freshnessOf(s.sceneHash, ctx.recent),
   )

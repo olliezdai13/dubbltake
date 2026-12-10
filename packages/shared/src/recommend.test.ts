@@ -4,6 +4,7 @@ import {
   freshnessOf,
   goodForPlayers,
   isGoodFit,
+  isSoloSceneForGroup,
   jitterOf,
   JITTER,
   mostVoted,
@@ -99,6 +100,37 @@ describe("shelves", () => {
   it("falls back to the active recommender for an unknown id", () => {
     expect(recommenderFor("nope").id).toBe(recommenderFor().id)
     expect(recommenderFor("fit-only").id).toBe("fit-only")
+  })
+})
+
+describe("solo scenes", () => {
+  const solo = scene("s", 1, 20_000)
+  const duo = scene("t", 2, 20_000)
+  const trio = scene("u", 3, 20_000)
+
+  it("are never recommended to a room of two or more", () => {
+    for (const players of [2, 3, 4, 8]) {
+      expect(isSoloSceneForGroup(1, players)).toBe(true)
+      expect(fitFor(1, players)).toBe(0)
+      expect(isGoodFit(1, players)).toBe(false)
+      expect(goodForPlayers([solo, duo, trio], ctx({ players }))).not.toContain(solo)
+      expect(quickScenes([solo, duo], ctx({ players }))).not.toContain(solo)
+    }
+    // Even when the backfill is short of scenes to show.
+    expect(goodForPlayers([solo, scene("v", 6)], ctx({ players: 2 }))).toEqual([scene("v", 6)])
+  })
+
+  it("come last in the Recommended order for a group, but stay listed", () => {
+    const order = recommended([solo, scene("w", 7), duo], ctx({ players: 2 }))
+    expect(order).toHaveLength(3)
+    expect(order.at(-1)).toBe(solo)
+  })
+
+  it("are a fine pick on your own", () => {
+    expect(isSoloSceneForGroup(1, 1)).toBe(false)
+    expect(fitFor(1, 1)).toBe(1)
+    expect(goodForPlayers([solo, duo], ctx({ players: 1 }))[0]).toBe(solo)
+    expect(quickScenes([solo], ctx({ players: 1 }))).toEqual([solo])
   })
 })
 
