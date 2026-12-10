@@ -601,11 +601,16 @@
   height: 26px;
   margin: 0 2px;
 }
+.mw-mictest-say {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--c-paper-muted);
+}
 .mw-mictest-word {
   position: absolute;
   bottom: 0;
-  display: grid;
-  place-items: end center;
+  translate: -50% 0;
   white-space: nowrap;
   font-size: 20px;
   line-height: 1;

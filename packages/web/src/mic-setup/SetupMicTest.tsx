@@ -50,10 +50,11 @@ export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: Setu
 
   return (
     <div className={`mw-mictest is-${phase.kind}`}>
-      {/* The words, over the timeline, each above its beat. */}
+      <p className="mw-mictest-say">Say &ldquo;one, two, three&rdquo; as each word lights up.</p>
+      {/* The words, over the timeline, each centred above its band. */}
       <div className="mw-mictest-words" aria-hidden>
         {TEST_WORDS.map((w, i) => (
-          <span key={w.word} className={`dt-display mw-mictest-word is-${states[i]}`} style={place(w)}>
+          <span key={w.word} className={`dt-display mw-mictest-word is-${states[i]}`} style={{ left: `${viewPercent((w.start + w.end) / 2)}%` }}>
             {w.word}
           </span>
         ))}
@@ -94,9 +95,7 @@ export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: Setu
             ? now.word
             : phase.kind === "playing"
               ? "Playing it back"
-              : phase.kind === "idle" && !take
-                ? "Press Record, then say one, two, three, each word as it lights up."
-                : ""}
+              : ""}
       </p>
       {phase.kind === "failed" && <p className="mw-mictest-error">{phase.message}</p>}
     </div>

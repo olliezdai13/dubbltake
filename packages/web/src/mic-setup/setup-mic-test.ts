@@ -36,11 +36,11 @@ export const TEST_VIEW: TimeRange = {
 /** The silent scene the take is recorded over: just long enough for the tail. */
 export const TEST_SCENE_SEC = TEST_VIEW.end
 
-/** The words to say, each on a beat a second apart: what to aim the voice at, in scene time. */
+/** The words to say, a second apart, each in a narrow band to aim the voice at, in scene time. */
 export const TEST_WORDS: readonly { word: string; start: number; end: number }[] = [
-  { word: "One", start: 0.7, end: 1.3 },
-  { word: "two", start: 1.7, end: 2.3 },
-  { word: "three", start: 2.7, end: 3.3 },
+  { word: "One", start: 0.85, end: 1.15 },
+  { word: "two", start: 1.85, end: 2.15 },
+  { word: "three", start: 2.85, end: 3.15 },
 ]
 
 /** A word, at a scene time: still to come, to say now, or said. */

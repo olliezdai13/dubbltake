@@ -15,8 +15,8 @@ function fakeTake(lateSec: number): MicTestRecording {
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) {
     const t = TEST_VIEW.start + i / rate
-    const word = TEST_WORDS.find((w) => t >= w.start + lateSec && t < w.end - 0.1 + lateSec)
-    const shape = word ? Math.sin((Math.PI * (t - word.start - lateSec)) / (word.end - 0.1 - word.start)) : 0.02
+    const word = TEST_WORDS.find((w) => t >= w.start + lateSec && t < w.end + lateSec)
+    const shape = word ? Math.sin((Math.PI * (t - word.start - lateSec)) / (word.end - word.start)) : 0.02
     data[i] = shape * Math.sin(i * 0.9)
   }
   return { buffer, sceneStart: TEST_VIEW.start }
@@ -28,7 +28,7 @@ const MIC_TESTS: { name: string; phase: MicTestPhase; take?: () => MicTestRecord
   { name: "Head", phase: { kind: "recording", sceneTime: 0.3 } },
   { name: "Saying two", phase: { kind: "recording", sceneTime: 1.9 } },
   { name: "On time", phase: { kind: "idle" }, take: () => fakeTake(0.02) },
-  { name: "Late", phase: { kind: "idle" }, take: () => fakeTake(0.35) },
+  { name: "Late", phase: { kind: "idle" }, take: () => fakeTake(0.25) },
   { name: "Playing", phase: { kind: "playing", sceneTime: 2.9 }, take: () => fakeTake(0.02) },
   { name: "Failed", phase: { kind: "failed", message: "Mic access was blocked." } },
 ]
