@@ -564,14 +564,14 @@
   font-weight: 900;
 }
 /*
- * The practice take: its timeline, like the dubbing desk's, with the line
+ * The mic test: its timeline, like the dubbing desk's, with the line
  * between two marks. The marks light up while it's time to talk.
  */
-.mw-practice {
+.mw-mictest {
   display: grid;
   gap: var(--space-2);
 }
-.mw-practice .voice-timeline {
+.mw-mictest .voice-timeline {
   --voice-lane-h: 56px;
   margin: 0;
   font-size: 12px;
@@ -581,21 +581,21 @@
   color: var(--c-paper-muted);
 }
 /* One lane, the player's own: no label needed. */
-.mw-practice .voice-timeline-labels {
+.mw-mictest .voice-timeline-labels {
   display: none;
 }
-.mw-practice .voice-timeline-track {
+.mw-mictest .voice-timeline-track {
   border: 2px solid var(--c-ink);
   border-radius: var(--radius-sm);
   background: var(--c-navy);
   color: var(--c-white);
   overflow: hidden;
 }
-.mw-practice .voice-timeline-playhead {
+.mw-mictest .voice-timeline-playhead {
   z-index: 2;
   background: var(--c-butter);
 }
-.mw-practice-line {
+.mw-mictest-line {
   position: absolute;
   top: 0;
   bottom: 0;
@@ -606,11 +606,11 @@
     background-color 0.15s,
     border-color 0.15s;
 }
-.mw-practice-line.is-talk {
+.mw-mictest-line.is-talk {
   border-color: var(--c-mint);
   background: color-mix(in srgb, var(--c-mint) 22%, transparent);
 }
-.mw-practice-mic {
+.mw-mictest-mic {
   display: grid;
   place-items: center;
   width: 32px;
@@ -620,22 +620,22 @@
   color: var(--c-white);
   opacity: 0.85;
 }
-.mw-practice-line.is-talk .mw-practice-mic {
+.mw-mictest-line.is-talk .mw-mictest-mic {
   background: var(--c-mint);
   color: var(--c-ink);
   opacity: 1;
-  animation: mw-practice-pulse 0.8s ease-in-out infinite alternate;
+  animation: mw-mictest-pulse 0.8s ease-in-out infinite alternate;
 }
-@keyframes mw-practice-pulse {
+@keyframes mw-mictest-pulse {
   to {
     transform: scale(1.2);
   }
 }
-.mw-practice-controls {
+.mw-mictest-controls {
   display: flex;
   gap: 10px;
 }
-.mw-practice-error {
+.mw-mictest-error {
   margin: 0;
   font-size: 14px;
   font-weight: 700;
@@ -662,7 +662,7 @@
   .mw-click.is-on,
   .mw-beat.is-now,
   .mw-cue.is-clap,
-  .mw-practice-line.is-talk .mw-practice-mic {
+  .mw-mictest-line.is-talk .mw-mictest-mic {
     animation: none;
   }
   .mw-progress-step.is-now .mw-progress-dot {

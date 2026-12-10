@@ -1,29 +1,29 @@
 import { useState } from "react"
 import { MicWizardView } from "../mic-setup/MicWizardView"
-import { PracticeTakeView, type PracticePhase, type PracticeRecording } from "../mic-setup/PracticeTake"
-import { PRACTICE_MARK, PRACTICE_VIEW } from "../mic-setup/practice-take"
+import { SetupMicTestView, type MicTestPhase, type MicTestRecording } from "../mic-setup/SetupMicTest"
+import { TEST_MARK, TEST_VIEW } from "../mic-setup/setup-mic-test"
 import { WIZARD_START, type WizardState } from "../mic-setup/wizard-model"
 import { Button } from "../ui"
 
 const MIC = "MacBook Pro Microphone"
 const ok = { level: 1.4, tooQuiet: false, clipping: false }
 
-/** A made-up practice take: a voice-like wobble from `lateSec` after the line's start to its end. */
-function fakeTake(lateSec: number): PracticeRecording {
+/** A made-up mic test recording: a voice-like wobble from `lateSec` after the line's start to its end. */
+function fakeTake(lateSec: number): MicTestRecording {
   const rate = 8000
-  const buffer = new AudioBuffer({ length: (PRACTICE_VIEW.end - PRACTICE_VIEW.start) * rate, sampleRate: rate })
+  const buffer = new AudioBuffer({ length: (TEST_VIEW.end - TEST_VIEW.start) * rate, sampleRate: rate })
   const data = buffer.getChannelData(0)
   for (let i = 0; i < data.length; i++) {
-    const t = PRACTICE_VIEW.start + i / rate
-    const on = t >= PRACTICE_MARK.start + lateSec && t < PRACTICE_MARK.end - 0.2 + lateSec
+    const t = TEST_VIEW.start + i / rate
+    const on = t >= TEST_MARK.start + lateSec && t < TEST_MARK.end - 0.2 + lateSec
     const syllables = Math.abs(Math.sin(t * 9)) * (0.6 + 0.4 * Math.sin(t * 2.3))
     data[i] = (on ? syllables : 0.02) * Math.sin(i * 0.9)
   }
-  return { buffer, sceneStart: PRACTICE_VIEW.start }
+  return { buffer, sceneStart: TEST_VIEW.start }
 }
 
-/** The practice take on the summary, in each of its states. */
-const PRACTICE: { name: string; phase: PracticePhase; take?: () => PracticeRecording }[] = [
+/** The mic test on the summary, in each of its states. */
+const MIC_TESTS: { name: string; phase: MicTestPhase; take?: () => MicTestRecording }[] = [
   { name: "Ready", phase: { kind: "idle" } },
   { name: "Head", phase: { kind: "recording", sceneTime: 0.3 } },
   { name: "Talk", phase: { kind: "recording", sceneTime: 1.6 } },
@@ -102,9 +102,9 @@ const SCREENS: { name: string; state: WizardState; meter?: number; litWords?: nu
 
 export function MicWizardGallery() {
   const [at, setAt] = useState(0)
-  const [practiceAt, setPracticeAt] = useState(0)
+  const [micTestAt, setMicTestAt] = useState(0)
   const screen = SCREENS[at]
-  const practice = PRACTICE[practiceAt]
+  const micTest = MIC_TESTS[micTestAt]
   const nothing = () => {}
   return (
     <div className="dt-sg-mw">
@@ -117,9 +117,9 @@ export function MicWizardGallery() {
       </div>
       {screen.state.step === "done" && (
         <div className="dt-sg-row">
-          {PRACTICE.map((p, i) => (
-            <Button key={p.name} size="sm" variant={i === practiceAt ? "butter" : "ghost"} onClick={() => setPracticeAt(i)}>
-              Practice: {p.name}
+          {MIC_TESTS.map((p, i) => (
+            <Button key={p.name} size="sm" variant={i === micTestAt ? "butter" : "ghost"} onClick={() => setMicTestAt(i)}>
+              Mic test: {p.name}
             </Button>
           ))}
         </div>
@@ -136,7 +136,7 @@ export function MicWizardGallery() {
             beats={screen.beats ?? 0}
             hearYourself={
               screen.state.step === "done" ? (
-                <PracticeTakeView phase={practice.phase} take={practice.take?.() ?? null} onRecord={nothing} onPlay={nothing} onStop={nothing} />
+                <SetupMicTestView phase={micTest.phase} take={micTest.take?.() ?? null} onRecord={nothing} onPlay={nothing} onStop={nothing} />
               ) : undefined
             }
             onChoose={nothing}

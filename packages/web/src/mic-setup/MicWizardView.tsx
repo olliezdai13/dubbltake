@@ -31,7 +31,7 @@ export interface MicWizardViewProps {
   litWords: number
   /** Sync step: how many chimes (speakers) or beats (headphones) have played. */
   beats: number
-  /** On the summary: a practice take, recorded and played back like one in the game (PracticeTake). */
+  /** On the summary: a mic test, recorded and played back like one in the game (SetupMicTest). */
   hearYourself?: ReactNode
   onChoose: (output: Output) => void
   onStart: () => void
@@ -283,7 +283,7 @@ function screenFor(p: MicWizardViewProps): Screen {
             </dl>
             {p.hearYourself && (
               <div className="mw-hear">
-                <p className="mw-hear-title">Try a practice take</p>
+                <p className="mw-hear-title">Test your mic</p>
                 {p.hearYourself}
               </div>
             )}

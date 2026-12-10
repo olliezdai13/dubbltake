@@ -9,58 +9,58 @@ import { resumeOnGesture } from "../audio/unlock-on-gesture"
 import { VoiceTimeline, type TimelineLane } from "../audio/VoiceTimeline"
 import { loadVoiceLevel } from "../audio/voice-level"
 import { Button, Icon } from "../ui"
-import { PRACTICE_LINE, PRACTICE_MARK, PRACTICE_SCENE_SEC, PRACTICE_VIEW, PRACTICE_WINDOW, practiceCue, viewPercent } from "./practice-take"
+import { TEST_LINE, TEST_MARK, TEST_SCENE_SEC, TEST_VIEW, TEST_WINDOW, micTestCue, viewPercent } from "./setup-mic-test"
 
-/** Where the practice take is: ready, opening the mic, counting in and recording, playing it back, or stuck. */
-export type PracticePhase =
+/** Where the mic test is: ready, opening the mic, recording, playing it back, or stuck. */
+export type MicTestPhase =
   | { kind: "idle" }
   | { kind: "opening" }
   | { kind: "recording"; sceneTime: number }
   | { kind: "playing"; sceneTime: number }
   | { kind: "failed"; message: string }
 
-/** A recorded practice take: the audio, and the scene time of its first sample. */
-export interface PracticeRecording {
+/** A recorded mic test: the audio, and the scene time of its first sample. */
+export interface MicTestRecording {
   buffer: AudioBuffer
   sceneStart: number
 }
 
-export interface PracticeTakeViewProps {
-  phase: PracticePhase
-  take: PracticeRecording | null
+export interface SetupMicTestViewProps {
+  phase: MicTestPhase
+  take: MicTestRecording | null
   onRecord: () => void
   onPlay: () => void
   onStop: () => void
 }
 
 /**
- * The practice take, drawn from its state alone so the styleguide can show
+ * The mic test, drawn from its state alone so the styleguide can show
  * it: the take's timeline with the line's start and end marks, the marks
  * lighting up while it's time to talk, and the take's waveform once
  * recorded, landing between the marks or not.
  */
-export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: PracticeTakeViewProps) {
+export function SetupMicTestView({ phase, take, onRecord, onPlay, onStop }: SetupMicTestViewProps) {
   const lanes = useMemo<TimelineLane[]>(() => [{ label: "You", layers: take ? [{ buffer: take.buffer, sceneOffset: take.sceneStart }] : [] }], [take])
   const recording = phase.kind === "recording" || phase.kind === "opening"
   const busy = recording || phase.kind === "playing"
-  const talking = phase.kind === "recording" && practiceCue(phase.sceneTime) === "talk"
+  const talking = phase.kind === "recording" && micTestCue(phase.sceneTime) === "talk"
   const playhead = phase.kind === "recording" || phase.kind === "playing" ? phase.sceneTime : null
-  const left = viewPercent(PRACTICE_MARK.start)
-  const width = viewPercent(PRACTICE_MARK.end) - left
+  const left = viewPercent(TEST_MARK.start)
+  const width = viewPercent(TEST_MARK.end) - left
 
   return (
-    <div className={`mw-practice is-${phase.kind}`}>
+    <div className={`mw-mictest is-${phase.kind}`}>
       <VoiceTimeline
-        window={PRACTICE_VIEW}
+        window={TEST_VIEW}
         lanes={lanes}
-        marks={[PRACTICE_MARK]}
+        marks={[TEST_MARK]}
         playhead={playhead}
         overlay={
           <>
             {/* The line: talk from its start mark to its end mark. */}
-            <div className={`mw-practice-line${talking ? " is-talk" : ""}`} style={{ left: `${left}%`, width: `${width}%` }} aria-hidden>
+            <div className={`mw-mictest-line${talking ? " is-talk" : ""}`} style={{ left: `${left}%`, width: `${width}%` }} aria-hidden>
               {(talking || (!take && !busy)) && (
-                <span className="mw-practice-mic">
+                <span className="mw-mictest-mic">
                   <Icon name="mic" size={18} />
                 </span>
               )}
@@ -68,7 +68,7 @@ export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: Prac
           </>
         }
       />
-      <div className="mw-practice-controls">
+      <div className="mw-mictest-controls">
         {busy ? (
           <Button variant="red" size="sm" icon="stop" onClick={onStop}>
             Stop
@@ -94,10 +94,10 @@ export function PracticeTakeView({ phase, take, onRecord, onPlay, onStop }: Prac
           : talking
               ? "Talk now"
               : phase.kind === "playing"
-                ? "Playing your take back"
+                ? "Playing it back"
                 : ""}
       </p>
-      {phase.kind === "failed" && <p className="mw-practice-error">{phase.message}</p>}
+      {phase.kind === "failed" && <p className="mw-mictest-error">{phase.message}</p>}
     </div>
   )
 }
@@ -111,13 +111,13 @@ interface Run {
 }
 
 /**
- * The practice take with its audio: recorded by the same TakeRecorder as a
+ * The mic test with its audio: recorded by the same TakeRecorder as a
  * take in the game, at the player's saved volume and timing, over a silent
  * scene, then played straight back. The mic is on only while recording.
  */
-export function PracticeTake() {
-  const [phase, setPhase] = useState<PracticePhase>({ kind: "idle" })
-  const [take, setTake] = useState<PracticeRecording | null>(null)
+export function SetupMicTest() {
+  const [phase, setPhase] = useState<MicTestPhase>({ kind: "idle" })
+  const [take, setTake] = useState<MicTestRecording | null>(null)
   const run = useRef<Run | null>(null)
 
   const endRun = (r: Run) => {
@@ -145,12 +145,12 @@ export function PracticeTake() {
   )
 
   const fail = (r: Run, e: unknown) => {
-    audioError("practice take: failed", e)
+    audioError("mic test: failed", e)
     if (run.current !== r) return
     setPhase({ kind: "failed", message: e instanceof DOMException ? micErrorMessage(e) : e instanceof Error ? e.message : "Couldn't record." })
   }
 
-  const playOn = async (r: Run, recording: PracticeRecording) => {
+  const playOn = async (r: Run, recording: MicTestRecording) => {
     const range = { start: recording.sceneStart, end: recording.sceneStart + recording.buffer.duration }
     const playback = await r.player.play(range, [{ buffer: recording.buffer, sceneOffset: recording.sceneStart }], {
       onProgress: (sceneTime) => run.current === r && setPhase({ kind: "playing", sceneTime }),
@@ -163,12 +163,12 @@ export function PracticeTake() {
     setTake(null)
     setPhase({ kind: "opening" })
     try {
-      const silence = r.ctx.createBuffer(1, Math.ceil(PRACTICE_SCENE_SEC * r.ctx.sampleRate), r.ctx.sampleRate)
+      const silence = r.ctx.createBuffer(1, Math.ceil(TEST_SCENE_SEC * r.ctx.sampleRate), r.ctx.sampleRate)
       const recorded = await r.recorder.record(
-        PRACTICE_LINE,
-        { noVoice: silence, voice: silence, durationSec: PRACTICE_SCENE_SEC },
+        TEST_LINE,
+        { noVoice: silence, voice: silence, durationSec: TEST_SCENE_SEC },
         {
-          window: PRACTICE_WINDOW,
+          window: TEST_WINDOW,
           manualOffsetMs: loadSyncOffsetMs(),
           voiceLevel: loadVoiceLevel(),
           onProgress: (sceneTime) => run.current === r && setPhase({ kind: "recording", sceneTime }),
@@ -211,5 +211,5 @@ export function PracticeTake() {
     setPhase({ kind: "idle" })
   }
 
-  return <PracticeTakeView phase={phase} take={take} onRecord={() => void record()} onPlay={() => void play()} onStop={stop} />
+  return <SetupMicTestView phase={phase} take={take} onRecord={() => void record()} onPlay={() => void play()} onStop={stop} />
 }
