@@ -56,7 +56,7 @@ Each round plays one scene. Solo skips the phases that need other players: a rou
 - **What a scene is:** A `.dubbl` package containing a video clip with dialogue stripped (music/SFX kept), optional source title, character roles, timed script lines, a thumbnail still, and optional rights metadata.
 - **Starter pack vs. custom scenes:**
   - **Starter scenes** are curated, rights-cleared scenes hosted statically and picked from the lobby's Scene library.
-  - **Custom scenes** are created locally in the desktop-only Scene Editor from a single video via in-browser AI voice separation, transcription, and speaker clustering (or reopened from an existing `.dubbl` file). Custom scenes persist in the player's browser storage (OPFS/IndexedDB) and are never uploaded to our servers.
+  - **Custom scenes** are created locally in the desktop-only Scene Editor from a single video, trimmed to the part wanted before processing (and again in the editor if needed), via in-browser AI voice separation, transcription, and speaker clustering (or reopened from an existing `.dubbl` file). Custom scenes persist in the player's browser storage (OPFS/IndexedDB) and are never uploaded to our servers.
 - **Room sharing & recommendations:** Before a game starts, all chosen scenes are synced to every player so the reveal plays immediately. Players can also browse and save custom scenes shared by others in the room (relayed via the host, content-addressed by hash so nothing downloads twice). Library shelves prioritize room player-count fit and scenes the local browser hasn't played recently. One-role (solo) scenes are only recommended to a player on their own, never to a room of two or more.
 - **Licensing & copyright policy:**
   - Starter scenes must be US and UK public domain, US-only public domain (`PD-US`, published on the owner's call and accepting it may have to come down), or openly licensed (`CC0`, `CC BY`, `CC BY-SA`, `CC BY-NC`, `CC BY-NC-SA`) with a recorded attribution/rights entry. No-derivatives (`ND`) licenses are never permitted because dubs are derivative works; non-commercial (`NC`) scenes are only allowed while the project remains non-commercial.
@@ -115,7 +115,7 @@ Each round plays one scene. Solo skips the phases that need other players: a rou
 - **New game modes:** Versus and Team Versus built on the existing shared engine, and an automated score that completes Solo.
 - **Networking & hosting:** A self-hostable signaling server with shorter room codes and room passwords, optional relay fallback for strict NATs/VPNs, and an extensible transport for server-hosted rooms.
 - **Host & room controls:** Host transfer (manual or automatic on disconnect) and kicking/moderation tools.
-- **Audio & editing:** Automated "closest to original" audio scoring, per-scene voice filters, video trimming, and optional larger speech models.
+- **Audio & editing:** Automated "closest to original" audio scoring, per-scene voice filters, and optional larger speech models.
 - **Polish & scale:** Hand-drawn avatar art set, room-wide scene recommendations, square-cropped thumbnails, public scene registry/versioning, spectator live engagement, localization, and accessibility.
 
 **Open design questions:**

@@ -12,6 +12,8 @@
  *    its line. 8. Click it again to deselect.
  * 9. Lock lines you're done with: they can't be selected, and you can draw
  *    new lines over them. 10. Or add a line at the playhead from the list.
+ * 11. Trim the scene to a part of itself: the video and stems are cut, and
+ *    the lines move with them (trim-model.ts). The file opened is untouched.
  *
  * Then export a.dubbl to host with, at a video quality (the video's own, or
  * lower): the video is made smaller only then, so the editor keeps the best
@@ -54,13 +56,15 @@ import { describeExportProblems, findExportProblems, hasExportProblems, type Cli
 import { ImportPanel } from "./ImportPanel"
 import { IntervalEditor, type PlayKind } from "./IntervalEditor"
 import { IntervalList } from "./IntervalList"
-import { exportDubbl, loadDubblFile, loadNewScene, type LocalScene } from "./load-scene"
+import { exportDubbl, loadDubblFile, loadNewScene, trimScene, type LocalScene } from "./load-scene"
 import { RightsPanel } from "./RightsPanel"
 import { draftFrom, finishRights, type RightsDraft } from "./rights"
 import { RoleBar } from "./RoleBar"
 import { SceneTimeline } from "./SceneTimeline"
 import { captureThumbnail } from "./thumbnail"
 import { formatTime } from "./timeline-model"
+import { TrimBar } from "./TrimBar"
+import { describeTrimEffect, initialTrim, isWholeVideo, trimLength, trimLines, trimThumbnailMs, type TrimRange } from "./trim-model"
 import "./editor.css"
 
 type Activity = { kind: "idle" } | { kind: "playing"; label: string }
@@ -99,6 +103,10 @@ export function Editor() {
   /** Where the thumbnail is taken from: the opened scene's, or 1 second in. */
   const [thumbnailMs, setThumbnailMs] = useState(0)
   const [focusRoleId, setFocusRoleId] = useState<string | null>(null)
+  /** The part to keep while the trim panel is open; null when it's closed. */
+  const [trimDraft, setTrimDraft] = useState<TrimRange | null>(null)
+  /** How far a trim being applied has got (0 to 1); null when none is. */
+  const [trimming, setTrimming] = useState<number | null>(null)
   /** The role the last new line got, so a run of lines by one character needs no picking. */
   const lastRoleRef = useRef<string | null>(null)
 
@@ -156,7 +164,7 @@ export function Editor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene])
 
-  const busy = activity.kind !== "idle"
+  const busy = activity.kind !== "idle" || trimming !== null
   const durationMs = scene?.media.original.durationMs ?? 0
   const selected = clips.find((c) => c.id === selectedId) ?? null
   const selectedNumber = selected ? clips.indexOf(selected) + 1 : 0
@@ -211,6 +219,7 @@ export function Editor() {
       setFocusRoleId(null)
       if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
       setLocked(new Set())
+      setTrimDraft(null)
       setExportStatus(null)
       setExportTried(false)
       setMessage(draft ? draft.summary : loaded.manifest ? `Opened "${loaded.title}" with ${loadedClips.length} lines.` : null)
@@ -348,6 +357,44 @@ export function Editor() {
       analytics.track("scene_saved", { auto_maker: autoMade, roles: clean.roles.length, lines: clean.clips.length })
     } catch (e) {
       setExportStatus({ kind: "failed", text: `Can't export: ${errorText(e)}` })
+    }
+  }
+
+  // --- Trimming ---
+
+  /**
+   * Cuts the open scene to the trim panel's range: a new video and stems, the
+   * lines moved to the new start (those outside it dropped) and the thumbnail
+   * kept if its frame is.
+   */
+  async function applyTrim() {
+    if (!scene || !trimDraft) return
+    const range = trimDraft
+    stop()
+    videoRef.current?.pause()
+    setTrimming(0)
+    try {
+      const trimmed = await trimScene(scene, range, getCtx(), (done) => setTrimming(done))
+      const { clips: kept, dropped } = trimLines(clips, range)
+      const fitted = kept.map((c) => clampClip(c, trimmed.media.original.durationMs))
+      const keptIds = new Set(fitted.map((c) => c.id))
+      // The cut video is a new encode, so what export can offer may have changed.
+      const videoSource = await readVideoSource(trimmed.media.original.bytes).catch(() => null)
+      const ceiling = videoSource ? qualityOf(videoSource, P2P_DELIVERY) : HIGHEST_QUALITY
+      setMaxQuality(ceiling)
+      setQuality((q) => (VIDEO_QUALITY_IDS.indexOf(q) > VIDEO_QUALITY_IDS.indexOf(ceiling) ? ceiling : q))
+      setScene(trimmed)
+      setClips(sortClips(fitted))
+      setLocked(new Set([...locked].filter((id) => keptIds.has(id))))
+      setSelectedId(null)
+      setThumbnailMs(trimThumbnailMs(thumbnailMs, range))
+      setTrimDraft(null)
+      setExportStatus(null)
+      setMessage(`Trimmed to ${formatTime(trimLength(range))}.${dropped ? ` Removed ${dropped} ${dropped === 1 ? "line" : "lines"} outside it.` : ""}`)
+    } catch (e) {
+      setMessage(`Couldn't trim the scene: ${errorText(e)}`)
+    } finally {
+      setTrimming(null)
     }
   }
 
@@ -580,10 +627,35 @@ export function Editor() {
         >
           No voices
         </Button>
+        <Button
+          variant="ghost"
+          size="sm"
+          icon="trim"
+          disabled={busy || trimDraft !== null}
+          onClick={() => setTrimDraft(initialTrim(durationMs))}
+          title="Cut the scene down to part of its video"
+        >
+          Trim
+        </Button>
         <Clock now={now} durationMs={durationMs} />
         {message && <span className="ed-message">{message}</span>}
         <span className="ed-hint">Space to play, Esc to deselect</span>
       </div>
+
+      {trimDraft && (
+        <TrimPanel
+          durationMs={durationMs}
+          value={trimDraft}
+          effect={describeTrimEffect(trimLines(clips, trimDraft))}
+          progress={trimming}
+          disabled={activity.kind !== "idle"}
+          onChange={setTrimDraft}
+          onSeek={seek}
+          now={now}
+          onApply={() => void applyTrim()}
+          onCancel={() => setTrimDraft(null)}
+        />
+      )}
 
       <SceneTimeline
         durationMs={durationMs}
@@ -628,6 +700,59 @@ export function Editor() {
 
       <RightsPanel value={rights} onChange={setRights} disabled={exportStatus?.kind === "working"} />
     </div>
+  )
+}
+
+/** Trimming an open scene: pick the part to keep, see what happens to the lines, then trim. */
+function TrimPanel({
+  durationMs,
+  value,
+  effect,
+  progress,
+  disabled,
+  onChange,
+  onSeek,
+  now,
+  onApply,
+  onCancel,
+}: {
+  durationMs: number
+  value: TrimRange
+  /** What the trim does to the lines (describeTrimEffect). */
+  effect: string
+  /** How far the trim being applied has got, or null. */
+  progress: number | null
+  disabled: boolean
+  onChange: (range: TrimRange) => void
+  onSeek: (ms: number) => void
+  now: () => number
+  onApply: () => void
+  onCancel: () => void
+}) {
+  const working = progress !== null
+  const whole = isWholeVideo(value, durationMs)
+  return (
+    <section className="ed-trim-panel" aria-label="Trim the scene">
+      <div className="ed-trim-panel-head">
+        <span className="ed-trim-panel-title">
+          <Icon name="trim" size={18} /> Trim the scene
+        </span>
+        <span className="ed-trim-panel-note">
+          {working
+            ? `Trimming... ${Math.round(progress * 100)}%`
+            : `Only the part you keep is saved. ${effect || "Every line is kept."} A trim can't be undone.`}
+        </span>
+      </div>
+      <TrimBar durationMs={durationMs} value={value} onChange={onChange} onSeek={onSeek} now={now} disabled={disabled || working} />
+      <div className="ed-trim-panel-actions">
+        <Button variant="ghost" size="sm" onClick={onCancel} disabled={working}>
+          Cancel
+        </Button>
+        <Button variant="mint" size="sm" icon="trim" onClick={onApply} disabled={disabled || working || whole} title={whole ? "Move a handle to choose the part to keep" : undefined}>
+          Trim scene
+        </Button>
+      </div>
+    </section>
   )
 }
 
