@@ -47,7 +47,7 @@ import { useTrackOnMount } from "../analytics/hooks"
 import { ScenePlayer, type AudioLayer } from "../audio/scene-player"
 import { fileBaseName } from "../files/file-name"
 import { saveDubbl } from "../files/save-file"
-import { Button, Icon } from "../ui"
+import { Button, Icon, StableLabel } from "../ui"
 import { clampClip, newClipRange } from "./clip-bounds"
 import { detectSpeech, mixToMono } from "./detect-speech"
 import { compressVideo, readVideoSource } from "./convert-media"
@@ -76,6 +76,7 @@ const ROLE_COLORS = ["#ffd166", "#06d6a0", "#ff8fa3", "#8ecdf8", "#c9a7ff", "#ff
 const NO_ROLE_COLOR = "#a8aec2"
 /** A line added from the list is this long, to be adjusted. */
 const ADDED_LINE_MS = 2000
+const TRANSPORT_LABELS = ["Play", "Pause", "Stop"] as const
 const HIGHEST_QUALITY = VIDEO_QUALITY_IDS[VIDEO_QUALITY_IDS.length - 1]
 
 export function Editor() {
@@ -616,15 +617,16 @@ export function Editor() {
       </div>
 
       <div className="ed-transport">
-        {playing ? (
-          <Button variant="red" size="sm" icon="stop" onClick={stop}>
-            Stop
-          </Button>
-        ) : (
-          <Button variant="mint" size="sm" icon={videoPlaying ? "pause" : "play"} onClick={togglePlay} disabled={trimRunning}>
-            {videoPlaying ? "Pause" : "Play"}
-          </Button>
-        )}
+        {/* One button whose label keeps its width, so the controls beside it don't shift. */}
+        <Button
+          variant={playing ? "red" : "mint"}
+          size="sm"
+          icon={playing ? "stop" : videoPlaying ? "pause" : "play"}
+          onClick={playing ? stop : togglePlay}
+          disabled={!playing && trimRunning}
+        >
+          <StableLabel current={playing ? "Stop" : videoPlaying ? "Pause" : "Play"} labels={TRANSPORT_LABELS} />
+        </Button>
         <Button
           variant="ghost"
           size="sm"

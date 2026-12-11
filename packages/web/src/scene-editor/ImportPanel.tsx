@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
 import { DUBBL_EXTENSION, NEW_SCENE_MAX_DURATION_MS, oneLine, TEXT_LIMITS } from "@dubbltake/shared"
-import { Button, Icon } from "../ui"
+import { Button, Icon, StableLabel } from "../ui"
 import { makeAutoScene, type AutoSceneDraft, type AutoStep } from "./auto/auto-scene"
 import {
   classifyLauncherFile,
@@ -341,6 +341,8 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
  * The staged video: its name, size and length with quick file controls, then
  * a preview to trim it on. Only the part kept is processed and saved.
  */
+const PLAY_LABELS = ["Play", "Pause"] as const
+
 function StagedVideo({
   file,
   trim,
@@ -464,7 +466,7 @@ function StagedVideo({
           {trim && (
             <div className="ed-staged-trim">
               <Button variant="mint" size="sm" icon={playing ? "pause" : "play"} disabled={disabled} onClick={togglePlay}>
-                {playing ? "Pause" : "Play"}
+                <StableLabel current={playing ? "Pause" : "Play"} labels={PLAY_LABELS} />
               </Button>
               <TrimBar durationMs={trim.durationMs} value={trim.range} onChange={onTrim} onSeek={seek} now={now} disabled={disabled} fineTune />
             </div>
