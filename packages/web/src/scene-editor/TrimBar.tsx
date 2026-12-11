@@ -3,7 +3,9 @@
  * handle at each end of the kept part. Used before processing (the launcher)
  * and on an open scene (the editor).
  *
- * - Drag a handle to move that edge; the video shows the frame there.
+ * - Drag a handle to move that edge; the video shows the frame there. With
+ *   the part kept as long as a scene may be, dragging a handle outward
+ *   moves the whole part (when zoomed, the scrolling window carries it).
  * - Drag the kept part between the handles to move it whole, same length.
  * - Click the bar to look at that moment.
  * - A ruler under the bar marks the time, finer when zoomed.

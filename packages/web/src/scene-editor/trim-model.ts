@@ -3,7 +3,8 @@
  * launcher) or once it's open (the editor). Pure, so the rules are tested:
  *
  * - A trim is a start and end in the video, at least MIN_TRIM_MS apart and no
- *   longer than a scene may be.
+ *   longer than a scene may be. Dragging an edge past the longest pushes the
+ *   other edge along.
  * - After a trim the scene starts at 0: lines move back by the trim's start.
  *   A line crossing an edge is shortened to fit; one left shorter than
  *   MIN_KEPT_LINE_MS, or outside the trim altogether, is dropped.
@@ -33,7 +34,9 @@ export function initialTrim(durationMs: number, maxMs = MAX_TRIM_MS): TrimRange 
 /**
  * `range` made valid for a video `durationMs` long: inside it, at least
  * MIN_TRIM_MS (or the whole video, if shorter) and at most `maxMs`. `moved`
- * says which edge the user is dragging, so that's the one that gives way.
+ * says which edge the user is dragging: it gives way when the edges get too
+ * close, and pushes the other edge along when they get too far apart, so a
+ * trim at its longest moves whole rather than getting stuck.
  */
 export function clampTrim(range: TrimRange, durationMs: number, moved: "start" | "end" = "end", maxMs = MAX_TRIM_MS): TrimRange {
   const total = Math.max(0, Math.round(durationMs))
@@ -43,10 +46,13 @@ export function clampTrim(range: TrimRange, durationMs: number, moved: "start" |
   let startMs = within(range.startMs)
   let endMs = within(range.endMs)
   if (moved === "start") {
-    startMs = Math.min(Math.max(startMs, endMs - max), endMs - min)
+    // Past the longest trim, the start pushes the end along: the whole part moves.
+    if (endMs - startMs > max) endMs = startMs + max
+    startMs = Math.min(startMs, endMs - min)
     if (startMs < 0) [startMs, endMs] = [0, min]
   } else {
-    endMs = Math.max(Math.min(endMs, startMs + max), startMs + min)
+    if (endMs - startMs > max) startMs = endMs - max
+    endMs = Math.max(endMs, startMs + min)
     if (endMs > total) [startMs, endMs] = [total - min, total]
   }
   return { startMs, endMs }

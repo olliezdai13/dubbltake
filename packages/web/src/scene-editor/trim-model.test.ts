@@ -33,8 +33,15 @@ describe("clampTrim", () => {
   })
 
   it("never lets a trim run longer than a scene may be", () => {
-    expect(clampTrim({ startMs: 0, endMs: 800_000 }, 900_000, "end", 600_000)).toEqual({ startMs: 0, endMs: 600_000 })
-    expect(clampTrim({ startMs: 100_000, endMs: 800_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 200_000, endMs: 800_000 })
+    expect(clampTrim({ startMs: 0, endMs: 800_000 }, 900_000, "end", 600_000)).toEqual({ startMs: 200_000, endMs: 800_000 })
+    expect(clampTrim({ startMs: 100_000, endMs: 800_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 100_000, endMs: 700_000 })
+  })
+
+  it("moves a trim at its longest whole when an edge is dragged on, and stops at the ends of the video", () => {
+    expect(clampTrim({ startMs: 100_000, endMs: 750_000 }, 900_000, "end", 600_000)).toEqual({ startMs: 150_000, endMs: 750_000 })
+    expect(clampTrim({ startMs: 50_000, endMs: 700_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 50_000, endMs: 650_000 })
+    expect(clampTrim({ startMs: 300_000, endMs: 950_000 }, 900_000, "end", 600_000)).toEqual({ startMs: 300_000, endMs: 900_000 })
+    expect(clampTrim({ startMs: -50_000, endMs: 600_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 0, endMs: 600_000 })
   })
 
   it("allows a video shorter than the shortest trim to be kept whole", () => {
