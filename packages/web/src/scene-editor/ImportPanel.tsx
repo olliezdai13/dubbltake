@@ -26,7 +26,7 @@ import { ProcessingCard } from "./ProcessingCard"
 import { SpeakerPicker } from "./SpeakerPicker"
 import { useSpaceToPlay } from "./space-to-play"
 import { TrimBar } from "./TrimBar"
-import { initialTrim, isWholeVideo, MAX_TRIM_MS, MIN_TRIM_MS, tooShortMessage, trimLength, trimProblem, type TrimRange } from "./trim-model"
+import { initialTrim, isWholeVideo, MAX_TRIM_MS, MIN_TRIM_MS, tooShortMessage, trimProblem, type TrimRange } from "./trim-model"
 
 interface ImportPanelProps {
   /** Shown when opening a .dubbl or loading a freshly built scene fails. */
@@ -317,7 +317,7 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
                     title={stagedProblem ?? undefined}
                     onClick={() => void startVideo(view.file, speakers, stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? stagedTrim.range : null)}
                   >
-                    {stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? `Create scene from ${formatElapsed(Math.round(trimLength(stagedTrim.range) / 1000))}` : "Create scene"}
+                    Create scene
                   </Button>
                 </div>
               </section>
