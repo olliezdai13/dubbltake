@@ -6,6 +6,7 @@
 
 import type { Action } from "./actions.js"
 import { emptyGame, LOBBY_TIMING, MAX_SCENES, type GameSettings, type GameState, type Player } from "./game-state.js"
+import { defaultDubbingTime, fitModeForPlayers, isPlayableMode, isSolo, modeFitsPlayers, type GameMode } from "./modes.js"
 import { addScores } from "./scoring.js"
 import { withoutVoter, withVote } from "./scene-votes.js"
 
@@ -16,8 +17,11 @@ export const MAX_REACTION_HISTORY = 30
 
 export function reduce(state: GameState, action: Action): GameState {
   switch (action.type) {
-    case "JOIN_LOBBY":
-      return { ...state, players: [...state.players, action.player] }
+    case "JOIN_LOBBY": {
+      const players = [...state.players, action.player]
+      const settings = state.phase === "lobby" ? settingsForLobbyPlayers(state.settings, players.length) : state.settings
+      return { ...state, players, settings }
+    }
 
     case "PLAYER_REJOINED":
       return {
@@ -33,9 +37,12 @@ export function reduce(state: GameState, action: Action): GameState {
       const without = <T>(ballots: Record<string, T>) =>
         Object.fromEntries(Object.entries(ballots).filter(([id]) => id !== action.playerId))
       const drop = (ids: string[]) => ids.filter((id) => id !== action.playerId)
+      const players = state.players.filter((p) => p.id !== action.playerId)
+      const settings = state.phase === "lobby" ? settingsForLobbyPlayers(state.settings, players.length) : state.settings
       return {
         ...state,
-        players: state.players.filter((p) => p.id !== action.playerId),
+        players,
+        settings,
         sceneVotes: withoutVoter(state.sceneVotes, action.playerId),
         roleVote: state.roleVote && { ...state.roleVote, ballots: without(state.roleVote.ballots) },
         watch: state.watch && { ...state.watch, skipVotes: drop(state.watch.skipVotes) },
@@ -44,24 +51,31 @@ export function reduce(state: GameState, action: Action): GameState {
       }
     }
 
-    case "PLAYER_LEFT":
+    case "PLAYER_LEFT": {
       // A dropped connection. In the lobby they're simply gone. Mid-game
       // they stay listed (their roles and takes still matter), just marked
       // disconnected, so they can re-join.
+      const inLobby = state.phase === "lobby"
+      const players = inLobby
+        ? state.players.filter((p) => p.id !== action.playerId)
+        : state.players.map((p) => (p.id === action.playerId ? { ...p, connected: false } : p))
       return {
         ...state,
-        sceneVotes: state.phase === "lobby" ? withoutVoter(state.sceneVotes, action.playerId) : state.sceneVotes,
-        players:
-          state.phase === "lobby"
-            ? state.players.filter((p) => p.id !== action.playerId)
-            : state.players.map((p) => (p.id === action.playerId ? { ...p, connected: false } : p)),
+        sceneVotes: inLobby ? withoutVoter(state.sceneVotes, action.playerId) : state.sceneVotes,
+        players,
+        settings: inLobby ? settingsForLobbyPlayers(state.settings, players.length) : state.settings,
       }
+    }
 
     case "SEND_CHAT":
       return { ...state, chat: [...state.chat, action.message].slice(-MAX_CHAT_HISTORY) }
 
     case "UPDATE_SETTINGS": {
-      const settings: GameSettings = { ...state.settings, ...action.settings }
+      const mode = action.settings.mode
+      // Validation already refuses a mode that isn't playable or doesn't fit the room; the reducer keeps the rule too.
+      if (mode !== undefined && (!isPlayableMode(mode) || !modeFitsPlayers(mode, state.players.length))) return state
+      const base = mode !== undefined && mode !== state.settings.mode ? withMode(state.settings, mode) : state.settings
+      const settings: GameSettings = { ...base, ...action.settings }
       // Validation already refuses a longer list; the reducer keeps the cap too.
       if (settings.scenes.length > MAX_SCENES) settings.scenes = settings.scenes.slice(0, MAX_SCENES)
       return { ...state, settings, players: state.players.map((p) => ({ ...p, scenes: sceneStatuses(p, settings) })) }
@@ -198,16 +212,31 @@ export function reduce(state: GameState, action: Action): GameState {
       return { ...state, final: { ...state.final, ready: action.ready ? [...others, action.playerId] : others } }
     }
 
-    case "RETURN_TO_LOBBY":
-      // Players who dropped are gone, as they would be from a lobby. The scenes and settings stay.
+    case "RETURN_TO_LOBBY": {
+      // Players who dropped are gone, as they would be from a lobby. The scenes and settings stay,
+      // adjusting the mode if the remaining players no longer fit it.
+      const players = state.players.filter((p) => p.connected)
       return {
         ...state,
         ...emptyGame(),
         phase: "lobby",
         phaseTiming: LOBBY_TIMING,
-        players: state.players.filter((p) => p.connected),
+        players,
+        settings: settingsForLobbyPlayers(state.settings, players.length),
       }
+    }
   }
+}
+
+function settingsForLobbyPlayers(settings: GameSettings, playerCount: number): GameSettings {
+  const mode = fitModeForPlayers(settings.mode, playerCount)
+  return mode === settings.mode ? settings : withMode(settings, mode)
+}
+
+/** Switches mode, resetting recording time to the new mode's default when moving between Solo and group modes. */
+function withMode(settings: GameSettings, mode: GameMode): GameSettings {
+  const dubbingTime = isSolo(mode) === isSolo(settings.mode) ? settings.dubbingTime : defaultDubbingTime(mode)
+  return { ...settings, mode, dubbingTime }
 }
 
 /** The round in progress, cleared, between rounds. */

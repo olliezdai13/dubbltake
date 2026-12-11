@@ -141,8 +141,6 @@ describe("a whole game", () => {
     })
     host = { name: "Hosty", join, client: room.client, ...revealFor(room.client) }
     await network.flush()
-    // A new room starts in Solo; these games are for a group.
-    await send(host, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } })
   })
 
   /** Runs the host's phase timer, as if its time had come. */
@@ -387,7 +385,6 @@ describe("a whole game", () => {
     await room.openScene(packDubbl(pkg))
     await room.openScene(packDubbl(pkg2))
     await network.flush()
-    await send(host, { type: "UPDATE_SETTINGS", settings: { mode: "solo" } })
     expect(state().settings.mode).toBe("solo")
     await send(host, { type: "START_GAME" })
 

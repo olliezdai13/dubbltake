@@ -146,9 +146,8 @@ export class MockGame {
     this.random = seededRandom(seed)
     let state: GameState = createInitialState()
     for (const player of players) state = reduce(state, { type: "JOIN_LOBBY", player })
-    // A new room starts in Solo; mocks with a group play Collaborate unless they say otherwise.
-    const mode = players.length > 1 ? "collaborate" : state.settings.mode
-    state = reduce(state, { type: "UPDATE_SETTINGS", settings: { mode, ...settings, scenes: scenes.map((s) => s.selected) } })
+    // Joining a 2nd player switches the lobby from Solo to Collaborate automatically.
+    state = reduce(state, { type: "UPDATE_SETTINGS", settings: { ...settings, scenes: scenes.map((s) => s.selected) } })
     this.state = state
   }
 

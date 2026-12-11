@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react"
 import {
-  DEFAULT_SETTINGS,
   GAME_MODES,
   isSolo,
   MODES,
@@ -15,7 +14,7 @@ import {
 import { useClientView } from "../networking/use-game"
 import { Button, Icon, Wordmark } from "../ui"
 import { LastGameDubs } from "./lobby/LastGameDubs"
-import { describeBlocker } from "./lobby/lobby-model"
+import { describeBlocker, modeUnfitReason } from "./lobby/lobby-model"
 import { LobbyIcon } from "./lobby/lobby-icons"
 import { SceneList } from "./lobby/SceneList"
 import type { SceneBrowserActions } from "./lobby/browser/SceneBrowser"
@@ -65,7 +64,7 @@ export function Lobby({ client, state, ownId, submit, scenes, onAddScene, onRetr
         <h2 className="lb-logo">
           <Wordmark size="md" />
         </h2>
-        <SetupTabs settings={settings} edit={edit} update={update} />
+        <SetupTabs settings={settings} players={state.players.length} edit={edit} update={update} />
       </header>
 
       <SceneList
@@ -153,13 +152,17 @@ const RECORDING_OPTIONS = [
   { value: "timed", label: "Timed", icon: <LobbyIcon name="stopwatch" size={16} />, hint: "Record before time runs out" },
   { value: "untimed", label: "Untimed", icon: <LobbyIcon name="infinity" size={16} />, hint: "Finish when you're ready" },
 ] as const
-const TIMED_DUBBING: DubbingTime = DEFAULT_SETTINGS.dubbingTime
+const TIMED_DUBBING: DubbingTime = "normal"
 
 interface SettingsProps {
   settings: GameSettings
   /** The host's change handler, or null for everyone else (shown, not editable). */
   edit: <T>(fn: (value: T) => void) => ((value: T) => void) | null
   update: (change: Partial<GameSettings>) => void
+}
+
+interface SetupTabsProps extends SettingsProps {
+  players: number
 }
 
 type SetupTab = "mode" | "settings"
@@ -175,7 +178,7 @@ const SETUP_TABS: { id: SetupTab; label: string }[] = [
  * the larger of the two and flipping tabs never moves anything around it.
  * It opens on Game Mode every time; each player flips it for themselves.
  */
-function SetupTabs({ settings, edit, update }: SettingsProps) {
+function SetupTabs({ settings, players, edit, update }: SetupTabsProps) {
   const [tab, setTab] = useState<SetupTab>("mode")
   const tabs = useRef<(HTMLButtonElement | null)[]>([])
 
@@ -219,7 +222,7 @@ function SetupTabs({ settings, edit, update }: SettingsProps) {
           className={`lb-pane${tab === "mode" ? " is-shown" : ""}`}
           inert={tab !== "mode"}
         >
-          <ModePicker value={settings.mode} onChange={edit((mode: GameMode) => update({ mode }))} />
+          <ModePicker value={settings.mode} players={players} onChange={edit((mode: GameMode) => update({ mode }))} />
         </div>
         <div
           role="tabpanel"
@@ -290,13 +293,15 @@ function playerRange(info: { minPlayers: number; maxPlayers: number }): string {
   return `${playerCount(info)} player${info.maxPlayers === 1 ? "" : "s"}`
 }
 
-/** Every mode in one row, with the ones still to come greyed out and marked WIP. */
-function ModePicker({ value, onChange }: { value: GameMode; onChange: ((mode: GameMode) => void) | null }) {
+/** Every mode in one row, greying out modes still to come (WIP) and modes that don't fit the room's player count. */
+function ModePicker({ value, players, onChange }: { value: GameMode; players: number; onChange: ((mode: GameMode) => void) | null }) {
   return (
     <div className={`lb-modes${onChange ? "" : " is-readonly"}`} role="radiogroup" aria-label="Game Mode" aria-readonly={!onChange}>
       {GAME_MODES.map((mode) => {
         const info = MODES[mode]
         const on = mode === value
+        const unfit = modeUnfitReason(mode, players)
+        const disabled = !info.available || (unfit !== null && !on) || (!onChange && !on)
         return (
           <button
             key={mode}
@@ -304,19 +309,23 @@ function ModePicker({ value, onChange }: { value: GameMode; onChange: ((mode: Ga
             role="radio"
             aria-checked={on}
             className={`lb-mode${on ? " is-on" : ""}`}
-            disabled={!info.available || (!onChange && !on)}
-            title={info.available ? undefined : "Coming in a future update"}
-            onClick={() => onChange && !on && onChange(mode)}
+            disabled={disabled}
+            title={unfit ?? (info.available ? undefined : "Coming in a future update")}
+            onClick={() => onChange && !on && !unfit && onChange(mode)}
           >
             <span className="lb-mode-emoji" aria-hidden="true">
               {MODE_EMOJI[mode]}
             </span>
             <span className="lb-mode-text">
               <span className="lb-mode-name">{info.name}</span>
-              <span className="lb-mode-players" aria-label={playerRange(info)}>
-                {playerCount(info)}
-                <LobbyIcon name="people" size={12} />
-              </span>
+              {unfit ? (
+                <span className="lb-mode-players is-reason">{unfit}</span>
+              ) : (
+                <span className="lb-mode-players" aria-label={playerRange(info)}>
+                  {playerCount(info)}
+                  <LobbyIcon name="people" size={12} />
+                </span>
+              )}
             </span>
             {!info.available && <span className="lb-mode-wip">WIP</span>}
           </button>

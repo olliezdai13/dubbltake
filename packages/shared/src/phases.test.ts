@@ -29,7 +29,7 @@ function lobby(overrides: Partial<GameState["settings"]> = {}): GameState {
   return {
     ...initial,
     players: [testPlayer("p1", { isHost: true }), testPlayer("p2"), testPlayer("p3")],
-    settings: { ...initial.settings, mode: "collaborate", scenes: [sceneA, sceneB], ...overrides },
+    settings: { ...initial.settings, mode: "collaborate", dubbingTime: "normal", scenes: [sceneA, sceneB], ...overrides },
   }
 }
 
@@ -379,7 +379,7 @@ describe("Solo's wrap after dubbing", () => {
   })
 
   it("wraps when time runs out too, with no grace period, as the one player's takes are already in", () => {
-    const state = dubbing()
+    const state = enter(enter(soloLobby({ dubbingTime: "normal" }), "watching"))
     expect(phaseTimerAt(state)).toBe(state.phaseTiming.endsAt)
     expect(wrapUpPhase(state, state.phaseTiming.endsAt!, () => 0)).toEqual([{ type: "WRAP_DUBBING", endsAt: state.phaseTiming.endsAt! + LEAD_IN_MS.splash }])
   })
@@ -393,8 +393,8 @@ describe("Solo's wrap after dubbing", () => {
 })
 
 describe("Untimed dubbing", () => {
-  it("gives Solo dubbing no deadline, so it lasts until the player is done", () => {
-    const state = enter(enter(soloLobby({ dubbingTime: "unlimited" }), "watching"))
+  it("gives Solo dubbing no deadline by default, so it lasts until the player is done", () => {
+    const state = enter(enter(soloLobby(), "watching"))
     expect(state.phase).toBe("dubbing")
     expect(state.phaseTiming).toEqual({ enteredAt: NOW, startsAt: NOW + PHASE_LEAD_IN_MS.dubbing, endsAt: null })
     expect(phaseDone(state)).toBe(false)
@@ -414,10 +414,13 @@ describe("Untimed dubbing", () => {
     expect(phaseDone(state)).toBe(true)
   })
 
-  it("is kept in every mode", () => {
-    const solo = reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { mode: "solo", dubbingTime: "unlimited" } })
-    expect(solo.settings.dubbingTime).toBe("unlimited")
-    expect(reduce(solo, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate" } }).settings.dubbingTime).toBe("unlimited")
-    expect(reduce(lobby(), { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } }).settings.dubbingTime).toBe("unlimited")
+  it("defaults to untimed in Solo and timed in Collaborate, and can be toggled in both", () => {
+    const solo = reduce(createInitialState(), { type: "JOIN_LOBBY", player: testPlayer("p1", { isHost: true }) })
+    expect(solo.settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+    expect(reduce(solo, { type: "UPDATE_SETTINGS", settings: { dubbingTime: "normal" } }).settings.dubbingTime).toBe("normal")
+    const group = reduce(solo, { type: "JOIN_LOBBY", player: testPlayer("p2") })
+    expect(group.settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+    expect(reduce(group, { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } }).settings.dubbingTime).toBe("unlimited")
+    expect(reduce(group, { type: "LEAVE_ROOM", playerId: "p2" }).settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
   })
 })

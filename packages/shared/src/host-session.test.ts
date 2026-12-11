@@ -269,6 +269,33 @@ describe("HostSession", () => {
       expect(state().settings).toMatchObject({ mode: "collaborate", roleAssignment: "random", pace: "fast", dubbingTime: "relaxed" })
     })
 
+    it("switches from Solo to Collaborate when a 2nd player joins, and back to Solo when alone again", () => {
+      expect(state().settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+      joinPeer("p1")
+      expect(state().settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+      transport.simulateDisconnect("p1")
+      expect(state().settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+      joinPeer("p2")
+      expect(state().settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+      as("p2", { type: "LEAVE_ROOM" })
+      expect(state().settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+    })
+
+    it("rejects a mode that doesn't fit the room's player count", () => {
+      // Alone: Collaborate doesn't fit.
+      const beforeAlone = state()
+      as(HOST, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate", pace: "fast" } })
+      expect(state()).toBe(beforeAlone)
+      expect(transport.sentLog).toEqual([])
+
+      // Two players: Solo doesn't fit.
+      joinPeer("p1")
+      const beforeGroup = state()
+      as(HOST, { type: "UPDATE_SETTINGS", settings: { mode: "solo", pace: "fast" } })
+      expect(state()).toBe(beforeGroup)
+      expect(transport.sentLog).toEqual([])
+    })
+
     it("rejects a change with any invalid field", () => {
       const before = state().settings
       const bad: Record<string, unknown>[] = [
@@ -322,7 +349,7 @@ describe("HostSession", () => {
     })
 
     it("starts only once there are enough players and everyone has every scene", () => {
-      as(HOST, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate", scenes: [sceneA] } })
+      // No scenes yet.
       start()
       expect(phase()).toBe("lobby")
       joinPeer("p1")
@@ -334,6 +361,15 @@ describe("HostSession", () => {
       report("p1", sceneB.sceneHash, { state: "ready" })
       as("p1", { type: "START_GAME" })
       expect(phase()).toBe("lobby")
+      // Too many players for Collaborate.
+      const extra = ["p2", "p3", "p4", "p5", "p6", "p7", "p8"]
+      for (const id of extra) {
+        joinPeer(id)
+        for (const s of [sceneA, sceneB]) report(id, s.sceneHash, { state: "ready" })
+      }
+      start()
+      expect(phase()).toBe("lobby")
+      as("p8", { type: "LEAVE_ROOM" })
       start()
       expect(phase()).toBe("watching")
     })

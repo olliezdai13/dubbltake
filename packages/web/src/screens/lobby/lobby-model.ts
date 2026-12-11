@@ -5,8 +5,10 @@
 
 import {
   MAX_SCENES,
+  modeFitsPlayers,
   MODES,
   sceneStatusOf,
+  type GameMode,
   type GameState,
   type SelectedScene,
   type StartBlocker,
@@ -67,6 +69,14 @@ export function sceneReadiness(state: GameState, sceneHash: string): SceneReadin
     total: statuses.length,
     failed: statuses.some((s) => s.state === "failed"),
   }
+}
+
+/** Why an available mode can't be picked for a room of `players`, or null when it fits (or is WIP). */
+export function modeUnfitReason(mode: GameMode, players: number): string | null {
+  const info = MODES[mode]
+  if (!info.available || modeFitsPlayers(mode, players)) return null
+  if (players < info.minPlayers) return `${info.minPlayers}+ players`
+  return info.maxPlayers === 1 ? "1 player only" : `${info.maxPlayers} players max`
 }
 
 /** Why the host can't start yet, in a few words. */

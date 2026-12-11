@@ -109,7 +109,7 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     id: "lobby-host-empty",
     group: "Lobby",
     title: "Host, no scenes",
-    notes: "3 players. Start is blocked until a scene is added.",
+    notes: "3 players, Collaborate picked automatically, Solo disabled (1 player only). Start is blocked until a scene is added.",
     build: () => {
       const g = new MockGame({ players: room(3) })
       g.chat("jo", "hiii")
@@ -282,7 +282,7 @@ export const MOCK_FIXTURES: readonly MockFixture[] = [
     id: "lobby-host-alone",
     group: "Lobby",
     title: "Host on their own",
-    notes: "1 scene, 1 player: start blocked for too few players.",
+    notes: "1 scene, 1 player: Solo is picked, Collaborate is disabled (2+ players), ready to start.",
     build: () => {
       const g = new MockGame({ players: room(1), scenes: [DINER] })
       return { state: g.state, ownId: "olive", at: g.now }

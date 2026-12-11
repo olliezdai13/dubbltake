@@ -47,6 +47,7 @@ import {
   sameSceneStatus,
 } from "./intent-validation.js"
 import type { JoinRejectedMessage } from "./messages.js"
+import { modeFitsPlayers } from "./modes.js"
 import { enterPhase, nextPhase, phaseDone, phaseTimerAt, wrapUpPhase } from "./phases.js"
 import { reduce, sceneStatuses } from "./reducer.js"
 import { canVoteScene } from "./scene-votes.js"
@@ -375,7 +376,9 @@ export class HostSession {
   private updateSettings(senderId: PlayerId, settings: unknown): void {
     if (!this.isHost(senderId) || this.state.phase !== "lobby") return
     const clean = cleanSettings(settings)
-    if (clean) this.dispatch({ type: "UPDATE_SETTINGS", settings: clean })
+    if (!clean) return
+    if (clean.mode !== undefined && !modeFitsPlayers(clean.mode, this.state.players.length)) return
+    this.dispatch({ type: "UPDATE_SETTINGS", settings: clean })
   }
 
   private reportSceneStatus(senderId: PlayerId, sceneHash: unknown, status: unknown): void {
