@@ -73,4 +73,14 @@ describe("buildStarterPack", () => {
     const [v1, v2] = [await makeScene("alpha"), await makeScene("alpha", { video: "recut" })]
     expect(() => buildStarterPack([{ pkg: v1, addedAt: "2026-11-25" }, { pkg: v2, addedAt: "2026-11-25" }])).toThrow('id "alpha"')
   })
+
+  it("names both files when two scenes share an id", async () => {
+    const [a, b] = [await makeScene("alpha"), await makeScene("alpha", { video: "another cut" })]
+    expect(() =>
+      buildStarterPack([
+        { pkg: a, addedAt: "2026-11-25", file: "first.dubbl" },
+        { pkg: b, addedAt: "2026-11-25", file: "second.dubbl" },
+      ]),
+    ).toThrow('first.dubbl and second.dubbl both have the id "alpha"')
+  })
 })

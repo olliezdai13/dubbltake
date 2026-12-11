@@ -191,12 +191,31 @@ export function sortClips<T extends SceneClip>(clips: readonly T[]): T[] {
   return [...clips].sort((a, b) => a.startMs - b.startMs || a.endMs - b.endMs)
 }
 
-/** A short random id like "r_k2x9p41m". Works in browsers and Node. */
-export function newSceneId(prefix: "r" | "c"): string {
+/** `length` random lowercase letters and digits. Works in browsers and Node. */
+function randomChars(length: number): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789"
-  const random = new Uint8Array(8)
+  const random = new Uint8Array(length)
   ;(globalThis as unknown as { crypto: { getRandomValues(a: Uint8Array): Uint8Array } }).crypto.getRandomValues(random)
-  return `${prefix}_${Array.from(random, (b) => alphabet[b % alphabet.length]).join("")}`
+  return Array.from(random, (b) => alphabet[b % alphabet.length]).join("")
+}
+
+/** A short random id like "r_k2x9p41m", for roles and clips. */
+export function newSceneId(prefix: "r" | "c"): string {
+  return `${prefix}_${randomChars(8)}`
+}
+
+const SCENE_ID_SUFFIX_LENGTH = 6
+
+/**
+ * The id of a brand new scene: its name as a slug plus a random suffix, e.g.
+ * "harbour-lights-k2x9p4". The suffix keeps two scenes cut from the same
+ * video apart, since an id must name one scene across all its versions.
+ */
+export function uniqueSceneId(name: string): string {
+  const slug = slugify(name)
+    .slice(0, SCENE_LIMITS.maxIdLength - SCENE_ID_SUFFIX_LENGTH - 1)
+    .replace(/-+$/, "")
+  return `${slug || "scene"}-${randomChars(SCENE_ID_SUFFIX_LENGTH)}`
 }
 
 /** Turns any name into a valid scene id, e.g. "My Scene!" to "my-scene". */

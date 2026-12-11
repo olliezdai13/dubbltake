@@ -21,7 +21,7 @@ import {
   packDubbl,
   SCENE_FORMAT_VERSION,
   SCENE_LIMITS,
-  slugify,
+  uniqueSceneId,
   unpackDubbl,
   type RightsRecord,
   type SceneClip,
@@ -66,7 +66,7 @@ export type PreparedSceneMedia = Record<MediaKey, { file: string; type: string; 
  * far from the video's, since every clip time is shared between the three.
  */
 export async function loadNewScene(media: PreparedSceneMedia, title: string, ctx: BaseAudioContext): Promise<LocalScene> {
-  return checkStems(await finishLoading(media, ctx, { id: slugify(title), title, manifest: null, sceneHash: null }))
+  return checkStems(await finishLoading(media, ctx, { id: uniqueSceneId(title), title, manifest: null, sceneHash: null }))
 }
 
 /**

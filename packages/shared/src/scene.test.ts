@@ -5,8 +5,10 @@ import {
   newSceneId,
   parseSceneManifest,
   SCENE_FORMAT_VERSION,
+  SCENE_LIMITS,
   secondsToMs,
   slugify,
+  uniqueSceneId,
   type MediaFile,
 } from "./scene.js"
 
@@ -169,6 +171,19 @@ describe("helpers", () => {
   it("makes scene ids from names", () => {
     expect(slugify("  Harbour Lights: Dockside! ")).toBe("harbour-lights-dockside")
     expect(slugify("!!!")).toBe("scene")
+  })
+
+  it("gives new scenes distinct ids, even with the same name", () => {
+    const ids = new Set(Array.from({ length: 100 }, () => uniqueSceneId("Harbour Lights")))
+    expect(ids.size).toBe(100)
+    for (const id of ids) expect(id).toMatch(/^harbour-lights-[a-z0-9]{6}$/)
+  })
+
+  it("keeps new scene ids valid and within the length limit", () => {
+    const long = uniqueSceneId("a".repeat(56) + " " + "b".repeat(20))
+    expect(long.length).toBeLessThanOrEqual(SCENE_LIMITS.maxIdLength)
+    expect(long).toMatch(/^a{56}-[a-z0-9]{6}$/)
+    expect(uniqueSceneId("!!!")).toMatch(/^scene-[a-z0-9]{6}$/)
   })
 
   it("makes distinct prefixed ids", () => {
