@@ -64,6 +64,7 @@ import { SceneTimeline } from "./SceneTimeline"
 import { captureThumbnail } from "./thumbnail"
 import { formatTime } from "./timeline-model"
 import { useSpaceToPlay, isTypingIn } from "./space-to-play"
+import { ExportToast, type ExportStatus } from "./ExportToast"
 import { TrimBar } from "./TrimBar"
 import { describeTrimEffect, initialTrim, isWholeVideo, trimLength, trimLines, trimThumbnailMs, type TrimRange } from "./trim-model"
 import "./editor.css"
@@ -95,7 +96,8 @@ export function Editor() {
   const [activity, setActivity] = useState<Activity>({ kind: "idle" })
   const [videoPlaying, setVideoPlaying] = useState(false)
   const [message, setMessage] = useState<string | null>(null)
-  const [exportStatus, setExportStatus] = useState<{ kind: "working" | "saved" | "failed"; text: string } | null>(null)
+  const [exportStatus, setExportStatus] = useState<ExportStatus | null>(null)
+  const dismissExportStatus = useCallback(() => setExportStatus(null), [])
   const [quality, setQuality] = useState<VideoQualityId>(DEFAULT_VIDEO_QUALITY)
   /** The best the loaded video already is: export never scales up, so nothing above it can be picked. */
   const [maxQuality, setMaxQuality] = useState<VideoQualityId>(HIGHEST_QUALITY)
@@ -530,7 +532,6 @@ export function Editor() {
           />
         </span>
         <span className="ed-top-actions">
-          {exportStatus && <span className={`ed-export-status is-${exportStatus.kind}`}>{exportStatus.text}</span>}
           <Button variant="ghost" size="sm" onClick={closeScene} title="Start a different scene">
             New
           </Button>
@@ -539,6 +540,7 @@ export function Editor() {
           </Button>
         </span>
       </header>
+      <ExportToast status={exportStatus} onDismiss={dismissExportStatus} />
       <ExportQuality value={quality} max={maxQuality} onChange={setQuality} disabled={exportStatus?.kind === "working"} />
       {problemsShown && (
         <div className="ed-problems" role="alert">
