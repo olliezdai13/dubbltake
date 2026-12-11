@@ -10,18 +10,18 @@
  * - Click the bar to look at that moment.
  * - A ruler under the bar marks the time, finer when zoomed.
  * - The handles are sliders for the keyboard: arrows move 0.1 s, with Shift 1 s.
- * - Start here / End here set an edge to the video's playhead.
+ * - The playhead's time shows above it; under the bar, the edges' times and
+ *   how long the scene will be.
  * - With `fineTune`, on a long video: hold a handle still and the bar zooms
  *   to a short window centred on it for precise dragging, scrolling when
  *   the handle nears either end; letting go shows the whole video again.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
-import { Button } from "../ui"
 import { canFineTune, FINE_WINDOW_MS, viewFraction } from "./fine-zoom"
 import { formatRulerTime, rulerPin, rulerTicks } from "./ruler"
 import { useElementWidth, usePlayhead } from "./timeline-hooks"
-import { CLICK_SLOP_PX, formatTime } from "./timeline-model"
+import { CLICK_SLOP_PX, formatMinSec, formatTime } from "./timeline-model"
 import { clampTrim, shiftTrim, trimLength, type TrimRange } from "./trim-model"
 import { useFineZoom } from "./use-fine-zoom"
 
@@ -38,6 +38,9 @@ interface TrimBarProps {
   fineTune?: boolean
 }
 
+/** How long the fine-tuning tip stays up, and how many times a bar shows it. */
+const TIP_MS = 4000
+const TIP_TIMES = 3
 const SMALL_STEP_MS = 100
 const BIG_STEP_MS = 1000
 /** A ruler label this near an end of the bar is pinned to that end, rather than centred on its tick, so it stays on the bar. */
@@ -46,11 +49,14 @@ const RULER_EDGE_PX = 22
 export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = false, fineTune = false }: TrimBarProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
+  const playheadLabelRef = useRef<HTMLDivElement>(null)
   /** What's being dragged: an edge, or the whole kept part. */
   const [dragging, setDragging] = useState<"start" | "end" | "move" | null>(null)
   const trackWidth = useElementWidth(trackRef)
-  /** Shown after a drag on a long video that didn't zoom, until one does. */
+  /** A pop-up after a drag on a long video that didn't zoom: a few times, and never once one has. */
   const [showTip, setShowTip] = useState(false)
+  const tip = useRef({ shown: 0, zoomed: false, timer: undefined as number | undefined })
+  useEffect(() => () => window.clearTimeout(tip.current.timer), [])
   const zoomable = fineTune && canFineTune(durationMs)
 
   /** The trim as last set, read between renders while dragging. */
@@ -73,7 +79,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   })
   const { view } = fine
   const fraction = (ms: number) => viewFraction(ms, view)
-  usePlayhead(playheadRef, now, fine.viewRef)
+  usePlayhead(playheadRef, now, fine.viewRef, playheadLabelRef)
 
   function moveEdge(edge: "start" | "end", ms: number) {
     const current = valueRef.current
@@ -103,8 +109,14 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
 
   function onHandleUp() {
     const zoomed = fine.end()
-    if (zoomable && !zoomed) setShowTip(true)
-    if (zoomed) setShowTip(false)
+    const t = tip.current
+    window.clearTimeout(t.timer)
+    if (zoomed) t.zoomed = true
+    if (zoomable && !zoomed && !t.zoomed && t.shown < TIP_TIMES) {
+      t.shown++
+      setShowTip(true)
+      t.timer = window.setTimeout(() => setShowTip(false), TIP_MS)
+    } else setShowTip(false)
     setDragging(null)
   }
 
@@ -204,10 +216,17 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
           onPointerCancel={() => setDragging(null)}
         />
         <div className="ed-trim-cut" style={{ clipPath: `inset(0 0 0 ${right}% round 4px)` }} />
-        <div ref={playheadRef} className="ed-trim-playhead" aria-hidden="true" />
+        <div ref={playheadRef} className="ed-trim-playhead" aria-hidden="true">
+          <div ref={playheadLabelRef} className="ed-trim-playhead-label" />
+        </div>
         {fine.zoomed && (
-          <div className="ed-fine-note is-above" aria-live="polite">
+          <div className="ed-fine-note is-inside" aria-live="polite">
             Fine-tuning · release to zoom out
+          </div>
+        )}
+        {showTip && (
+          <div className="ed-trim-tip" role="status">
+            Tip: hold a handle still to fine-tune
           </div>
         )}
         {handle("start")}
@@ -228,18 +247,11 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
         <span className="ed-trim-edge">
           <span className="ed-trim-label">Start</span>
           <span className="ed-trim-time">{formatTime(value.startMs)}</span>
-          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => moveEdge("start", now())} title="Start the part kept at the video's playhead">
-            Start here
-          </Button>
         </span>
         <span className="ed-trim-length">
-          {showTip && <span className="ed-trim-tip">Tip: hold a handle still to fine-tune. </span>}
-          Keeping <strong>{formatTime(trimLength(value))}</strong> of {formatTime(durationMs)}
+          Scene duration: <strong>{formatMinSec(trimLength(value))}</strong>
         </span>
         <span className="ed-trim-edge is-end">
-          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => moveEdge("end", now())} title="End the part kept at the video's playhead">
-            End here
-          </Button>
           <span className="ed-trim-label">End</span>
           <span className="ed-trim-time">{formatTime(value.endMs)}</span>
         </span>

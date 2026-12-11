@@ -348,7 +348,8 @@
 }
 .ed-staged-trim > .dt-btn {
   flex: none;
-  margin-top: 4px;
+  /* Level with the bar, under the playhead's time. */
+  margin-top: calc(var(--ed-trim-label-space) + 4px);
 }
 .ed-staged-trim > .ed-trim {
   flex: 1;
@@ -356,10 +357,16 @@
 }
 
 /* The trim bar (TrimBar.tsx): the video's length, the part kept between two handles */
+/* Room above the trim bar for the playhead's time; the button beside it (ImportPanel) lines up with it too. */
+:root {
+  --ed-trim-label-space: 20px;
+}
 .ed-trim {
   display: flex;
   flex-direction: column;
   gap: var(--space-2);
+  /* Room for the playhead's time above the bar. */
+  padding-top: var(--ed-trim-label-space);
 }
 .ed-trim-track {
   position: relative;
@@ -402,6 +409,19 @@
   margin-left: -1px;
   background: var(--c-butter);
   pointer-events: none;
+}
+/* The playhead's time, above the bar; usePlayhead centres it and pins it at the ends. */
+.ed-trim-playhead-label {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 1px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--c-butter);
+  font: 700 11px/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  white-space: nowrap;
 }
 .ed-trim-handle {
   position: absolute;
@@ -468,12 +488,6 @@
   white-space: nowrap;
   pointer-events: none;
 }
-/* Over the trim bar, clear of its handles. */
-.ed-fine-note.is-above {
-  left: 50%;
-  bottom: calc(100% + 4px);
-  transform: translateX(-50%);
-}
 /* In the top-left corner: the middle is where the edge being fine-tuned sits. */
 .ed-fine-note.is-inside {
   top: 6px;
@@ -525,8 +539,41 @@
 .ed-trim-rule-label.is-at-end {
   transform: translateX(-100%);
 }
+/* The fine-tuning tip: a pop-up over the bar's middle, so nothing around it moves. */
 .ed-trim-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  z-index: 6;
+  padding: 3px 10px;
+  border: var(--outline);
+  border-radius: 999px;
+  background: var(--c-near-black);
+  font: 700 12px/1.2 var(--font-body);
   color: var(--c-butter);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: ed-trim-tip-in 4s ease-out both;
+}
+@keyframes ed-trim-tip-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  5%,
+  90% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-trim-tip {
+    animation: none;
+  }
 }
 .ed-trim-row {
   display: flex;

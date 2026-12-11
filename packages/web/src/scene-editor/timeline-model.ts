@@ -91,6 +91,15 @@ export function formatTime(ms: number): string {
   return `${minutes}:${String(seconds).padStart(2, "0")}.${String(hundredths).padStart(2, "0")}`
 }
 
+/** A time to the second, "1:23" (or "1:02:03" from an hour), for lengths and the playhead's label. */
+export function formatMinSec(ms: number): string {
+  const total = Math.max(0, Math.round(ms / 1000))
+  const hours = Math.floor(total / 3600)
+  const minutes = Math.floor((total % 3600) / 60)
+  const seconds = String(total % 60).padStart(2, "0")
+  return hours ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`
+}
+
 /**
  * Reads a time typed as "1:02.5", "62.5" or "62": seconds, optionally with
  * minutes. Returns null if it isn't one.

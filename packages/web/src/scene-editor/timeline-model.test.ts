@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { SceneClip } from "@dubbltake/shared"
 import {
   dragRange,
+  formatMinSec,
   formatTime,
   fractionAt,
   hitInterval,
@@ -69,6 +70,15 @@ describe("layoutRows and hitInterval", () => {
 
   it("skips locked intervals, so a press inside one hits nothing", () => {
     expect(hitInterval(1500, clips, rows, 0, new Set(["a"]))).toBeNull()
+  })
+})
+
+describe("formatMinSec", () => {
+  it("shows minutes and seconds, rounded to the second, and hours from an hour", () => {
+    expect(formatMinSec(0)).toBe("0:00")
+    expect(formatMinSec(83_400)).toBe("1:23")
+    expect(formatMinSec(83_600)).toBe("1:24")
+    expect(formatMinSec(4_699_050)).toBe("1:18:19")
   })
 })
 
