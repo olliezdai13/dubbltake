@@ -20,6 +20,8 @@ export interface StarterSceneInput {
   pkg: ScenePackage
   /** ISO date it was first published. */
   addedAt: string
+  /** Where it was read from, to name it in errors. Defaults to its title. */
+  file?: string
 }
 
 export interface PublishedFile {
@@ -43,17 +45,21 @@ export function sceneFileTypes(sceneHash: string, manifest: SceneManifest): Map<
 /**
  * The files and catalog for these scenes, in this order. Throws for a
  * scene that can't be published (no rights record or no thumbnail), the
- * same scene twice, or two versions of one scene (the same id).
+ * same scene twice, or two scenes with the same id: two versions of one
+ * scene, or different scenes that were given the same id.
  */
 export function buildStarterPack(scenes: readonly StarterSceneInput[]): StarterPackBuild {
   const files = new Map<string, PublishedFile>()
   const entries = []
-  const ids = new Set<string>()
-  for (const { pkg, addedAt } of scenes) {
+  const ids = new Map<string, string>()
+  for (const { pkg, addedAt, file = `"${pkg.manifest.title}"` } of scenes) {
     if (!pkg.manifest.thumbnail) throw new Error(`"${pkg.manifest.title}" has no thumbnail: open it in the scene editor and export it again`)
     const entry = catalogEntry(pkg, addedAt)
-    if (ids.has(entry.id)) throw new Error(`Two scenes have the id "${entry.id}": list only one version of a scene`)
-    ids.add(entry.id)
+    const other = ids.get(entry.id)
+    if (other !== undefined) {
+      throw new Error(`${other} and ${file} both have the id "${entry.id}": list only one version of a scene, and give a different scene its own id`)
+    }
+    ids.set(entry.id, file)
     entries.push(entry)
 
     const types = sceneFileTypes(pkg.sceneHash, pkg.manifest)
