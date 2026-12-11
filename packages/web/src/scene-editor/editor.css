@@ -284,25 +284,6 @@
   align-items: center;
   gap: var(--space-4);
 }
-.ed-staged-thumb {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 112px;
-  height: 64px;
-  border: var(--outline);
-  border-radius: var(--radius-sm);
-  background: var(--c-near-black);
-  color: var(--c-mint);
-  box-shadow: var(--shadow-xs);
-  overflow: hidden;
-}
-.ed-staged-thumb video {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
 .ed-staged-info {
   flex: 1;
   min-width: 0;
@@ -334,6 +315,326 @@
   margin-top: var(--space-4);
   padding-top: var(--space-4);
   border-top: 2px solid var(--surface-line);
+}
+
+/* Trimming the staged video before it's processed (ImportPanel.tsx StagedVideo) */
+.ed-trim-head {
+  margin-bottom: var(--space-3);
+}
+.ed-staged-preview {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.ed-staged-screen {
+  display: grid;
+  place-items: center;
+  border: var(--outline);
+  border-radius: var(--radius-sm);
+  background: var(--c-near-black);
+  overflow: hidden;
+}
+.ed-staged-screen video {
+  display: block;
+  width: 100%;
+  max-height: 300px;
+  object-fit: contain;
+  cursor: pointer;
+}
+.ed-staged-trim {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
+}
+.ed-staged-trim > .dt-btn {
+  flex: none;
+  /* Level with the bar, under the playhead's time. */
+  margin-top: calc(var(--ed-trim-label-space) + 4px);
+}
+.ed-staged-trim > .ed-trim {
+  flex: 1;
+  min-width: 0;
+}
+
+/* The trim bar (TrimBar.tsx): the video's length, the part kept between two handles */
+/* Room above the trim bar for the playhead's time; the button beside it (ImportPanel) lines up with it too. */
+:root {
+  --ed-trim-label-space: 20px;
+}
+.ed-trim {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  /* Room for the playhead's time above the bar. */
+  padding-top: var(--ed-trim-label-space);
+}
+.ed-trim-track {
+  position: relative;
+  height: 36px;
+  margin: 0 9px;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  touch-action: none;
+}
+.ed-trim.is-disabled .ed-trim-track {
+  cursor: default;
+  opacity: 0.6;
+}
+.ed-trim-cut,
+.ed-trim-kept {
+  position: absolute;
+  top: 6px;
+  bottom: 6px;
+}
+.ed-trim-cut {
+  left: 0;
+  right: 0;
+  background: repeating-linear-gradient(135deg, var(--c-near-black) 0 6px, var(--c-slate) 6px 12px);
+  opacity: 0.8;
+  pointer-events: none;
+}
+.ed-trim-kept {
+  top: 2px;
+  bottom: 2px;
+  background: color-mix(in srgb, var(--c-mint) 30%, transparent);
+  border-top: 3px solid var(--c-mint);
+  border-bottom: 3px solid var(--c-mint);
+  cursor: grab;
+}
+.ed-trim-playhead {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c-butter);
+  pointer-events: none;
+}
+/* The playhead's time, above the bar; usePlayhead centres it and pins it at the ends. */
+.ed-trim-playhead-label {
+  position: absolute;
+  bottom: calc(100% + 3px);
+  left: 1px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--c-butter);
+  font: 700 11px/1.2 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--c-ink);
+  white-space: nowrap;
+}
+.ed-trim-handle {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 18px;
+  padding: 0;
+  border: var(--outline);
+  border-radius: 6px;
+  background: var(--c-mint);
+  transform: translateX(-50%);
+  cursor: ew-resize;
+  touch-action: none;
+}
+.ed-trim-handle::after {
+  content: "";
+  position: absolute;
+  top: 30%;
+  bottom: 30%;
+  left: 50%;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--c-ink);
+  border-radius: 1px;
+}
+.ed-trim-handle:hover,
+.ed-trim-handle.is-dragging {
+  background: var(--c-butter);
+}
+.ed-trim-handle:focus-visible {
+  outline: 3px solid var(--c-butter);
+  outline-offset: 2px;
+}
+.ed-trim-handle:disabled {
+  cursor: default;
+}
+
+/*
+ * Fine-tuning (use-fine-zoom.ts), on the trim bar, the scene timeline and
+ * the line close-up alike: the bar zoomed to a short window around a held
+ * edge. --ed-zoom-ms is use-fine-zoom.ts's ZOOM_ANIMATION_MS.
+ */
+:root {
+  --ed-zoom-ms: 150ms;
+}
+:is(.ed-trim-track, .ed-track, .ed-zoom).is-zoomed {
+  box-shadow: 0 0 0 2px var(--c-butter);
+}
+.ed-trim-track.is-zooming :is(.ed-trim-cut, .ed-trim-kept, .ed-trim-handle, .ed-trim-playhead),
+.ed-track.is-zooming .ed-interval,
+.ed-zoom.is-zooming .ed-zoom-line {
+  transition:
+    left var(--ed-zoom-ms) ease-out,
+    width var(--ed-zoom-ms) ease-out,
+    clip-path var(--ed-zoom-ms) ease-out;
+}
+.ed-fine-note {
+  position: absolute;
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--c-near-black);
+  font: 700 11px/1.2 var(--font-body);
+  color: var(--c-butter);
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* In the top-left corner: the middle is where the edge being fine-tuned sits. */
+.ed-fine-note.is-inside {
+  top: 6px;
+  left: 8px;
+  z-index: 5;
+}
+.ed-trim-kept.is-moving {
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--c-mint) 45%, transparent);
+}
+.ed-trim.is-disabled .ed-trim-kept {
+  cursor: default;
+}
+
+/* The ruler under the trim bar: ticks, with a time under each labelled one */
+.ed-trim-ruler {
+  position: relative;
+  height: 22px;
+  margin: calc(-1 * var(--space-2) + 2px) 9px 0;
+  pointer-events: none;
+}
+.ed-trim-rule {
+  position: absolute;
+  top: 0;
+  width: 1px;
+  height: 4px;
+  margin-left: -0.5px;
+  background: var(--stage-muted);
+  opacity: 0.6;
+}
+.ed-trim-rule.is-major {
+  height: 7px;
+  opacity: 1;
+  background: var(--c-ice);
+}
+.ed-trim-rule-label {
+  position: absolute;
+  top: 9px;
+  left: 0;
+  transform: translateX(-50%);
+  font: 700 10px/1 var(--font-body);
+  font-variant-numeric: tabular-nums;
+  color: var(--stage-muted);
+  white-space: nowrap;
+}
+.ed-trim-rule-label.is-at-start {
+  transform: none;
+}
+.ed-trim-rule-label.is-at-end {
+  transform: translateX(-100%);
+}
+/* The fine-tuning tip: a pop-up over the bar's middle, so nothing around it moves. */
+.ed-trim-tip {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + 3px);
+  z-index: 6;
+  padding: 3px 10px;
+  border: var(--outline);
+  border-radius: 999px;
+  background: var(--c-near-black);
+  font: 700 12px/1.2 var(--font-body);
+  color: var(--c-butter);
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translateX(-50%);
+  animation: ed-trim-tip-in 4s ease-out both;
+}
+@keyframes ed-trim-tip-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, 4px);
+  }
+  5%,
+  90% {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-trim-tip {
+    animation: none;
+  }
+}
+.ed-trim-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+  font: 700 13px/1.2 var(--font-body);
+  color: var(--stage-muted);
+}
+.ed-trim-edge {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+.ed-trim-label {
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  font-size: 11px;
+}
+.ed-trim-time,
+.ed-trim-length strong {
+  color: var(--c-ice);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Trimming an open scene (Editor.tsx TrimPanel) */
+.ed-trim-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: var(--outline);
+  border-radius: var(--radius);
+  background: var(--c-dim-panel);
+}
+.ed-trim-panel-head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  flex-wrap: wrap;
+}
+.ed-trim-panel-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font: 800 15px/1.2 var(--font-body);
+  color: var(--c-ice);
+}
+.ed-trim-panel-title svg {
+  color: var(--c-mint);
+  align-self: center;
+}
+.ed-trim-panel-note {
+  font: 700 13px/1.3 var(--font-body);
+  color: var(--stage-muted);
+}
+.ed-trim-panel-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
 }
 
 /* Speaker count control (Auto + 1..8) */
@@ -946,16 +1247,68 @@
   align-items: center;
   gap: var(--space-2);
 }
-.ed-export-status {
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--stage-muted);
+/* How an export is going (ExportToast.tsx): a chip popped up at the bottom of the screen. */
+.ed-toast {
+  position: fixed;
+  left: 50%;
+  bottom: max(24px, env(safe-area-inset-bottom));
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  max-width: min(640px, calc(100vw - 32px));
+  padding: 8px 8px 8px 16px;
+  border: var(--outline);
+  border-radius: 999px;
+  background: var(--c-near-black);
+  box-shadow: var(--shadow);
+  color: var(--stage-text);
+  font: 700 14px/1.3 var(--font-body);
+  transform: translateX(-50%);
+  animation: ed-toast-in 220ms cubic-bezier(0.2, 1.4, 0.4, 1);
 }
-.ed-export-status.is-saved {
+.ed-toast.is-working {
+  padding-right: 16px;
+}
+.ed-toast.is-saved {
+  border-color: var(--c-mint);
+}
+.ed-toast.is-saved > svg {
+  flex: none;
   color: var(--c-mint);
 }
-.ed-export-status.is-failed {
-  color: #ff8fa3;
+.ed-toast.is-failed {
+  border-color: #ff8fa3;
+  color: #ffc2cd;
+}
+.ed-toast-text {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.ed-toast-dot {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--c-butter);
+  animation: ed-toast-dot 0.8s ease-in-out infinite alternate;
+}
+@keyframes ed-toast-dot {
+  to {
+    opacity: 0.3;
+  }
+}
+@keyframes ed-toast-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 16px) scale(0.9);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ed-toast,
+  .ed-toast-dot {
+    animation: none;
+  }
 }
 /* The export's video quality (ExportQuality), right under the top bar, lined up with Export. */
 .ed-quality {
@@ -1471,8 +1824,11 @@
   font-variant-numeric: tabular-nums;
   color: var(--stage-muted);
 }
-.ed-tick:first-child {
+.ed-tick.is-at-start {
   transform: none;
+}
+.ed-tick.is-at-end {
+  transform: translateX(-100%);
 }
 .ed-track {
   position: relative;

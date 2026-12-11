@@ -1582,3 +1582,15 @@
   text-transform: uppercase;
   color: var(--c-ice-muted);
 }
+
+/* StableLabel: every label in one grid cell, so the widest sets the width. */
+.dt-stable-label {
+  display: inline-grid;
+}
+.dt-stable-label > span {
+  grid-area: 1 / 1;
+  text-align: center;
+}
+.dt-stable-label > .is-hidden {
+  visibility: hidden;
+}

@@ -97,7 +97,7 @@ In dev builds only, adding `?lib=<name>` to the URL gives that tab its own scene
 
 ## Making scenes
 
-A scene is a single `.dubbl` file: a video clip, its dialogue and background audio as separate tracks, the characters, and the timed script. Open the scene editor from the landing page and drop in a video. It separates the voices, transcribes them and groups the lines by speaker, all in your browser. The first run downloads about 380 MB of models, which the browser keeps. Then check the lines on the timeline, adjust them and export.
+A scene is a single `.dubbl` file: a video clip, its dialogue and background audio as separate tracks, the characters, and the timed script. Open the scene editor from the landing page, drop in a video and trim it to the part you want: only that part is processed and saved. It separates the voices, transcribes them and groups the lines by speaker, all in your browser. The first run downloads about 380 MB of models, which the browser keeps. Then check the lines on the timeline, adjust them (or trim the scene further) and export.
 
 Custom scenes stay in your browser's own storage, and are shared with the other players in a room when you play them.
 

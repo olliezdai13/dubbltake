@@ -6,6 +6,8 @@
  * - a video and its two stems for a new scene, already converted to the
  *   scene formats (convert-media.ts).
  *
+ * And trims an open scene to a part of itself (trimScene).
+ *
  * And exports the result back to .dubbl bytes. Files stay in the browser.
  * Nothing is uploaded anywhere.
  */
@@ -29,6 +31,8 @@ import {
   type SceneRole,
 } from "@dubbltake/shared"
 import { decodeOggOpusFile } from "../audio/opus-decode"
+import { trimStem, trimVideo, type ConvertProgress } from "./convert-media"
+import { trimProblem, type TrimRange } from "./trim-model"
 
 type MediaKey = keyof SceneMedia
 
@@ -62,7 +66,32 @@ export type PreparedSceneMedia = Record<MediaKey, { file: string; type: string; 
  * far from the video's, since every clip time is shared between the three.
  */
 export async function loadNewScene(media: PreparedSceneMedia, title: string, ctx: BaseAudioContext): Promise<LocalScene> {
-  const scene = await finishLoading(media, ctx, { id: slugify(title), title, manifest: null, sceneHash: null })
+  return checkStems(await finishLoading(media, ctx, { id: slugify(title), title, manifest: null, sceneHash: null }))
+}
+
+/**
+ * The scene cut to `range`: its video and both stems, starting at the
+ * range's start. The lines aren't part of a LocalScene: the editor moves
+ * them (trim-model.ts trimLines). It's a new version, so it has no hash yet.
+ */
+export async function trimScene(scene: LocalScene, range: TrimRange, ctx: BaseAudioContext, onProgress: ConvertProgress): Promise<LocalScene> {
+  const problem = trimProblem(range, scene.media.original.durationMs)
+  if (problem) throw new Error(problem)
+  // The video is most of the work; the stems and decoding take the last part of the bar, so it never sits at 100%.
+  const original = await trimVideo(scene.media.original.bytes, range, (done) => onProgress(done * TRIM_VIDEO_SHARE))
+  const [voice, noVoice] = await Promise.all([trimStem(scene.voice, range, "voice"), trimStem(scene.noVoice, range, "no-voice")])
+  onProgress(TRIM_STEMS_DONE)
+  const trimmed = checkStems(await finishLoading({ original, voice, noVoice }, ctx, { id: scene.id, title: scene.title, manifest: scene.manifest, sceneHash: null }))
+  onProgress(1)
+  return trimmed
+}
+
+/** How much of a trim's progress bar the video takes, and where it stands once the stems are cut too. */
+const TRIM_VIDEO_SHARE = 0.8
+const TRIM_STEMS_DONE = 0.9
+
+/** The scene, if both stems are as long as its video; throws if not, since every clip time is shared between the three. */
+function checkStems(scene: LocalScene): LocalScene {
   const video = scene.media.original.durationMs
   for (const [key, label] of [
     ["voice", "voices-only"],

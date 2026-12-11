@@ -3,15 +3,16 @@
  * either a video clip or an existing .dubbl file.
  *
  * - Dropping a .dubbl file opens it straight in the editor.
- * - Dropping a video stages it with a preview, reveals "Number of speaking
- *   roles?" (Auto, or 1 to 8), and runs the in-browser AI pipeline when
- *   the player clicks Create scene.
+ * - Dropping a video stages it: trim it to the part wanted first (only that
+ *   part is processed and saved, so it's quicker), pick the "Number of
+ *   speaking roles?" (Auto, or 1 to 8), then Create scene runs the
+ *   in-browser AI pipeline.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState, type DragEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { DUBBL_EXTENSION, oneLine, TEXT_LIMITS } from "@dubbltake/shared"
-import { Button, Icon } from "../ui"
+import { DUBBL_EXTENSION, NEW_SCENE_MAX_DURATION_MS, oneLine, TEXT_LIMITS } from "@dubbltake/shared"
+import { Button, Icon, StableLabel } from "../ui"
 import { makeAutoScene, type AutoSceneDraft, type AutoStep } from "./auto/auto-scene"
 import {
   classifyLauncherFile,
@@ -23,6 +24,9 @@ import {
 } from "./launcher-model"
 import { ProcessingCard } from "./ProcessingCard"
 import { SpeakerPicker } from "./SpeakerPicker"
+import { useSpaceToPlay } from "./space-to-play"
+import { TrimBar } from "./TrimBar"
+import { initialTrim, isWholeVideo, MAX_TRIM_MS, MIN_TRIM_MS, tooShortMessage, trimProblem, type TrimRange } from "./trim-model"
 
 interface ImportPanelProps {
   /** Shown when opening a .dubbl or loading a freshly built scene fails. */
@@ -45,6 +49,10 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
   const [view, setView] = useState<LauncherView>({ kind: "idle", error: null })
   const [openingName, setOpeningName] = useState<string | null>(null)
   const [draggingOver, setDraggingOver] = useState(false)
+  /** The staged video's length and the part of it to keep. Null until its length is known, or if it can't be previewed. */
+  const [trim, setTrim] = useState<{ file: File; durationMs: number; range: TrimRange } | null>(null)
+  /** The staged video can't be previewed here (so it can't be trimmed either). */
+  const [noPreview, setNoPreview] = useState<File | null>(null)
 
   const inputRef = useRef<HTMLInputElement>(null)
   const abortRef = useRef<AbortController | null>(null)
@@ -57,7 +65,7 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
   }, [loading])
 
   const startVideo = useCallback(
-    async (file: File, speakerCount: number | null) => {
+    async (file: File, speakerCount: number | null, keep: TrimRange | null) => {
       abortRef.current?.abort()
       const controller = new AbortController()
       abortRef.current = controller
@@ -73,6 +81,7 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
             }
           },
           controller.signal,
+          keep,
         )
         if (controller.signal.aborted) return
         setView({ kind: "idle", error: null })
@@ -172,6 +181,9 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
   }
 
   const activeError = (view.kind !== "running" ? view.error : null) ?? error
+  const stagedTrim = view.kind === "staged" && trim?.file === view.file ? trim : null
+  /** Why the video can't be made into a scene as trimmed, if it can't. */
+  const stagedProblem = stagedTrim && (isWholeVideo(stagedTrim.range, stagedTrim.durationMs) && stagedTrim.durationMs < MIN_TRIM_MS ? tooShortMessage() : trimProblem(stagedTrim.range, stagedTrim.durationMs))
   const swapMotion = {
     initial: { opacity: 0, y: reduceMotion ? 0 : 8 },
     animate: { opacity: 1, y: 0 },
@@ -279,17 +291,32 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
               </section>
             ) : (
               <section className={`ed-workspace ed-staged${draggingOver ? " is-over" : ""}`}>
-                <StagedVideoHeader
+                <StagedVideo
                   key={`${view.file.name}-${view.file.size}-${view.file.lastModified}`}
                   file={view.file}
+                  trim={stagedTrim}
+                  noPreview={noPreview === view.file}
                   disabled={loading}
+                  // Coming back to the same video (after cancelling or a failed run) keeps the part chosen.
+                  onDuration={(durationMs) =>
+                    setTrim((prev) => (prev?.file === view.file && prev.durationMs === durationMs ? prev : { file: view.file, durationMs, range: initialTrim(durationMs) }))
+                  }
+                  onTrim={(range) => setTrim((prev) => (prev && prev.file === view.file ? { ...prev, range } : prev))}
+                  onNoPreview={() => setNoPreview(view.file)}
                   onReplace={() => inputRef.current?.click()}
                   onClear={() => setView({ kind: "idle", error: null })}
                 />
                 <div className="ed-workspace-divider" aria-hidden="true" />
                 <SpeakerPicker value={speakers} onChange={setSpeakers} disabled={loading} />
                 <div className="ed-staged-actions">
-                  <Button variant="mint" size="lg" icon="play" disabled={loading} onClick={() => void startVideo(view.file, speakers)}>
+                  <Button
+                    variant="mint"
+                    size="lg"
+                    icon="play"
+                    disabled={loading || (!stagedTrim && noPreview !== view.file) || stagedProblem !== null}
+                    title={stagedProblem ?? undefined}
+                    onClick={() => void startVideo(view.file, speakers, stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? stagedTrim.range : null)}
+                  >
                     Create scene
                   </Button>
                 </div>
@@ -310,63 +337,142 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
   )
 }
 
-/** Shows the staged video's preview frame, name, size, duration, and quick file controls. */
-function StagedVideoHeader({
+/**
+ * The staged video: its name, size and length with quick file controls, then
+ * a preview to trim it on. Only the part kept is processed and saved.
+ */
+const PLAY_LABELS = ["Play", "Pause"] as const
+
+function StagedVideo({
   file,
+  trim,
+  noPreview,
   disabled,
+  onDuration,
+  onTrim,
+  onNoPreview,
   onReplace,
   onClear,
 }: {
   file: File
+  trim: { durationMs: number; range: TrimRange } | null
+  noPreview: boolean
   disabled: boolean
+  onDuration: (durationMs: number) => void
+  onTrim: (range: TrimRange) => void
+  onNoPreview: () => void
   onReplace: () => void
   onClear: () => void
 }) {
-  const previewUrl = useMemo(() => URL.createObjectURL(file), [file])
-  const [durationSec, setDurationSec] = useState<number | null>(null)
-  const [previewFailed, setPreviewFailed] = useState(false)
+  // Made and revoked by one effect, so a remount (React's development double run included) never keeps a revoked URL.
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null)
+  const videoRef = useRef<HTMLVideoElement>(null)
+  const [playing, setPlaying] = useState(false)
 
-  useEffect(() => () => URL.revokeObjectURL(previewUrl), [previewUrl])
+  useEffect(() => {
+    const url = URL.createObjectURL(file)
+    setPreviewUrl(url)
+    return () => URL.revokeObjectURL(url)
+  }, [file])
+
+  const now = useCallback(() => (videoRef.current ? videoRef.current.currentTime * 1000 : 0), [])
+  const seek = useCallback((ms: number) => {
+    const video = videoRef.current
+    if (!video) return
+    if (!video.paused) video.pause()
+    video.currentTime = ms / 1000
+  }, [])
+
+  /** Plays the part kept: from its start if the playhead is outside it, stopping at its end. */
+  function togglePlay() {
+    const video = videoRef.current
+    if (!video || !trim) return
+    if (!video.paused) return video.pause()
+    const at = video.currentTime * 1000
+    if (at < trim.range.startMs || at >= trim.range.endMs - 50) video.currentTime = trim.range.startMs / 1000
+    void video.play()
+  }
+
+  useSpaceToPlay(trim !== null && !noPreview, () => {
+    if (!disabled) togglePlay()
+  })
+
+  const tooLong = trim !== null && trim.durationMs > MAX_TRIM_MS
+  const tooShort = trim !== null && trim.durationMs < MIN_TRIM_MS
 
   return (
-    <div className="ed-staged-file">
-      <div className="ed-staged-thumb" aria-hidden="true">
-        {!previewFailed ? (
-          <video
-            src={previewUrl}
-            muted
-            playsInline
-            preload="metadata"
-            onLoadedMetadata={(e) => {
-              const video = e.currentTarget
-              if (Number.isFinite(video.duration) && video.duration > 0) {
-                setDurationSec(video.duration)
-                video.currentTime = Math.min(0.5, video.duration / 4)
-              }
-            }}
-            onError={() => setPreviewFailed(true)}
-          />
-        ) : (
-          <Icon name="film" size={26} />
-        )}
+    <div className="ed-staged-video">
+      <div className="ed-staged-file">
+        <div className="ed-staged-info">
+          <strong className="ed-staged-name" title={file.name}>
+            {file.name}
+          </strong>
+          <span className="ed-staged-meta">
+            {formatFileSize(file.size)}
+            {trim && ` · ${formatElapsed(trim.durationMs / 1000)}`}
+          </span>
+        </div>
+
+        <div className="ed-staged-file-btns">
+          <Button variant="ghost" size="sm" icon="upload" disabled={disabled} onClick={onReplace}>
+            Change
+          </Button>
+          <Button variant="ghost" size="sm" icon="close" aria-label="Remove video" disabled={disabled} onClick={onClear} />
+        </div>
       </div>
 
-      <div className="ed-staged-info">
-        <strong className="ed-staged-name" title={file.name}>
-          {file.name}
-        </strong>
-        <span className="ed-staged-meta">
-          {formatFileSize(file.size)}
-          {durationSec !== null && ` · ${formatElapsed(durationSec)}`}
+      <div className="ed-workspace-divider" aria-hidden="true" />
+
+      <div className="ed-speakers-meta ed-trim-head">
+        <span className="ed-speakers-title">
+          <Icon name="trim" size={18} />
+          <span>Trim to the part you want</span>
+        </span>
+        <span className="ed-speakers-sub">
+          {noPreview
+            ? "This browser can't preview this video, so the whole video will be used."
+            : tooShort
+              ? `${tooShortMessage()} This video is too short to use.`
+              : tooLong
+              ? `Scenes can be up to ${NEW_SCENE_MAX_DURATION_MS / 60_000} minutes, so only part of this video can be kept. Move the handles to choose which.`
+              : "Only the part you keep is processed and saved, so trimming close to the lines is quicker."}
         </span>
       </div>
 
-      <div className="ed-staged-file-btns">
-        <Button variant="ghost" size="sm" icon="upload" disabled={disabled} onClick={onReplace}>
-          Change
-        </Button>
-        <Button variant="ghost" size="sm" icon="close" aria-label="Remove video" disabled={disabled} onClick={onClear} />
-      </div>
+      {!noPreview && (
+        <div className="ed-staged-preview">
+          <div className="ed-staged-screen">
+            <video
+              ref={videoRef}
+              src={previewUrl ?? undefined}
+              playsInline
+              preload="auto"
+              onLoadedMetadata={(e) => {
+                const video = e.currentTarget
+                if (Number.isFinite(video.duration) && video.duration > 0) {
+                  onDuration(Math.round(video.duration * 1000))
+                  video.currentTime = Math.min(0.5, video.duration / 4)
+                } else onNoPreview()
+              }}
+              onError={onNoPreview}
+              onPlay={() => setPlaying(true)}
+              onPause={() => setPlaying(false)}
+              onTimeUpdate={(e) => {
+                if (trim && !e.currentTarget.paused && e.currentTarget.currentTime * 1000 >= trim.range.endMs) e.currentTarget.pause()
+              }}
+              onClick={togglePlay}
+            />
+          </div>
+          {trim && (
+            <div className="ed-staged-trim">
+              <Button variant="mint" size="sm" icon={playing ? "pause" : "play"} disabled={disabled} onClick={togglePlay}>
+                <StableLabel current={playing ? "Pause" : "Play"} labels={PLAY_LABELS} />
+              </Button>
+              <TrimBar durationMs={trim.durationMs} value={trim.range} onChange={onTrim} onSeek={seek} now={now} disabled={disabled} fineTune />
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

@@ -62,6 +62,7 @@ export type IconName =
   | "more"
   | "custom"
   | "sparkle"
+  | "trim"
 
 /** The main line weight. */
 export const ICON_STROKE = 3
@@ -129,6 +130,14 @@ const PATHS: Record<IconName, ReactNode> = {
     </>
   ),
   wave: <path d="M3 12h2M7 8v8M11 4v16M15 7v10M19 10v4M21 12h0" {...STROKE_DENSE} />,
+  trim: (
+    <>
+      {/* Scissors: two finger loops and crossed blades. */}
+      <circle cx="6" cy="6.5" r="3" {...STROKE_DENSE} />
+      <circle cx="6" cy="17.5" r="3" {...STROKE_DENSE} />
+      <path d="M8.5 8.2L20 18M8.5 15.8L20 6" {...STROKE_DENSE} />
+    </>
+  ),
   record: <circle cx="12" cy="12" r="7" fill="currentColor" />,
   stop: <rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" />,
   play: <path d="M8 5.5v13l10.5-6.5z" {...FILLED} />,

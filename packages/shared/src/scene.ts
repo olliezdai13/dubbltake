@@ -37,6 +37,15 @@ export const SCENE_LIMITS = {
   stemDurationToleranceMs: 100,
 } as const
 
+/**
+ * How long a new scene may be made: trimming keeps to these, and making a
+ * scene from a video outside them is refused. Reading is more lenient
+ * (SCENE_LIMITS.maxDurationMs), so scenes made before a limit changed still
+ * open and play.
+ */
+export const NEW_SCENE_MIN_DURATION_MS = 3 * 1000
+export const NEW_SCENE_MAX_DURATION_MS = 5 * 60 * 1000
+
 // --- Media ---
 
 /** The only media types a scene may use. */

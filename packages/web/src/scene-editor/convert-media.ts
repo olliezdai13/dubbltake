@@ -10,10 +10,16 @@
  * bigger than the most a game may carry. The video is only made smaller on
  * export, at the quality the player picks (compressVideo).
  *
+ * A trim (trim-model.ts) cuts the video to the part kept, exactly: cutting
+ * anywhere but the start copies the pictures as they are, but a cut start
+ * re-encodes them, since the first frame kept is rarely a keyframe. The
+ * stems are cut from their decoded sound (trimStem).
+ *
  * mediabunny is large, so it's loaded only when the editor converts a file.
  */
 
 import { fitVideo, MEDIA_TYPES, P2P_DELIVERY, videoTarget, type VideoQuality, type VideoSource } from "@dubbltake/shared"
+import type { TrimRange } from "./trim-model"
 
 /** A media file ready for a scene, before it's decoded and measured. */
 export interface PreparedMedia {
@@ -31,8 +37,11 @@ const STEM_BITRATE = 128_000
 /** A keyframe every second, so the game can seek to any line's start quickly. */
 const KEYFRAME_INTERVAL_SEC = 1
 
-/** The scene's video, with its original audio: kept as is if it's already H.264 MP4. */
-export async function prepareVideo(file: File, onProgress: ConvertProgress): Promise<PreparedMedia> {
+/**
+ * The scene's video, with its original audio: kept as is if it's already H.264
+ * MP4 and not trimmed. `trim` keeps just that part; null keeps all of it.
+ */
+export async function prepareVideo(file: Blob & { name: string }, onProgress: ConvertProgress, trim: TrimRange | null = null): Promise<PreparedMedia> {
   const mb = await import("mediabunny")
   const input = new mb.Input({ source: new mb.BlobSource(file), formats: mb.ALL_FORMATS })
   try {
@@ -44,6 +53,7 @@ export async function prepareVideo(file: File, onProgress: ConvertProgress): Pro
     const fitted = fitVideo(source, P2P_DELIVERY.maxHeight)
     const tooBig = fitted.width !== source.width || fitted.height !== source.height
     const keep =
+      trim === null &&
       mime.startsWith("video/mp4") &&
       video.codec === "avc" &&
       (audio === null || audio.codec === "aac" || audio.codec === "opus")
@@ -65,6 +75,7 @@ export async function prepareVideo(file: File, onProgress: ConvertProgress): Pro
         forceTranscode: video.codec !== "avc" || tooBig,
       },
       audio: { codec: audioCodec, bitrate: STEM_BITRATE },
+      ...trimOptions(trim),
     })
     if (!conversion.isValid) throw new Error(`This browser can't convert ${file.name} to H.264 video.`)
     conversion.onProgress = (p) => onProgress(p)
@@ -74,6 +85,38 @@ export async function prepareVideo(file: File, onProgress: ConvertProgress): Pro
     input.dispose()
   }
 }
+
+/** Cuts a scene's video (H.264 MP4, from prepareVideo) to `trim`, with its sound. */
+export function trimVideo(bytes: Uint8Array, trim: TrimRange, onProgress: ConvertProgress): Promise<PreparedMedia> {
+  return prepareVideo(Object.assign(new Blob([bytes as BlobPart], { type: MEDIA_TYPES.video }), { name: "the scene's video" }), onProgress, trim)
+}
+
+/**
+ * Conversion options for a trim. Mediabunny copies pictures where it can,
+ * which for a cut start means from the keyframe before it, so the kept part
+ * would start early. A cut start re-encodes everything instead, so the scene
+ * starts on exactly the frame chosen and its sound lines up with the stems.
+ */
+function trimOptions(trim: TrimRange | null): { trim?: { start: number; end: number }; copy?: false } {
+  if (!trim) return {}
+  return { trim: { start: trim.startMs / 1000, end: trim.endMs / 1000 }, ...(trim.startMs > 0 ? { copy: false as const } : {}) }
+}
+
+/**
+ * A stem cut to `trim` from its decoded sound, encoded again as Opus. Rendered
+ * at 48 kHz, Opus's own rate, whatever rate it was decoded at.
+ */
+export async function trimStem(audio: AudioBuffer, trim: TrimRange, name: "voice" | "no-voice"): Promise<PreparedMedia> {
+  const seconds = (trim.endMs - trim.startMs) / 1000
+  const ctx = new OfflineAudioContext(audio.numberOfChannels, Math.max(1, Math.round(seconds * OPUS_RATE)), OPUS_RATE)
+  const source = ctx.createBufferSource()
+  source.buffer = audio
+  source.connect(ctx.destination)
+  source.start(0, trim.startMs / 1000, seconds)
+  return encodeStem(await ctx.startRendering(), name)
+}
+
+const OPUS_RATE = 48_000
 
 /**
  * A scene's video for export at `quality`: re-encoded to its size and data

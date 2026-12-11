@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { SceneClip } from "@dubbltake/shared"
 import {
   dragRange,
+  formatMinSec,
   formatTime,
   fractionAt,
   hitInterval,
@@ -11,7 +12,6 @@ import {
   msAt,
   parseTime,
   stepThumbnailMs,
-  tickStepMs,
   zoomWindow,
 } from "./timeline-model"
 
@@ -73,6 +73,15 @@ describe("layoutRows and hitInterval", () => {
   })
 })
 
+describe("formatMinSec", () => {
+  it("shows minutes and seconds, rounded to the second, and hours from an hour", () => {
+    expect(formatMinSec(0)).toBe("0:00")
+    expect(formatMinSec(83_400)).toBe("1:23")
+    expect(formatMinSec(83_600)).toBe("1:24")
+    expect(formatMinSec(4_699_050)).toBe("1:18:19")
+  })
+})
+
 describe("formatTime and parseTime", () => {
   it("formats minutes, seconds and hundredths", () => {
     expect(formatTime(7250)).toBe("0:07.25")
@@ -85,13 +94,6 @@ describe("formatTime and parseTime", () => {
     expect(parseTime(".5")).toBe(500)
     expect(parseTime("1:75")).toBeNull()
     expect(parseTime("abc")).toBeNull()
-  })
-})
-
-describe("tickStepMs", () => {
-  it("picks a readable step", () => {
-    expect(tickStepMs(10_000)).toBe(1000)
-    expect(tickStepMs(70_000)).toBe(10_000)
   })
 })
 
