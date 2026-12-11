@@ -75,10 +75,18 @@ export async function loadNewScene(media: PreparedSceneMedia, title: string, ctx
  * them (trim-model.ts trimLines). It's a new version, so it has no hash yet.
  */
 export async function trimScene(scene: LocalScene, range: TrimRange, ctx: BaseAudioContext, onProgress: ConvertProgress): Promise<LocalScene> {
-  const original = await trimVideo(scene.media.original.bytes, range, onProgress)
+  // The video is most of the work; the stems and decoding take the last part of the bar, so it never sits at 100%.
+  const original = await trimVideo(scene.media.original.bytes, range, (done) => onProgress(done * TRIM_VIDEO_SHARE))
   const [voice, noVoice] = await Promise.all([trimStem(scene.voice, range, "voice"), trimStem(scene.noVoice, range, "no-voice")])
-  return checkStems(await finishLoading({ original, voice, noVoice }, ctx, { id: scene.id, title: scene.title, manifest: scene.manifest, sceneHash: null }))
+  onProgress(TRIM_STEMS_DONE)
+  const trimmed = checkStems(await finishLoading({ original, voice, noVoice }, ctx, { id: scene.id, title: scene.title, manifest: scene.manifest, sceneHash: null }))
+  onProgress(1)
+  return trimmed
 }
+
+/** How much of a trim's progress bar the video takes, and where it stands once the stems are cut too. */
+const TRIM_VIDEO_SHARE = 0.8
+const TRIM_STEMS_DONE = 0.9
 
 /** The scene, if both stems are as long as its video; throws if not, since every clip time is shared between the three. */
 function checkStems(scene: LocalScene): LocalScene {

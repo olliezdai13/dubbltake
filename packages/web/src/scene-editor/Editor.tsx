@@ -167,7 +167,17 @@ export function Editor() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scene])
 
-  const busy = activity.kind !== "idle" || trimming !== null
+  /** A line or the scene is playing: Stop ends it. */
+  const playing = activity.kind !== "idle"
+  /** A trim is being applied: the scene is about to be replaced. */
+  const trimRunning = trimming !== null
+  /** Times, playback and the timeline are locked while either runs. */
+  const busy = playing || trimRunning
+  /** The scene and its lines as they are now, for a trim that finishes later. */
+  const latest = useRef({ scene, clips, locked, thumbnailMs })
+  useEffect(() => {
+    latest.current = { scene, clips, locked, thumbnailMs }
+  })
   const durationMs = scene?.media.original.durationMs ?? 0
   const selected = clips.find((c) => c.id === selectedId) ?? null
   const selectedNumber = selected ? clips.indexOf(selected) + 1 : 0
@@ -378,8 +388,16 @@ export function Editor() {
     setTrimming(0)
     try {
       const trimmed = await trimScene(scene, range, getCtx(), (done) => setTrimming(done))
+      // The scene was closed or replaced while trimming: drop the result.
+      if (latest.current.scene !== scene) {
+        URL.revokeObjectURL(trimmed.videoUrl)
+        return
+      }
+      // The lines as they are now, so any edited while trimming are kept.
+      const { clips, locked, thumbnailMs } = latest.current
+      const length = trimmed.media.original.durationMs
       const { clips: kept, dropped } = trimLines(clips, range)
-      const fitted = kept.map((c) => clampClip(c, trimmed.media.original.durationMs))
+      const fitted = kept.map((c) => clampClip(c, length))
       const keptIds = new Set(fitted.map((c) => c.id))
       // The cut video is a new encode, so what export can offer may have changed.
       const videoSource = await readVideoSource(trimmed.media.original.bytes).catch(() => null)
@@ -390,7 +408,8 @@ export function Editor() {
       setClips(sortClips(fitted))
       setLocked(new Set([...locked].filter((id) => keptIds.has(id))))
       setSelectedId(null)
-      setThumbnailMs(trimThumbnailMs(thumbnailMs, range))
+      // The cut video can run a few frames short of the range, like the lines.
+      setThumbnailMs(Math.min(trimThumbnailMs(thumbnailMs, range), length))
       setTrimDraft(null)
       setExportStatus(null)
       setMessage(`Trimmed to ${formatTime(trimLength(range))}.${dropped ? ` Removed ${dropped} ${dropped === 1 ? "line" : "lines"} outside it.` : ""}`)
@@ -465,7 +484,7 @@ export function Editor() {
   }
 
   // Keyboard: Space plays or pauses (see space-to-play.ts), Escape deselects, Delete removes the selected line.
-  useSpaceToPlay(scene !== null, () => (busy ? stop() : togglePlay()))
+  useSpaceToPlay(scene !== null, () => (playing ? stop() : togglePlay()))
   const keys = useRef({ deleteLine, selectedId, busy })
   keys.current = { deleteLine, selectedId, busy }
   useEffect(() => {
@@ -532,10 +551,10 @@ export function Editor() {
           />
         </span>
         <span className="ed-top-actions">
-          <Button variant="ghost" size="sm" onClick={closeScene} title="Start a different scene">
+          <Button variant="ghost" size="sm" onClick={closeScene} disabled={trimRunning} title="Start a different scene">
             New
           </Button>
-          <Button variant="mint" size="md" icon="download" onClick={() => void exportScene()} disabled={exportStatus?.kind === "working"}>
+          <Button variant="mint" size="md" icon="download" onClick={() => void exportScene()} disabled={exportStatus?.kind === "working" || trimRunning}>
             Export {DUBBL_EXTENSION}
           </Button>
         </span>
@@ -598,12 +617,12 @@ export function Editor() {
       </div>
 
       <div className="ed-transport">
-        {busy ? (
+        {playing ? (
           <Button variant="red" size="sm" icon="stop" onClick={stop}>
             Stop
           </Button>
         ) : (
-          <Button variant="mint" size="sm" icon={videoPlaying ? "pause" : "play"} onClick={togglePlay}>
+          <Button variant="mint" size="sm" icon={videoPlaying ? "pause" : "play"} onClick={togglePlay} disabled={trimRunning}>
             {videoPlaying ? "Pause" : "Play"}
           </Button>
         )}

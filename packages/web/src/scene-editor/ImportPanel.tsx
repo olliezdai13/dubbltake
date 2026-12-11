@@ -26,7 +26,7 @@ import { ProcessingCard } from "./ProcessingCard"
 import { SpeakerPicker } from "./SpeakerPicker"
 import { useSpaceToPlay } from "./space-to-play"
 import { TrimBar } from "./TrimBar"
-import { initialTrim, isWholeVideo, MAX_TRIM_MS, type TrimRange } from "./trim-model"
+import { initialTrim, isWholeVideo, MAX_TRIM_MS, trimLength, type TrimRange } from "./trim-model"
 
 interface ImportPanelProps {
   /** Shown when opening a .dubbl or loading a freshly built scene fails. */
@@ -295,7 +295,10 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
                   trim={stagedTrim}
                   noPreview={noPreview === view.file}
                   disabled={loading}
-                  onDuration={(durationMs) => setTrim({ file: view.file, durationMs, range: initialTrim(durationMs) })}
+                  // Coming back to the same video (after cancelling or a failed run) keeps the part chosen.
+                  onDuration={(durationMs) =>
+                    setTrim((prev) => (prev?.file === view.file && prev.durationMs === durationMs ? prev : { file: view.file, durationMs, range: initialTrim(durationMs) }))
+                  }
                   onTrim={(range) => setTrim((prev) => (prev && prev.file === view.file ? { ...prev, range } : prev))}
                   onNoPreview={() => setNoPreview(view.file)}
                   onReplace={() => inputRef.current?.click()}
@@ -311,7 +314,7 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
                     disabled={loading || (!stagedTrim && noPreview !== view.file)}
                     onClick={() => void startVideo(view.file, speakers, stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? stagedTrim.range : null)}
                   >
-                    {stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? `Create scene from ${formatElapsed(Math.round((stagedTrim.range.endMs - stagedTrim.range.startMs) / 1000))}` : "Create scene"}
+                    {stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? `Create scene from ${formatElapsed(Math.round(trimLength(stagedTrim.range) / 1000))}` : "Create scene"}
                   </Button>
                 </div>
               </section>

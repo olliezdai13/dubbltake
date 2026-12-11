@@ -1,6 +1,7 @@
 /**
  * Space plays or pauses, and does nothing else: it never presses the focused
- * button or ticks the focused checkbox. Typing in a text field is left alone.
+ * button or ticks the focused checkbox. Typing in a text field is left alone,
+ * and so is Space with a modifier (a system or browser shortcut).
  * Used by the editor and by the trim before processing.
  */
 
@@ -9,10 +10,29 @@ import { useEffect, useRef } from "react"
 /** Input types that don't take typed text, so Space there plays or pauses. */
 const NON_TEXT_INPUTS = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"])
 
+/** What isTyping needs to know about where a key was pressed. */
+export interface KeyTarget {
+  tagName: string
+  /** An input's type. */
+  type?: string
+  isContentEditable?: boolean
+}
+
 /** Whether keys pressed in `target` are typing: a text field, text area or editable text. */
+export function isTyping(target: KeyTarget): boolean {
+  const tag = target.tagName.toUpperCase()
+  if (tag === "INPUT") return !NON_TEXT_INPUTS.has((target.type ?? "text").toLowerCase())
+  return tag === "TEXTAREA" || target.isContentEditable === true
+}
+
+/** Whether keys pressed in `target` (an event's target) are typing. */
 export function isTypingIn(target: EventTarget | null): boolean {
-  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type)
-  return target instanceof HTMLElement && target.closest("textarea, [contenteditable='true']") !== null
+  return target instanceof HTMLElement && isTyping(target as HTMLElement & { type?: string })
+}
+
+/** Whether a key press is a plain Space, with no modifier. */
+export function isPlainSpace(e: Pick<KeyboardEvent, "key" | "metaKey" | "ctrlKey" | "altKey">): boolean {
+  return e.key === " " && !e.metaKey && !e.ctrlKey && !e.altKey
 }
 
 /** While `active`, Space calls `onSpace` once per press (not while held). */
@@ -24,13 +44,13 @@ export function useSpaceToPlay(active: boolean, onSpace: () => void) {
   useEffect(() => {
     if (!active) return
     const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== " " || isTypingIn(e.target)) return
+      if (!isPlainSpace(e) || isTypingIn(e.target)) return
       e.preventDefault()
       if (!e.repeat) latest.current()
     }
     // A focused button clicks when Space comes back up: stop that too.
     const onKeyUp = (e: KeyboardEvent) => {
-      if (e.key === " " && !isTypingIn(e.target)) e.preventDefault()
+      if (isPlainSpace(e) && !isTypingIn(e.target)) e.preventDefault()
     }
     window.addEventListener("keydown", onKeyDown, true)
     window.addEventListener("keyup", onKeyUp, true)
