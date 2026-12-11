@@ -3,14 +3,14 @@
  * launcher) or once it's open (the editor). Pure, so the rules are tested:
  *
  * - A trim is a start and end in the video, at least MIN_TRIM_MS apart and no
- *   longer than a scene may be. Dragging an edge past the longest pushes the
- *   other edge along.
+ *   longer than a scene may be. Dragging an edge past either pushes the other
+ *   edge along.
  * - After a trim the scene starts at 0: lines move back by the trim's start.
  *   A line crossing an edge is shortened to fit; one left shorter than
  *   MIN_KEPT_LINE_MS, or outside the trim altogether, is dropped.
  */
 
-import { defaultThumbnailMs, NEW_SCENE_MAX_DURATION_MS, type SceneClip } from "@dubbltake/shared"
+import { defaultThumbnailMs, NEW_SCENE_MAX_DURATION_MS, NEW_SCENE_MIN_DURATION_MS, type SceneClip } from "@dubbltake/shared"
 
 export interface TrimRange {
   startMs: number
@@ -18,7 +18,7 @@ export interface TrimRange {
 }
 
 /** The shortest a trimmed scene can be. */
-export const MIN_TRIM_MS = 2000
+export const MIN_TRIM_MS = NEW_SCENE_MIN_DURATION_MS
 /** A line cut shorter than this by a trim is dropped: there's nothing left to dub. */
 export const MIN_KEPT_LINE_MS = 300
 /** The longest trim: a second under the longest a new scene may be, as a cut video can run a few frames long. */
@@ -34,9 +34,9 @@ export function initialTrim(durationMs: number, maxMs = MAX_TRIM_MS): TrimRange 
 /**
  * `range` made valid for a video `durationMs` long: inside it, at least
  * MIN_TRIM_MS (or the whole video, if shorter) and at most `maxMs`. `moved`
- * says which edge the user is dragging: it gives way when the edges get too
- * close, and pushes the other edge along when they get too far apart, so a
- * trim at its longest moves whole rather than getting stuck.
+ * says which edge the user is dragging: past the shortest or the longest
+ * trim, it pushes the other edge along, so the trim moves whole rather than
+ * getting stuck. At an end of the video, the dragged edge gives way.
  */
 export function clampTrim(range: TrimRange, durationMs: number, moved: "start" | "end" = "end", maxMs = MAX_TRIM_MS): TrimRange {
   const total = Math.max(0, Math.round(durationMs))
@@ -46,14 +46,12 @@ export function clampTrim(range: TrimRange, durationMs: number, moved: "start" |
   let startMs = within(range.startMs)
   let endMs = within(range.endMs)
   if (moved === "start") {
-    // Past the longest trim, the start pushes the end along: the whole part moves.
-    if (endMs - startMs > max) endMs = startMs + max
-    startMs = Math.min(startMs, endMs - min)
-    if (startMs < 0) [startMs, endMs] = [0, min]
-  } else {
-    if (endMs - startMs > max) startMs = endMs - max
-    endMs = Math.max(endMs, startMs + min)
+    // Past the shortest or longest trim, the start pushes the end along: the whole part moves.
+    endMs = Math.min(Math.max(endMs, startMs + min), startMs + max)
     if (endMs > total) [startMs, endMs] = [total - min, total]
+  } else {
+    startMs = Math.max(Math.min(startMs, endMs - min), endMs - max)
+    if (startMs < 0) [startMs, endMs] = [0, min]
   }
   return { startMs, endMs }
 }
@@ -63,6 +61,22 @@ export function shiftTrim(range: TrimRange, byMs: number, durationMs: number): T
   const length = trimLength(range)
   const startMs = Math.round(Math.min(Math.max(range.startMs + byMs, 0), Math.max(0, durationMs - length)))
   return { startMs, endMs: startMs + length }
+}
+
+/**
+ * Why `range` can't be made into a scene from a video `durationMs` long, or
+ * null if it can: checked before cutting, whatever the handles allowed.
+ */
+export function trimProblem(range: TrimRange, durationMs: number, maxMs = MAX_TRIM_MS): string | null {
+  const ok = (ms: number) => Number.isFinite(ms) && ms >= 0 && ms <= durationMs
+  if (!ok(range.startMs) || !ok(range.endMs) || range.endMs <= range.startMs) return "That part isn't in the video."
+  if (trimLength(range) < MIN_TRIM_MS) return tooShortMessage()
+  if (trimLength(range) > maxMs) return `Scenes can be up to ${NEW_SCENE_MAX_DURATION_MS / 60_000} minutes long. Keep less of the video.`
+  return null
+}
+
+export function tooShortMessage(): string {
+  return `Scenes must be at least ${NEW_SCENE_MIN_DURATION_MS / 1000} seconds long.`
 }
 
 /** Whether a trim keeps the whole video (so nothing needs cutting). */

@@ -38,9 +38,12 @@ export const SCENE_LIMITS = {
 } as const
 
 /**
- * The longest a new scene may be made. Shorter than maxDurationMs, which is
- * what's read: scenes made before the limit came down still open and play.
+ * How long a new scene may be made: trimming keeps to these, and making a
+ * scene from a video outside them is refused. Reading is more lenient
+ * (SCENE_LIMITS.maxDurationMs), so scenes made before a limit changed still
+ * open and play.
  */
+export const NEW_SCENE_MIN_DURATION_MS = 3 * 1000
 export const NEW_SCENE_MAX_DURATION_MS = 5 * 60 * 1000
 
 // --- Media ---

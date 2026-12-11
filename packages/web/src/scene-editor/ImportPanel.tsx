@@ -26,7 +26,7 @@ import { ProcessingCard } from "./ProcessingCard"
 import { SpeakerPicker } from "./SpeakerPicker"
 import { useSpaceToPlay } from "./space-to-play"
 import { TrimBar } from "./TrimBar"
-import { initialTrim, isWholeVideo, MAX_TRIM_MS, trimLength, type TrimRange } from "./trim-model"
+import { initialTrim, isWholeVideo, MAX_TRIM_MS, MIN_TRIM_MS, tooShortMessage, trimLength, trimProblem, type TrimRange } from "./trim-model"
 
 interface ImportPanelProps {
   /** Shown when opening a .dubbl or loading a freshly built scene fails. */
@@ -182,6 +182,8 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
 
   const activeError = (view.kind !== "running" ? view.error : null) ?? error
   const stagedTrim = view.kind === "staged" && trim?.file === view.file ? trim : null
+  /** Why the video can't be made into a scene as trimmed, if it can't. */
+  const stagedProblem = stagedTrim && (isWholeVideo(stagedTrim.range, stagedTrim.durationMs) && stagedTrim.durationMs < MIN_TRIM_MS ? tooShortMessage() : trimProblem(stagedTrim.range, stagedTrim.durationMs))
   const swapMotion = {
     initial: { opacity: 0, y: reduceMotion ? 0 : 8 },
     animate: { opacity: 1, y: 0 },
@@ -311,7 +313,8 @@ export function ImportPanel({ error, loading, onAutoReady, onOpenDubbl }: Import
                     variant="mint"
                     size="lg"
                     icon="play"
-                    disabled={loading || (!stagedTrim && noPreview !== view.file)}
+                    disabled={loading || (!stagedTrim && noPreview !== view.file) || stagedProblem !== null}
+                    title={stagedProblem ?? undefined}
                     onClick={() => void startVideo(view.file, speakers, stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? stagedTrim.range : null)}
                   >
                     {stagedTrim && !isWholeVideo(stagedTrim.range, stagedTrim.durationMs) ? `Create scene from ${formatElapsed(Math.round(trimLength(stagedTrim.range) / 1000))}` : "Create scene"}
@@ -393,6 +396,7 @@ function StagedVideo({
   })
 
   const tooLong = trim !== null && trim.durationMs > MAX_TRIM_MS
+  const tooShort = trim !== null && trim.durationMs < MIN_TRIM_MS
 
   return (
     <div className="ed-staged-video">
@@ -425,7 +429,9 @@ function StagedVideo({
         <span className="ed-speakers-sub">
           {noPreview
             ? "This browser can't preview this video, so the whole video will be used."
-            : tooLong
+            : tooShort
+              ? `${tooShortMessage()} This video is too short to use.`
+              : tooLong
               ? `Scenes can be up to ${NEW_SCENE_MAX_DURATION_MS / 60_000} minutes, so only part of this video can be kept. Move the handles to choose which.`
               : "Only the part you keep is processed and saved, so trimming close to the lines is quicker."}
         </span>

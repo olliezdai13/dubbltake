@@ -32,7 +32,7 @@ import {
 } from "@dubbltake/shared"
 import { decodeOggOpusFile } from "../audio/opus-decode"
 import { trimStem, trimVideo, type ConvertProgress } from "./convert-media"
-import type { TrimRange } from "./trim-model"
+import { trimProblem, type TrimRange } from "./trim-model"
 
 type MediaKey = keyof SceneMedia
 
@@ -75,6 +75,8 @@ export async function loadNewScene(media: PreparedSceneMedia, title: string, ctx
  * them (trim-model.ts trimLines). It's a new version, so it has no hash yet.
  */
 export async function trimScene(scene: LocalScene, range: TrimRange, ctx: BaseAudioContext, onProgress: ConvertProgress): Promise<LocalScene> {
+  const problem = trimProblem(range, scene.media.original.durationMs)
+  if (problem) throw new Error(problem)
   // The video is most of the work; the stems and decoding take the last part of the bar, so it never sits at 100%.
   const original = await trimVideo(scene.media.original.bytes, range, (done) => onProgress(done * TRIM_VIDEO_SHARE))
   const [voice, noVoice] = await Promise.all([trimStem(scene.voice, range, "voice"), trimStem(scene.noVoice, range, "no-voice")])

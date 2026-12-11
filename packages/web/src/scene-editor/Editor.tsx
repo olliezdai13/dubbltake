@@ -66,7 +66,7 @@ import { formatTime } from "./timeline-model"
 import { useSpaceToPlay, isTypingIn } from "./space-to-play"
 import { ExportToast, type ExportStatus } from "./ExportToast"
 import { TrimBar } from "./TrimBar"
-import { describeTrimEffect, initialTrim, isWholeVideo, trimLength, trimLines, trimThumbnailMs, type TrimRange } from "./trim-model"
+import { describeTrimEffect, initialTrim, isWholeVideo, trimLength, trimLines, trimProblem, trimThumbnailMs, type TrimRange } from "./trim-model"
 import "./editor.css"
 
 type Activity = { kind: "idle" } | { kind: "playing"; label: string }
@@ -750,6 +750,7 @@ function TrimPanel({
 }) {
   const working = progress !== null
   const whole = isWholeVideo(value, durationMs)
+  const problem = whole ? null : trimProblem(value, durationMs)
   return (
     <section className="ed-trim-panel" aria-label="Trim the scene">
       <div className="ed-trim-panel-head">
@@ -767,7 +768,7 @@ function TrimPanel({
         <Button variant="ghost" size="sm" onClick={onCancel} disabled={working}>
           Cancel
         </Button>
-        <Button variant="mint" size="sm" icon="trim" onClick={onApply} disabled={disabled || working || whole} title={whole ? "Move a handle to choose the part to keep" : undefined}>
+        <Button variant="mint" size="sm" icon="trim" onClick={onApply} disabled={disabled || working || whole || problem !== null} title={whole ? "Move a handle to choose the part to keep" : (problem ?? undefined)}>
           Trim scene
         </Button>
       </div>

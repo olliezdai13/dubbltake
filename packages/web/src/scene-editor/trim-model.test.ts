@@ -8,6 +8,7 @@ import {
   MIN_TRIM_MS,
   shiftTrim,
   trimLines,
+  trimProblem,
   trimThumbnailMs,
 } from "./trim-model"
 
@@ -20,16 +21,37 @@ describe("initialTrim", () => {
   })
 })
 
+describe("trimProblem", () => {
+  it("accepts a trim inside the video, from the shortest to the longest", () => {
+    expect(trimProblem({ startMs: 1000, endMs: 1000 + MIN_TRIM_MS }, 60_000)).toBeNull()
+    expect(trimProblem({ startMs: 0, endMs: 600_000 }, 900_000, 600_000)).toBeNull()
+  })
+
+  it("refuses a trim too short, too long, reversed or outside the video", () => {
+    expect(trimProblem({ startMs: 1000, endMs: 1000 + MIN_TRIM_MS - 1 }, 60_000)).toMatch(/at least 3 seconds/)
+    expect(trimProblem({ startMs: 0, endMs: 600_001 }, 900_000, 600_000)).toMatch(/up to/)
+    expect(trimProblem({ startMs: 5000, endMs: 1000 }, 60_000)).not.toBeNull()
+    expect(trimProblem({ startMs: 50_000, endMs: 61_000 }, 60_000)).not.toBeNull()
+    expect(trimProblem({ startMs: Number.NaN, endMs: 5000 }, 60_000)).not.toBeNull()
+  })
+})
+
 describe("clampTrim", () => {
   it("keeps a trim inside the video", () => {
     expect(clampTrim({ startMs: -500, endMs: 99_000 }, 60_000)).toEqual({ startMs: 0, endMs: 60_000 })
   })
 
-  it("never lets the edges get closer than the shortest trim, moving the edge being dragged", () => {
-    expect(clampTrim({ startMs: 10_000, endMs: 10_500 }, 60_000, "end")).toEqual({ startMs: 10_000, endMs: 10_000 + MIN_TRIM_MS })
-    expect(clampTrim({ startMs: 9_900, endMs: 10_000 }, 60_000, "start")).toEqual({ startMs: 10_000 - MIN_TRIM_MS, endMs: 10_000 })
-    expect(clampTrim({ startMs: 59_500, endMs: 59_600 }, 60_000, "end")).toEqual({ startMs: 60_000 - MIN_TRIM_MS, endMs: 60_000 })
-    expect(clampTrim({ startMs: 0, endMs: 300 }, 60_000, "start")).toEqual({ startMs: 0, endMs: MIN_TRIM_MS })
+  it("pushes the other edge along when the edges get closer than the shortest trim", () => {
+    expect(clampTrim({ startMs: 10_000, endMs: 10_500 }, 60_000, "end")).toEqual({ startMs: 10_500 - MIN_TRIM_MS, endMs: 10_500 })
+    expect(clampTrim({ startMs: 9_900, endMs: 10_000 }, 60_000, "start")).toEqual({ startMs: 9_900, endMs: 9_900 + MIN_TRIM_MS })
+    // Dragged past the other edge, the whole part still moves, in the drag's direction.
+    expect(clampTrim({ startMs: 20_000, endMs: 10_000 }, 60_000, "start")).toEqual({ startMs: 20_000, endMs: 20_000 + MIN_TRIM_MS })
+    expect(clampTrim({ startMs: 20_000, endMs: 10_000 }, 60_000, "end")).toEqual({ startMs: 10_000 - MIN_TRIM_MS, endMs: 10_000 })
+  })
+
+  it("lets the dragged edge give way at an end of the video", () => {
+    expect(clampTrim({ startMs: 59_500, endMs: 60_000 }, 60_000, "start")).toEqual({ startMs: 60_000 - MIN_TRIM_MS, endMs: 60_000 })
+    expect(clampTrim({ startMs: 0, endMs: 300 }, 60_000, "end")).toEqual({ startMs: 0, endMs: MIN_TRIM_MS })
   })
 
   it("never lets a trim run longer than a scene may be", () => {
@@ -42,6 +64,10 @@ describe("clampTrim", () => {
     expect(clampTrim({ startMs: 50_000, endMs: 700_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 50_000, endMs: 650_000 })
     expect(clampTrim({ startMs: 300_000, endMs: 950_000 }, 900_000, "end", 600_000)).toEqual({ startMs: 300_000, endMs: 900_000 })
     expect(clampTrim({ startMs: -50_000, endMs: 600_000 }, 900_000, "start", 600_000)).toEqual({ startMs: 0, endMs: 600_000 })
+  })
+
+  it("keeps the shortest trim at 3 seconds", () => {
+    expect(MIN_TRIM_MS).toBe(3000)
   })
 
   it("allows a video shorter than the shortest trim to be kept whole", () => {
