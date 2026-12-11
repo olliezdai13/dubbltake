@@ -461,27 +461,39 @@ export function Editor() {
     playerRef.current?.stop()
   }
 
-  // Keyboard: Space plays or pauses, Escape deselects, Delete removes the selected line.
+  // Keyboard: Space always plays or pauses (never presses the focused button
+  // or checkbox), except while typing. Escape deselects, Delete removes the
+  // selected line.
   const keys = useRef({ togglePlay, deleteLine, selectedId, busy })
   keys.current = { togglePlay, deleteLine, selectedId, busy }
   useEffect(() => {
     if (!scene) return
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement
-      if (target.closest("input, textarea, select, [contenteditable='true']")) return
+      if (isTypingIn(target)) return
       const k = keys.current
-      if (e.key === " " && !target.closest("button")) {
+      if (e.key === " ") {
         e.preventDefault()
+        if (e.repeat) return
         if (k.busy) stop()
         else k.togglePlay()
-      } else if (e.key === "Escape") setSelectedId(null)
+      } else if (target.closest("select")) return
+      else if (e.key === "Escape") setSelectedId(null)
       else if ((e.key === "Delete" || e.key === "Backspace") && k.selectedId && !k.busy) {
         e.preventDefault()
         k.deleteLine(k.selectedId)
       }
     }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
+    // A focused button clicks when Space comes back up: stop that too.
+    const onKeyUp = (e: KeyboardEvent) => {
+      if (e.key === " " && !isTypingIn(e.target as HTMLElement)) e.preventDefault()
+    }
+    window.addEventListener("keydown", onKey, true)
+    window.addEventListener("keyup", onKeyUp, true)
+    return () => {
+      window.removeEventListener("keydown", onKey, true)
+      window.removeEventListener("keyup", onKeyUp, true)
+    }
   }, [scene])
 
   // --- Render ---
@@ -782,4 +794,13 @@ function withoutItem(set: ReadonlySet<string>, item: string): ReadonlySet<string
 
 function errorText(e: unknown): string {
   return e instanceof Error ? e.message : String(e)
+}
+
+/** Input types that take typed text, where Space is a space. */
+const NON_TEXT_INPUTS = new Set(["button", "checkbox", "color", "file", "image", "radio", "range", "reset", "submit"])
+
+/** Whether keys pressed in `target` are typing: a text field, text area or editable text. */
+function isTypingIn(target: HTMLElement): boolean {
+  if (target instanceof HTMLInputElement) return !NON_TEXT_INPUTS.has(target.type)
+  return target.closest("textarea, [contenteditable='true']") !== null
 }
