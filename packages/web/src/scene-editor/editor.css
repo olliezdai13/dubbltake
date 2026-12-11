@@ -1710,8 +1710,34 @@
   font-variant-numeric: tabular-nums;
   color: var(--stage-muted);
 }
-.ed-tick:first-child {
+.ed-tick.is-at-start {
   transform: none;
+}
+.ed-tick.is-at-end {
+  transform: translateX(-100%);
+}
+/* Fine-tuning a line's edge: the timeline zoomed to a short window around it (SceneTimeline.tsx) */
+.ed-track.is-zoomed {
+  box-shadow: 0 0 0 2px var(--c-butter);
+}
+.ed-track.is-zooming .ed-interval {
+  transition:
+    left 150ms ease-out,
+    width 150ms ease-out;
+}
+.ed-zoom-note {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  z-index: 5;
+  transform: translateX(-50%);
+  padding: 2px 8px;
+  border-radius: 4px;
+  background: var(--c-near-black);
+  font: 700 11px/1.2 var(--font-body);
+  color: var(--c-butter);
+  white-space: nowrap;
+  pointer-events: none;
 }
 .ed-track {
   position: relative;

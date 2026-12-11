@@ -1,26 +1,17 @@
 import { describe, expect, it } from "vitest"
 import type { SceneClip } from "@dubbltake/shared"
 import {
-  canFineTune,
   clampTrim,
   describeTrimEffect,
-  EDGE_PAN_MS_PER_S,
-  EDGE_ZONE_PX,
-  FINE_WINDOW_MS,
-  fineView,
   initialTrim,
   isWholeVideo,
-  edgePanMs,
   MIN_TRIM_MS,
-  panView,
   shiftTrim,
   formatRulerTime,
   RULER_LABEL_GAP_PX,
   rulerTicks,
   trimLines,
   trimThumbnailMs,
-  viewFraction,
-  viewMsAt,
 } from "./trim-model"
 
 const clip = (id: string, startMs: number, endMs: number): SceneClip => ({ id, roleId: "r1", startMs, endMs, line: id })
@@ -105,48 +96,6 @@ describe("describeTrimEffect", () => {
     expect(describeTrimEffect({ dropped: 0, shortened: 0 })).toBe("")
     expect(describeTrimEffect({ dropped: 1, shortened: 2 })).toBe("1 line outside it will be removed, and 2 lines crossing an edge will be shortened.")
   })
-})
-
-describe("fine-tuning", () => {
-  it("only zooms on videos long enough to need it", () => {
-    expect(canFineTune(30_000)).toBe(false)
-    expect(canFineTune(120_000)).toBe(true)
-  })
-
-  it("zooms to a fixed window, keeping the handle at the same spot on the bar", () => {
-    const duration = 600_000
-    for (const at of [0, 90_000, 300_000, 599_000, duration]) {
-      const view = fineView(at, duration)
-      expect(view.toMs - view.fromMs).toBe(FINE_WINDOW_MS)
-      expect(view.fromMs).toBeGreaterThanOrEqual(0)
-      expect(view.toMs).toBeLessThanOrEqual(duration)
-      expect(viewFraction(at, view)).toBeCloseTo(at / duration, 9)
-    }
-  })
-
-  it("reads pointer positions in the zoomed window", () => {
-    const view = { fromMs: 60_000, toMs: 80_000 }
-    expect(viewMsAt(0, 800, view)).toBe(60_000)
-    expect(viewMsAt(400, 800, view)).toBe(70_000)
-    expect(viewMsAt(-50, 800, view)).toBe(60_000)
-    expect(viewMsAt(900, 800, view)).toBe(80_000)
-  })
-
-  it("scrolls only with the pointer near or past an end, faster further out, up to a cap", () => {
-    expect(edgePanMs(400, 800, 1000)).toBe(0)
-    expect(edgePanMs(EDGE_ZONE_PX, 800, 1000)).toBe(0)
-    expect(edgePanMs(0, 800, 1000)).toBe(-EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(800, 800, 1000)).toBe(EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(800 + EDGE_ZONE_PX, 800, 1000)).toBe(2 * EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(10_000, 800, 1000)).toBe(3 * EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(0, 800, 500)).toBe(-EDGE_PAN_MS_PER_S / 2)
-  })
-
-  it("never scrolls the window off the video", () => {
-    expect(panView({ fromMs: 5_000, toMs: 25_000 }, -10_000, 600_000)).toEqual({ fromMs: 0, toMs: 20_000 })
-    expect(panView({ fromMs: 575_000, toMs: 595_000 }, 10_000, 600_000)).toEqual({ fromMs: 580_000, toMs: 600_000 })
-  })
-
 })
 
 describe("the ruler", () => {

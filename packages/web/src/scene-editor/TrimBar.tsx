@@ -17,23 +17,8 @@
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { Button } from "../ui"
 import { CLICK_SLOP_PX, formatTime, fractionAt, msAt } from "./timeline-model"
-import {
-  canFineTune,
-  clampTrim,
-  edgePanMs,
-  fineView,
-  formatRulerTime,
-  HOLD_SLOP_PX,
-  HOLD_STILL_MS,
-  panView,
-  rulerTicks,
-  shiftTrim,
-  trimLength,
-  viewFraction,
-  viewMsAt,
-  type TrimRange,
-  type TrimView,
-} from "./trim-model"
+import { canFineTune, edgePanMs, fineView, HOLD_SLOP_PX, HOLD_STILL_MS, panView, viewFraction, viewMsAt, type ZoomView } from "./fine-zoom"
+import { clampTrim, formatRulerTime, rulerTicks, shiftTrim, trimLength, type TrimRange } from "./trim-model"
 
 interface TrimBarProps {
   durationMs: number
@@ -62,7 +47,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   const [dragging, setDragging] = useState<"start" | "end" | "move" | null>(null)
   const [trackWidth, setTrackWidth] = useState(0)
   /** The zoomed window while fine-tuning; null shows the whole video. */
-  const [view, setView] = useState<TrimView | null>(null)
+  const [view, setView] = useState<ZoomView | null>(null)
   const [zooming, setZooming] = useState(false)
   /** Shown after a drag on a long video that didn't zoom, until one does. */
   const [showTip, setShowTip] = useState(false)
@@ -110,7 +95,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   }, [now, durationMs])
 
   /** Video time under `clientX`, in the view `v`. */
-  function msAtClientX(clientX: number, v: TrimView | null): number {
+  function msAtClientX(clientX: number, v: ZoomView | null): number {
     const rect = trackRef.current!.getBoundingClientRect()
     const x = clientX - rect.left
     return v ? viewMsAt(x, rect.width, v) : msAt(x, rect.width, durationMs)
@@ -132,7 +117,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   moveEdgeRef.current = moveEdge
 
   /** Zoom in or out, animating the change. */
-  function showView(next: TrimView | null) {
+  function showView(next: ZoomView | null) {
     setView(next)
     setZooming(true)
     window.clearTimeout(zoomTimer.current)
