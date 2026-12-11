@@ -11,7 +11,6 @@ import {
   msAt,
   parseTime,
   stepThumbnailMs,
-  tickStepMs,
   zoomWindow,
 } from "./timeline-model"
 
@@ -85,13 +84,6 @@ describe("formatTime and parseTime", () => {
     expect(parseTime(".5")).toBe(500)
     expect(parseTime("1:75")).toBeNull()
     expect(parseTime("abc")).toBeNull()
-  })
-})
-
-describe("tickStepMs", () => {
-  it("picks a readable step", () => {
-    expect(tickStepMs(10_000)).toBe(1000)
-    expect(tickStepMs(70_000)).toBe(10_000)
   })
 })
 

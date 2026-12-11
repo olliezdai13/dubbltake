@@ -13,8 +13,10 @@
 
 import { useEffect, useRef, useState, type CSSProperties, type PointerEvent as ReactPointerEvent } from "react"
 import type { SceneClip } from "@dubbltake/shared"
-import { edgePanMs, fineView, HOLD_SLOP_PX, HOLD_STILL_MS, LINE_FINE_WINDOW_MS, panView } from "./fine-zoom"
-import { fractionAt, moveEdge, zoomWindow } from "./timeline-model"
+import { LINE_FINE_WINDOW_MS, viewFraction, type ZoomView } from "./fine-zoom"
+import { useElementWidth, usePlayhead } from "./timeline-hooks"
+import { moveEdge, zoomWindow } from "./timeline-model"
+import { useFineZoom } from "./use-fine-zoom"
 import { drawWaveform } from "./waveform"
 
 interface ZoomWaveProps {
@@ -30,185 +32,77 @@ interface ZoomWaveProps {
 }
 
 const HEIGHT = 76
-/** How long the view takes to zoom in; matches the transition in editor.css. */
-const ZOOM_ANIMATION_MS = 150
 
-interface EdgeDrag {
-  pointerId: number
-  edge: "start" | "end"
-  clip: SceneClip
-  pointerX: number
-  /** Where the pointer last moved more than HOLD_SLOP_PX from. */
-  stillX: number
-  zoomed: boolean
-  /** How far the edge sits from the pointer, once zooming has moved it to the middle. */
-  offsetX: number
+/** The close-up's view of a line: the line with some room either side. */
+function lineView(clip: SceneClip, durationMs: number): ZoomView {
+  const { startMs, endMs } = zoomWindow(clip, durationMs)
+  return { fromMs: startMs, toMs: endMs }
 }
 
 export function ZoomWave({ clip, voice, durationMs, color, now, onChange, onSeek, disabled }: ZoomWaveProps) {
   const boxRef = useRef<HTMLDivElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
-  const [width, setWidth] = useState(0)
-  const [held, setHeld] = useState<{ startMs: number; endMs: number } | null>(null)
-  const drag = useRef<EdgeDrag | null>(null)
-  const [fine, setFine] = useState(false)
-  const [zooming, setZooming] = useState(false)
-  const holdTimer = useRef<number | undefined>(undefined)
-  const zoomTimer = useRef<number | undefined>(undefined)
-  useEffect(
-    () => () => {
-      window.clearTimeout(holdTimer.current)
-      window.clearTimeout(zoomTimer.current)
-    },
-    [],
-  )
+  const width = useElementWidth(boxRef)
+  /** The view held still while an edge is dragged. */
+  const [held, setHeld] = useState<ZoomView | null>(null)
+  const drag = useRef<{ pointerId: number; edge: "start" | "end"; clip: SceneClip } | null>(null)
 
-  const view = held ?? zoomWindow(clip, durationMs)
-  const span = Math.max(1, view.endMs - view.startMs)
+  const baseView = held ?? lineView(clip, durationMs)
+  const fine = useFineZoom({
+    trackRef: boxRef,
+    baseView,
+    durationMs,
+    windowMs: LINE_FINE_WINDOW_MS,
+    // Only worth it when the view is well wider than the close window.
+    canZoom: baseView.toMs - baseView.fromMs >= LINE_FINE_WINDOW_MS * 1.5,
+    onPan: dragEdgeTo,
+  })
+  const { view } = fine
   // Not clamped: zoomed in, an edge outside the view stays out of sight (the box clips it) rather than pinned to its side.
-  const at = (ms: number) => ((ms - view.startMs) / span) * 100
-
-  useEffect(() => {
-    const box = boxRef.current
-    if (!box) return
-    const observer = new ResizeObserver(() => setWidth(box.clientWidth))
-    observer.observe(box)
-    setWidth(box.clientWidth)
-    return () => observer.disconnect()
-  }, [])
+  const at = (ms: number) => viewFraction(ms, view) * 100
+  usePlayhead(playheadRef, now, fine.viewRef)
 
   useEffect(() => {
     const canvas = canvasRef.current
-    if (canvas && width > 0) drawWaveform(canvas, voice, view.startMs, view.endMs, width, HEIGHT)
-  }, [voice, view.startMs, view.endMs, width])
+    if (canvas && width > 0) drawWaveform(canvas, voice, view.fromMs, view.toMs, width, HEIGHT)
+  }, [voice, view.fromMs, view.toMs, width])
 
-  // The playhead, when it's inside the view.
-  const viewRef = useRef(view)
-  useEffect(() => {
-    viewRef.current = { startMs: view.startMs, endMs: view.endMs }
-  }, [view.startMs, view.endMs])
-  useEffect(() => {
-    let frame = requestAnimationFrame(function tick() {
-      const el = playheadRef.current
-      if (el) {
-        const { startMs, endMs } = viewRef.current
-        const t = now()
-        el.style.display = t >= startMs && t <= endMs ? "block" : "none"
-        el.style.left = `${fractionAt(t - startMs, Math.max(1, endMs - startMs)) * 100}%`
-      }
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [now])
-
-  function msAtPointer(e: { clientX: number }, v: { startMs: number; endMs: number } = viewRef.current): number {
-    const rect = boxRef.current!.getBoundingClientRect()
-    const f = Math.min(Math.max((e.clientX - rect.left) / rect.width, 0), 1)
-    return Math.round(v.startMs + f * Math.max(1, v.endMs - v.startMs))
-  }
-
-  /** Moves the dragged edge to the pointer, in the view `v`. */
-  function dragEdgeTo(clientX: number, v: { startMs: number; endMs: number }) {
+  /** Moves the dragged edge to `ms`. */
+  function dragEdgeTo(ms: number) {
     const d = drag.current
     if (!d) return
-    const moved = moveEdge(d.clip, d.edge, msAtPointer({ clientX: clientX - d.offsetX }, v), durationMs)
+    const moved = moveEdge(d.clip, d.edge, ms, durationMs)
     d.clip = moved
     onChange(moved)
     onSeek(d.edge === "start" ? moved.startMs : moved.endMs)
   }
-  const dragEdgeRef = useRef(dragEdgeTo)
-  useEffect(() => {
-    dragEdgeRef.current = dragEdgeTo
-  })
-
-  /** (Re)starts the wait for a dragged edge to stay still, after which the view zooms closer around it. */
-  function armHold() {
-    window.clearTimeout(holdTimer.current)
-    const d = drag.current
-    if (!d || d.zoomed) return
-    const v = viewRef.current
-    // Only worth it when the view is well wider than the close window.
-    if (v.endMs - v.startMs < LINE_FINE_WINDOW_MS * 1.5) return
-    holdTimer.current = window.setTimeout(() => {
-      const current = drag.current
-      if (!current) return
-      current.zoomed = true
-      const atMs = current.edge === "start" ? current.clip.startMs : current.clip.endMs
-      const next = fineView(atMs, durationMs, LINE_FINE_WINDOW_MS)
-      const held = { startMs: next.fromMs, endMs: next.toMs }
-      // The edge moves to the middle; keep it that far from the pointer, so it doesn't jump back under it.
-      const rect = boxRef.current!.getBoundingClientRect()
-      current.offsetX = current.pointerX - (rect.left + ((atMs - held.startMs) / LINE_FINE_WINDOW_MS) * rect.width)
-      viewRef.current = held
-      setHeld(held)
-      setFine(true)
-      setZooming(true)
-      window.clearTimeout(zoomTimer.current)
-      zoomTimer.current = window.setTimeout(() => setZooming(false), ZOOM_ANIMATION_MS)
-    }, HOLD_STILL_MS)
-  }
-
-  // While zoomed, the edge near or past either end of the view scrolls it.
-  useEffect(() => {
-    if (!fine) return
-    let last = performance.now()
-    let frame = requestAnimationFrame(function tick(t) {
-      const elapsed = t - last
-      last = t
-      const d = drag.current
-      const box = boxRef.current
-      if (d && box) {
-        const rect = box.getBoundingClientRect()
-        const by = edgePanMs(d.pointerX - d.offsetX - rect.left, rect.width, elapsed, LINE_FINE_WINDOW_MS)
-        const v = viewRef.current
-        if (by !== 0) {
-          const next = panView({ fromMs: v.startMs, toMs: v.endMs }, by, durationMs)
-          if (next.fromMs !== v.startMs) {
-            const held = { startMs: next.fromMs, endMs: next.toMs }
-            viewRef.current = held
-            setHeld(held)
-            dragEdgeRef.current(d.pointerX, held)
-          }
-        }
-      }
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [fine, durationMs])
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (disabled || e.button !== 0) return
     const edge = (e.target as HTMLElement).dataset.edge as "start" | "end" | undefined
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (!edge) {
-      onSeek(msAtPointer(e))
+      onSeek(fine.msAt(e.clientX))
       return
     }
     e.currentTarget.setPointerCapture(e.pointerId)
-    drag.current = { pointerId: e.pointerId, edge, clip, pointerX: e.clientX, stillX: e.clientX, zoomed: false, offsetX: 0 }
+    const d = { pointerId: e.pointerId, edge, clip }
+    drag.current = d
     setHeld(view)
     onSeek(edge === "start" ? clip.startMs : clip.endMs)
-    armHold()
+    fine.begin(e.clientX, 0, () => (d.edge === "start" ? d.clip.startMs : d.clip.endMs))
   }
 
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
-    const d = drag.current
-    if (!d || d.pointerId !== e.pointerId) return
-    d.pointerX = e.clientX
-    if (Math.abs(e.clientX - d.stillX) > HOLD_SLOP_PX) {
-      d.stillX = e.clientX
-      armHold()
-    }
-    dragEdgeTo(e.clientX, viewRef.current)
+    if (drag.current?.pointerId === e.pointerId) dragEdgeTo(fine.move(e.clientX))
   }
 
   function onPointerUp(e: ReactPointerEvent<HTMLDivElement>) {
     if (drag.current?.pointerId !== e.pointerId) return
     drag.current = null
-    window.clearTimeout(holdTimer.current)
+    fine.end()
     setHeld(null)
-    setFine(false)
   }
 
   const left = at(clip.startMs)
@@ -216,7 +110,7 @@ export function ZoomWave({ clip, voice, durationMs, color, now, onChange, onSeek
   return (
     <div
       ref={boxRef}
-      className={`ed-zoom${disabled ? " is-disabled" : ""}${fine ? " is-fine" : ""}${zooming ? " is-zooming" : ""}`}
+      className={`ed-zoom${disabled ? " is-disabled" : ""}${fine.zoomed ? " is-zoomed" : ""}${fine.zooming ? " is-zooming" : ""}`}
       style={{ height: HEIGHT, "--role": color } as CSSProperties}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
@@ -230,7 +124,7 @@ export function ZoomWave({ clip, voice, durationMs, color, now, onChange, onSeek
         <span className="ed-zoom-handle ed-zoom-handle--end" data-edge="end" title="Drag to move · hold still to fine-tune" />
       </div>
       <div ref={playheadRef} className="ed-playhead" aria-hidden="true" />
-      {fine && <div className="ed-zoom-note">Fine-tuning · release to zoom out</div>}
+      {fine.zoomed && <div className="ed-fine-note is-inside">Fine-tuning · release to zoom out</div>}
     </div>
   )
 }

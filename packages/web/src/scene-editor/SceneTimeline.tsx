@@ -22,8 +22,11 @@ import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } f
 import type { SceneClip, SceneRole } from "@dubbltake/shared"
 import { ThumbnailMarker } from "./ThumbnailMarker"
 import { drawWaveform } from "./waveform"
-import { canFineTune, edgePanMs, fineView, HOLD_SLOP_PX, HOLD_STILL_MS, panView, viewFraction, viewMsAt, wholeView, type ZoomView } from "./fine-zoom"
-import { CLICK_SLOP_PX, dragRange, formatTime, hitInterval, layoutRows, moveEdge, tickStepMs } from "./timeline-model"
+import { canFineTune, FINE_WINDOW_MS, viewFraction, wholeView } from "./fine-zoom"
+import { formatRulerTime, rulerPin, rulerTicks } from "./ruler"
+import { useElementWidth, usePlayhead } from "./timeline-hooks"
+import { CLICK_SLOP_PX, dragRange, hitInterval, layoutRows, moveEdge } from "./timeline-model"
+import { useFineZoom } from "./use-fine-zoom"
 
 interface SceneTimelineProps {
   durationMs: number
@@ -55,15 +58,13 @@ interface SceneTimelineProps {
 const WAVE_HEIGHT = 56
 const ROW_HEIGHT = 34
 const MIN_ROWS = 2
-/** How long the timeline takes to zoom in or out; matches the transition in editor.css. */
-const ZOOM_ANIMATION_MS = 150
 /** A ruler label this near an end of the timeline is pinned to that end, so it stays on screen. */
 const RULER_EDGE_PX = 20
 
 type Drag =
   | { kind: "scrub"; pointerId: number }
   | { kind: "create"; pointerId: number; anchorMs: number; startX: number; moved: boolean; hit: string | null }
-  | { kind: "edge"; pointerId: number; clip: SceneClip; edge: "start" | "end"; pointerX: number; stillX: number; zoomed: boolean; offsetX: number }
+  | { kind: "edge"; pointerId: number; clip: SceneClip; edge: "start" | "end" }
 
 export function SceneTimeline(props: SceneTimelineProps) {
   const { durationMs, clips, roles, colorFor, selectedId, locked, voice, now, disabled } = props
@@ -72,40 +73,24 @@ export function SceneTimeline(props: SceneTimelineProps) {
   const playheadRef = useRef<HTMLDivElement>(null)
   const dragRef = useRef<Drag | null>(null)
   const [draft, setDraft] = useState<{ startMs: number; endMs: number } | null>(null)
-  const [width, setWidth] = useState(0)
-  /** The zoomed window while fine-tuning an edge; null shows the whole scene. */
-  const [zoom, setZoom] = useState<ZoomView | null>(null)
-  const [zooming, setZooming] = useState(false)
-  const view = zoom ?? wholeView(durationMs)
-  const viewRef = useRef(view)
-  const holdTimer = useRef<number | undefined>(undefined)
-  const zoomTimer = useRef<number | undefined>(undefined)
+  const width = useElementWidth(trackRef)
   const zoomable = canFineTune(durationMs)
-  const fraction = (ms: number) => viewFraction(ms, view)
-  useEffect(() => {
-    viewRef.current = view
+
+  const fine = useFineZoom({
+    trackRef,
+    baseView: wholeView(durationMs),
+    durationMs,
+    windowMs: FINE_WINDOW_MS,
+    canZoom: zoomable,
+    onPan: dragEdgeTo,
   })
-  useEffect(
-    () => () => {
-      window.clearTimeout(holdTimer.current)
-      window.clearTimeout(zoomTimer.current)
-    },
-    [],
-  )
+  const { view } = fine
+  const fraction = (ms: number) => viewFraction(ms, view)
+  usePlayhead(playheadRef, now, fine.viewRef)
 
   const { rows, count } = layoutRows(clips)
   const rowCount = Math.max(MIN_ROWS, count)
   const roleName = new Map(roles.map((r) => [r.id, r.name]))
-
-  // Width, for the waveform and pointer maths.
-  useEffect(() => {
-    const track = trackRef.current
-    if (!track) return
-    const observer = new ResizeObserver(() => setWidth(track.clientWidth))
-    observer.observe(track)
-    setWidth(track.clientWidth)
-    return () => observer.disconnect()
-  }, [])
 
   // The waveform of what the timeline shows: the whole scene, or the zoomed window.
   useEffect(() => {
@@ -113,94 +98,15 @@ export function SceneTimeline(props: SceneTimelineProps) {
     if (canvas && width > 0) drawWaveform(canvas, voice, view.fromMs, view.toMs, width, WAVE_HEIGHT)
   }, [voice, width, view.fromMs, view.toMs])
 
-  // The playhead follows the video every frame, without re-rendering.
-  useEffect(() => {
-    let frame = requestAnimationFrame(function tick() {
-      const el = playheadRef.current
-      if (el) {
-        const f = viewFraction(now(), viewRef.current)
-        el.style.left = `${f * 100}%`
-        el.style.visibility = f < 0 || f > 1 ? "hidden" : ""
-      }
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [now, durationMs])
-
-  /** Scene time under the pointer, in the view `v` (what's shown now, by default). */
-  function pointerMs(e: { clientX: number }, v: ZoomView = viewRef.current): number {
-    const rect = trackRef.current!.getBoundingClientRect()
-    return viewMsAt(e.clientX - rect.left, rect.width, v)
-  }
-
-  /** Zoom in or out, animating the change. */
-  function showZoom(next: ZoomView | null) {
-    viewRef.current = next ?? wholeView(durationMs)
-    setZoom(next)
-    setZooming(true)
-    window.clearTimeout(zoomTimer.current)
-    zoomTimer.current = window.setTimeout(() => setZooming(false), ZOOM_ANIMATION_MS)
-  }
-
-  /** (Re)starts the wait for a dragged edge to stay still, after which the timeline zooms around it. */
-  function armHold() {
-    window.clearTimeout(holdTimer.current)
-    const drag = dragRef.current
-    if (!zoomable || drag?.kind !== "edge" || drag.zoomed) return
-    holdTimer.current = window.setTimeout(() => {
-      const current = dragRef.current
-      if (current?.kind !== "edge") return
-      current.zoomed = true
-      const atMs = current.edge === "start" ? current.clip.startMs : current.clip.endMs
-      const next = fineView(atMs, durationMs)
-      // The edge moves to the middle; keep it that far from the pointer, so it doesn't jump back under it.
-      const rect = trackRef.current!.getBoundingClientRect()
-      current.offsetX = current.pointerX - (rect.left + viewFraction(atMs, next) * rect.width)
-      showZoom(next)
-    }, HOLD_STILL_MS)
-  }
-
-  /** Moves the dragged edge to the pointer, in the view `v`. */
-  function dragEdgeTo(clientX: number, v: ZoomView) {
+  /** Moves the dragged edge to `ms`. */
+  function dragEdgeTo(ms: number) {
     const drag = dragRef.current
     if (drag?.kind !== "edge") return
-    const moved = moveEdge(drag.clip, drag.edge, pointerMs({ clientX: clientX - drag.offsetX }, v), durationMs)
+    const moved = moveEdge(drag.clip, drag.edge, ms, durationMs)
     drag.clip = moved
     props.onChange(moved)
     props.onSeek(drag.edge === "start" ? moved.startMs : moved.endMs)
   }
-  const dragEdgeRef = useRef(dragEdgeTo)
-  useEffect(() => {
-    dragEdgeRef.current = dragEdgeTo
-  })
-
-  // While zoomed, the edge near or past either end of the timeline scrolls the window.
-  const zoomed = zoom !== null
-  useEffect(() => {
-    if (!zoomed) return
-    let last = performance.now()
-    let frame = requestAnimationFrame(function tick(t) {
-      const elapsed = t - last
-      last = t
-      const drag = dragRef.current
-      const track = trackRef.current
-      if (drag?.kind === "edge" && track) {
-        const rect = track.getBoundingClientRect()
-        const by = edgePanMs(drag.pointerX - drag.offsetX - rect.left, rect.width, elapsed)
-        const v = viewRef.current
-        if (by !== 0) {
-          const next = panView(v, by, durationMs)
-          if (next.fromMs !== v.fromMs) {
-            viewRef.current = next
-            setZoom(next)
-            dragEdgeRef.current(drag.pointerX, next)
-          }
-        }
-      }
-      frame = requestAnimationFrame(tick)
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [zoomed, durationMs])
 
   /** The interval row under the pointer, or null over the waveform and ruler. */
   function pointerRow(e: { clientY: number }): number | null {
@@ -211,16 +117,17 @@ export function SceneTimeline(props: SceneTimelineProps) {
 
   function onPointerDown(e: ReactPointerEvent<HTMLDivElement>) {
     if (disabled || e.button !== 0) return
-    const ms = pointerMs(e)
+    const ms = fine.msAt(e.clientX)
     const edge = (e.target as HTMLElement).dataset.edge as "start" | "end" | undefined
     const selected = clips.find((c) => c.id === selectedId)
     e.currentTarget.setPointerCapture(e.pointerId)
     // A field being typed in lets go, so Space and Escape work on the timeline again.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (edge && selected) {
-      dragRef.current = { kind: "edge", pointerId: e.pointerId, clip: selected, edge, pointerX: e.clientX, stillX: e.clientX, zoomed: false, offsetX: 0 }
+      const drag = { kind: "edge" as const, pointerId: e.pointerId, clip: selected, edge }
+      dragRef.current = drag
       props.onSeek(edge === "start" ? selected.startMs : selected.endMs)
-      armHold()
+      fine.begin(e.clientX, 0, () => (drag.edge === "start" ? drag.clip.startMs : drag.clip.endMs))
       return
     }
     const row = pointerRow(e)
@@ -236,18 +143,13 @@ export function SceneTimeline(props: SceneTimelineProps) {
   function onPointerMove(e: ReactPointerEvent<HTMLDivElement>) {
     const drag = dragRef.current
     if (!drag || drag.pointerId !== e.pointerId) return
-    const ms = pointerMs(e)
-    if (drag.kind === "scrub") {
-      props.onSeek(ms)
+    if (drag.kind === "edge") {
+      dragEdgeTo(fine.move(e.clientX))
       return
     }
-    if (drag.kind === "edge") {
-      drag.pointerX = e.clientX
-      if (Math.abs(e.clientX - drag.stillX) > HOLD_SLOP_PX) {
-        drag.stillX = e.clientX
-        armHold()
-      }
-      dragEdgeTo(e.clientX, viewRef.current)
+    const ms = fine.msAt(e.clientX)
+    if (drag.kind === "scrub") {
+      props.onSeek(ms)
       return
     }
     if (!drag.moved && Math.abs(e.clientX - drag.startX) < CLICK_SLOP_PX) return
@@ -264,7 +166,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
     endDrag()
     if (drag.kind !== "create") return
     if (drag.moved) {
-      if (!drag.hit) props.onCreate(dragRange(drag.anchorMs, pointerMs(e), durationMs))
+      if (!drag.hit) props.onCreate(dragRange(drag.anchorMs, fine.msAt(e.clientX), durationMs))
     } else if (drag.hit) props.onToggle(drag.hit)
     else props.onDeselect()
   }
@@ -272,35 +174,32 @@ export function SceneTimeline(props: SceneTimelineProps) {
   function endDrag() {
     dragRef.current = null
     setDraft(null)
-    window.clearTimeout(holdTimer.current)
-    if (zoom) showZoom(null)
+    fine.end()
   }
 
-  const span = view.toMs - view.fromMs
-  const step = tickStepMs(span, Math.max(4, Math.floor(width / 90)))
-  const ticks: number[] = []
-  for (let t = Math.ceil(view.fromMs / step) * step; t <= view.toMs; t += step) ticks.push(t)
+  const ruler = rulerTicks(view, width)
+  const ticks = ruler.ticks.filter((t) => t.major).map((t) => t.ms)
   const tickPin = (t: number) => {
-    const x = fraction(t) * width
-    return x < RULER_EDGE_PX ? " is-at-start" : x > width - RULER_EDGE_PX ? " is-at-end" : ""
+    const pin = rulerPin(fraction(t) * width, width, RULER_EDGE_PX)
+    return pin ? ` is-at-${pin}` : ""
   }
 
   return (
     <div className="ed-timeline">
       {/* The marker is placed on the whole scene, so it steps aside while the timeline is zoomed. */}
-      <div style={{ visibility: zoom ? "hidden" : undefined }}>
+      <div style={{ visibility: fine.zoomed ? "hidden" : undefined }}>
         <ThumbnailMarker durationMs={durationMs} atMs={props.thumbnailMs} videoUrl={props.videoUrl} disabled={disabled} onPlace={props.onPlaceThumbnail} />
       </div>
       <div className="ed-ruler" aria-hidden="true">
         {ticks.map((t) => (
           <span key={t} className={`ed-tick${tickPin(t)}`} style={{ left: `${fraction(t) * 100}%` }}>
-            {formatTime(t).replace(/\.\d+$/, "")}
+            {formatRulerTime(t, ruler.stepMs)}
           </span>
         ))}
       </div>
       <div
         ref={trackRef}
-        className={`ed-track${disabled ? " is-disabled" : ""}${zoom ? " is-zoomed" : ""}${zooming ? " is-zooming" : ""}`}
+        className={`ed-track${disabled ? " is-disabled" : ""}${fine.zoomed ? " is-zoomed" : ""}${fine.zooming ? " is-zooming" : ""}`}
         style={{ height: WAVE_HEIGHT + rowCount * ROW_HEIGHT }}
         onPointerDown={onPointerDown}
         onPointerMove={onPointerMove}
@@ -356,7 +255,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
           />
         )}
         <div ref={playheadRef} className="ed-playhead" aria-hidden="true" />
-        {zoom && <div className="ed-zoom-note">Fine-tuning · release to zoom out</div>}
+        {fine.zoomed && <div className="ed-fine-note is-inside">Fine-tuning · release to zoom out</div>}
       </div>
     </div>
   )

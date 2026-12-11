@@ -104,12 +104,6 @@ export function parseTime(text: string): number | null {
   return Math.round((minutes * 60 + seconds) * 1000)
 }
 
-/** Tick spacing for a ruler across `durationMs`, aiming for roughly `targetTicks` ticks. */
-export function tickStepMs(durationMs: number, targetTicks = 10): number {
-  const steps = [500, 1000, 2000, 5000, 10_000, 15_000, 30_000, 60_000, 120_000]
-  return steps.find((s) => durationMs / s <= targetTicks) ?? steps.at(-1)!
-}
-
 /**
  * The stretch of the scene the line editor's zoomed waveform shows for a
  * line: the line plus some room either side (a third of its length, at

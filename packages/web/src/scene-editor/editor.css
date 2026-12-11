@@ -392,6 +392,7 @@
   background: color-mix(in srgb, var(--c-mint) 30%, transparent);
   border-top: 3px solid var(--c-mint);
   border-bottom: 3px solid var(--c-mint);
+  cursor: grab;
 }
 .ed-trim-playhead {
   position: absolute;
@@ -438,22 +439,27 @@
   cursor: default;
 }
 
-/* Fine-tuning: the bar zoomed to a short window around a held handle */
-.ed-trim-track.is-zooming :is(.ed-trim-cut, .ed-trim-kept, .ed-trim-handle, .ed-trim-playhead) {
-  transition:
-    left 150ms ease-out,
-    right 150ms ease-out,
-    width 150ms ease-out,
-    clip-path 150ms ease-out;
+/*
+ * Fine-tuning (use-fine-zoom.ts), on the trim bar, the scene timeline and
+ * the line close-up alike: the bar zoomed to a short window around a held
+ * edge. --ed-zoom-ms is use-fine-zoom.ts's ZOOM_ANIMATION_MS.
+ */
+:root {
+  --ed-zoom-ms: 150ms;
 }
-.ed-trim-track.is-zoomed {
+:is(.ed-trim-track, .ed-track, .ed-zoom).is-zoomed {
   box-shadow: 0 0 0 2px var(--c-butter);
 }
-.ed-trim-window {
+.ed-trim-track.is-zooming :is(.ed-trim-cut, .ed-trim-kept, .ed-trim-handle, .ed-trim-playhead),
+.ed-track.is-zooming .ed-interval,
+.ed-zoom.is-zooming .ed-zoom-line {
+  transition:
+    left var(--ed-zoom-ms) ease-out,
+    width var(--ed-zoom-ms) ease-out,
+    clip-path var(--ed-zoom-ms) ease-out;
+}
+.ed-fine-note {
   position: absolute;
-  left: 50%;
-  bottom: calc(100% + 4px);
-  transform: translateX(-50%);
   padding: 2px 8px;
   border-radius: 4px;
   background: var(--c-near-black);
@@ -462,8 +468,17 @@
   white-space: nowrap;
   pointer-events: none;
 }
-.ed-trim-kept {
-  cursor: grab;
+/* Over the trim bar, clear of its handles. */
+.ed-fine-note.is-above {
+  left: 50%;
+  bottom: calc(100% + 4px);
+  transform: translateX(-50%);
+}
+/* In the top-left corner: the middle is where the edge being fine-tuned sits. */
+.ed-fine-note.is-inside {
+  top: 6px;
+  left: 8px;
+  z-index: 5;
 }
 .ed-trim-kept.is-moving {
   cursor: grabbing;
@@ -1768,29 +1783,6 @@
 .ed-tick.is-at-end {
   transform: translateX(-100%);
 }
-/* Fine-tuning a line's edge: the timeline zoomed to a short window around it (SceneTimeline.tsx); .ed-zoom-note is also the close-up's (ZoomWave.tsx) */
-.ed-track.is-zoomed {
-  box-shadow: 0 0 0 2px var(--c-butter);
-}
-.ed-track.is-zooming .ed-interval {
-  transition:
-    left 150ms ease-out,
-    width 150ms ease-out;
-}
-/* In the top-left corner: the middle is where the edge being fine-tuned sits. */
-.ed-zoom-note {
-  position: absolute;
-  top: 6px;
-  left: 8px;
-  z-index: 5;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: var(--c-near-black);
-  font: 700 11px/1.2 var(--font-body);
-  color: var(--c-butter);
-  white-space: nowrap;
-  pointer-events: none;
-}
 .ed-track {
   position: relative;
   border: var(--outline);
@@ -2027,15 +2019,6 @@
 }
 .ed-zoom.is-disabled {
   cursor: default;
-}
-/* Fine-tuning in the close-up: zoomed closer still around a held edge (ZoomWave.tsx) */
-.ed-zoom.is-fine {
-  box-shadow: 0 0 0 2px var(--c-butter);
-}
-.ed-zoom.is-zooming .ed-zoom-line {
-  transition:
-    left 150ms ease-out,
-    width 150ms ease-out;
 }
 .ed-zoom.is-disabled .ed-zoom-handle {
   cursor: default;
