@@ -25,6 +25,7 @@ import {
 import { AvatarSheet } from "./AvatarSheet"
 import { DemoFrame } from "./DemoFrame"
 import { MicWizardGallery } from "./MicWizardGallery"
+import { TrimBarGallery } from "./TrimBarGallery"
 import { SAMPLE_AVATARS } from "./sample-avatars"
 import "./styleguide.css"
 
@@ -206,6 +207,10 @@ export function Styleguide({ onBack }: { onBack: () => void }) {
 
       <Section title="Mic setup" lede="The mic setup wizard, after the tutorial and from the cog's Run mic setup. One job per screen, one main button.">
         <MicWizardGallery />
+      </Section>
+
+      <Section title="Trim bar" lede="Choosing the part of a video to keep in the scene editor. Drag a handle, hold it still to fine-tune, or drag the kept part to move it.">
+        <TrimBarGallery />
       </Section>
 
       <Section title="Sound effects" lede="Placeholders made in the browser until real files land in public/sfx/. Each one plays from its slot name.">

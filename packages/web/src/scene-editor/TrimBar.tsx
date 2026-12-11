@@ -4,7 +4,9 @@
  * and on an open scene (the editor).
  *
  * - Drag a handle to move that edge; the video shows the frame there.
+ * - Drag the kept part between the handles to move it whole, same length.
  * - Click the bar to look at that moment.
+ * - A ruler under the bar marks the time, finer when zoomed.
  * - The handles are sliders for the keyboard: arrows move 0.1 s, with Shift 1 s.
  * - Start here / End here set an edge to the video's playhead.
  * - With `fineTune`, on a long video: hold a handle still and the bar zooms
@@ -14,16 +16,18 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { Button } from "../ui"
-import { formatTime, fractionAt, msAt } from "./timeline-model"
+import { CLICK_SLOP_PX, formatTime, fractionAt, msAt } from "./timeline-model"
 import {
   canFineTune,
   clampTrim,
   edgePanMs,
   fineView,
+  formatRulerTime,
   HOLD_SLOP_PX,
   HOLD_STILL_MS,
   panView,
-  secondTicks,
+  rulerTicks,
+  shiftTrim,
   trimLength,
   viewFraction,
   viewMsAt,
@@ -48,11 +52,15 @@ const SMALL_STEP_MS = 100
 const BIG_STEP_MS = 1000
 /** How long the bar takes to zoom in or out; matches the transition in editor.css. */
 const ZOOM_ANIMATION_MS = 150
+/** A ruler label this near an end of the bar is pinned to that end, rather than centred on its tick, so it stays on the bar. */
+const RULER_EDGE_PX = 22
 
 export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = false, fineTune = false }: TrimBarProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
-  const [dragging, setDragging] = useState<"start" | "end" | null>(null)
+  /** What's being dragged: an edge, or the whole kept part. */
+  const [dragging, setDragging] = useState<"start" | "end" | "move" | null>(null)
+  const [trackWidth, setTrackWidth] = useState(0)
   /** The zoomed window while fine-tuning; null shows the whole video. */
   const [view, setView] = useState<TrimView | null>(null)
   const [zooming, setZooming] = useState(false)
@@ -66,11 +74,23 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   const valueRef = useRef(value)
   valueRef.current = value
   const drag = useRef({ pointerX: 0, grabOffset: 0, stillX: 0, zoomed: false })
+  /** Where a drag of the kept part started, and whether it has moved enough to be a drag rather than a click. */
+  const shift = useRef({ fromX: 0, from: value, moved: false })
   const holdTimer = useRef<number | undefined>(undefined)
   const zoomTimer = useRef<number | undefined>(undefined)
   useEffect(() => () => {
     window.clearTimeout(holdTimer.current)
     window.clearTimeout(zoomTimer.current)
+  }, [])
+
+  // The ruler's spacing depends on the bar's width in pixels.
+  useEffect(() => {
+    const track = trackRef.current
+    if (!track) return
+    const observer = new ResizeObserver(() => setTrackWidth(track.clientWidth))
+    observer.observe(track)
+    setTrackWidth(track.clientWidth)
+    return () => observer.disconnect()
   }, [])
 
   const fraction = (ms: number) => (view ? viewFraction(ms, view) : fractionAt(ms, durationMs))
@@ -161,6 +181,33 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
     setDragging(null)
   }
 
+  function onKeptDown(e: ReactPointerEvent<HTMLDivElement>) {
+    if (disabled) return
+    e.preventDefault()
+    e.stopPropagation()
+    e.currentTarget.setPointerCapture(e.pointerId)
+    shift.current = { fromX: e.clientX, from: valueRef.current, moved: false }
+    setDragging("move")
+  }
+
+  function onKeptMove(e: ReactPointerEvent<HTMLDivElement>) {
+    if (dragging !== "move") return
+    const dx = e.clientX - shift.current.fromX
+    if (!shift.current.moved && Math.abs(dx) < CLICK_SLOP_PX) return
+    shift.current.moved = true
+    const width = trackRef.current!.getBoundingClientRect().width
+    const next = shiftTrim(shift.current.from, width > 0 ? (dx / width) * durationMs : 0, durationMs)
+    valueRef.current = next
+    onChange(next)
+    onSeek(next.startMs)
+  }
+
+  function onKeptUp(e: ReactPointerEvent<HTMLDivElement>) {
+    // A press that didn't move is a click: look at that moment, as on the rest of the bar.
+    if (dragging === "move" && !shift.current.moved) onSeek(msFromPointer(e))
+    setDragging(null)
+  }
+
   function onHandleKey(edge: "start" | "end", e: KeyboardEvent) {
     const at = edge === "start" ? value.startMs : value.endMs
     const step = e.shiftKey ? BIG_STEP_MS : SMALL_STEP_MS
@@ -182,7 +229,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   // While zoomed, a pointer near or past either end of the bar scrolls the window.
   const zoomed = view !== null
   useEffect(() => {
-    if (!dragging || !zoomed) return
+    if (!dragging || dragging === "move" || !zoomed) return
     let last = performance.now()
     let frame = requestAnimationFrame(function tick(t) {
       const elapsed = t - last
@@ -236,6 +283,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
   const clamp01 = (f: number) => Math.min(Math.max(f, 0), 1)
   const left = clamp01(fraction(value.startMs)) * 100
   const right = clamp01(fraction(value.endMs)) * 100
+  const ruler = rulerTicks(view ?? { fromMs: 0, toMs: durationMs }, trackWidth)
 
   return (
     <div className={`ed-trim${disabled ? " is-disabled" : ""}`}>
@@ -247,22 +295,36 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
         }}
       >
         <div className="ed-trim-cut" style={{ left: 0, width: `${left}%` }} />
-        <div className="ed-trim-kept" style={{ left: `${left}%`, width: `${right - left}%` }} />
+        <div
+          className={`ed-trim-kept${dragging === "move" ? " is-moving" : ""}`}
+          style={{ left: `${left}%`, width: `${right - left}%` }}
+          title={disabled ? undefined : "Drag to move the part kept"}
+          onPointerDown={onKeptDown}
+          onPointerMove={onKeptMove}
+          onPointerUp={onKeptUp}
+          onPointerCancel={() => setDragging(null)}
+        />
         <div className="ed-trim-cut" style={{ left: `${right}%`, right: 0 }} />
-        {view &&
-          secondTicks(view).map((ms) => (
-            <div key={ms} className={`ed-trim-tick${ms % 10_000 === 0 ? " is-ten" : ""}`} style={{ left: `${viewFraction(ms, view) * 100}%` }} aria-hidden="true" />
-          ))}
         <div ref={playheadRef} className="ed-trim-playhead" aria-hidden="true" />
         {view && (
           <div className="ed-trim-window" aria-live="polite">
-            <span className="ed-trim-window-time">{formatTime(view.fromMs)}</span>
-            <span className="ed-trim-window-note">Fine-tuning · release to zoom out</span>
-            <span className="ed-trim-window-time">{formatTime(view.toMs)}</span>
+            Fine-tuning · release to zoom out
           </div>
         )}
         {handle("start")}
         {handle("end")}
+      </div>
+      <div className="ed-trim-ruler" aria-hidden="true">
+        {ruler.ticks.map(({ ms, major }) => {
+          const f = fraction(ms)
+          const x = f * trackWidth
+          const pin = x < RULER_EDGE_PX ? " is-at-start" : x > trackWidth - RULER_EDGE_PX ? " is-at-end" : ""
+          return (
+            <div key={ms} className={`ed-trim-rule${major ? " is-major" : ""}`} style={{ left: `${f * 100}%` }}>
+              {major && <span className={`ed-trim-rule-label${pin}`}>{formatRulerTime(ms, ruler.stepMs)}</span>}
+            </div>
+          )
+        })}
       </div>
       <div className="ed-trim-row">
         <span className="ed-trim-edge">

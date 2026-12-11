@@ -13,7 +13,10 @@ import {
   edgePanMs,
   MIN_TRIM_MS,
   panView,
-  secondTicks,
+  shiftTrim,
+  formatRulerTime,
+  RULER_LABEL_GAP_PX,
+  rulerTicks,
   trimLines,
   trimThumbnailMs,
   viewFraction,
@@ -48,6 +51,14 @@ describe("clampTrim", () => {
 
   it("allows a video shorter than the shortest trim to be kept whole", () => {
     expect(clampTrim({ startMs: 0, endMs: 1500 }, 1500)).toEqual({ startMs: 0, endMs: 1500 })
+  })
+})
+
+describe("shiftTrim", () => {
+  it("moves the kept part as a whole, stopping at the video's ends", () => {
+    expect(shiftTrim({ startMs: 10_000, endMs: 30_000 }, 5_000, 60_000)).toEqual({ startMs: 15_000, endMs: 35_000 })
+    expect(shiftTrim({ startMs: 10_000, endMs: 30_000 }, -50_000, 60_000)).toEqual({ startMs: 0, endMs: 20_000 })
+    expect(shiftTrim({ startMs: 10_000, endMs: 30_000 }, 50_000, 60_000)).toEqual({ startMs: 40_000, endMs: 60_000 })
   })
 })
 
@@ -136,7 +147,35 @@ describe("fine-tuning", () => {
     expect(panView({ fromMs: 575_000, toMs: 595_000 }, 10_000, 600_000)).toEqual({ fromMs: 580_000, toMs: 600_000 })
   })
 
-  it("ticks every whole second in the window", () => {
-    expect(secondTicks({ fromMs: 61_500, toMs: 64_000 })).toEqual([62_000, 63_000, 64_000])
+})
+
+describe("the ruler", () => {
+  it("labels the whole of a long video coarsely", () => {
+    const { stepMs, ticks } = rulerTicks({ fromMs: 0, toMs: 600_000 }, 800)
+    expect(stepMs).toBe(60_000)
+    expect(ticks.filter((t) => t.major).map((t) => t.ms)).toEqual([0, 60_000, 120_000, 180_000, 240_000, 300_000, 360_000, 420_000, 480_000, 540_000, 600_000])
+  })
+
+  it("gets finer when zoomed, with small ticks between the labelled ones", () => {
+    const { stepMs, ticks } = rulerTicks({ fromMs: 61_300, toMs: 81_300 }, 800)
+    expect(stepMs).toBe(2_000)
+    expect(ticks[0]).toEqual({ ms: 61_500, major: false })
+    expect(ticks.filter((t) => t.major)[0].ms).toBe(62_000)
+    expect(ticks.length).toBe(40)
+  })
+
+  it("never puts labels closer than the gap", () => {
+    for (const width of [300, 640, 1200]) {
+      for (const span of [20_000, 95_000, 600_000, 3_000_000]) {
+        const { stepMs } = rulerTicks({ fromMs: 0, toMs: span }, width)
+        expect((stepMs / span) * width).toBeGreaterThanOrEqual(RULER_LABEL_GAP_PX)
+      }
+    }
+  })
+
+  it("labels as precisely as the spacing needs", () => {
+    expect(formatRulerTime(62_000, 2_000)).toBe("1:02")
+    expect(formatRulerTime(62_500, 500)).toBe("1:02.5")
+    expect(formatRulerTime(3_725_000, 300_000)).toBe("1:02:05")
   })
 })
