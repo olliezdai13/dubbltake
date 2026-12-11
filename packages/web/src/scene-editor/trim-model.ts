@@ -129,7 +129,7 @@ export const FINE_WINDOW_MS = 20_000
 /** Videos shorter than this are fine enough on the whole bar, so holding a handle doesn't zoom. */
 export const FINE_TUNE_MIN_MS = 60_000
 /** How long a held handle stays still before the bar zooms. */
-export const HOLD_STILL_MS = 500
+export const HOLD_STILL_MS = 1500
 /** A held handle moving less than this many pixels counts as still. */
 export const HOLD_SLOP_PX = 4
 /** How near an end of the bar the pointer scrolls the zoomed window. */
