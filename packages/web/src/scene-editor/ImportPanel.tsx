@@ -452,7 +452,7 @@ function StagedVideo({
               <Button variant="mint" size="sm" icon={playing ? "pause" : "play"} disabled={disabled} onClick={togglePlay}>
                 {playing ? "Pause" : "Play"}
               </Button>
-              <TrimBar durationMs={trim.durationMs} value={trim.range} onChange={onTrim} onSeek={seek} now={now} disabled={disabled} />
+              <TrimBar durationMs={trim.durationMs} value={trim.range} onChange={onTrim} onSeek={seek} now={now} disabled={disabled} fineTune />
             </div>
           )}
         </div>

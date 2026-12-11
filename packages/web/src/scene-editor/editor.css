@@ -435,6 +435,57 @@
 .ed-trim-handle:disabled {
   cursor: default;
 }
+
+/* Fine-tuning: the bar zoomed to a short window around a held handle */
+.ed-trim-track.is-zooming :is(.ed-trim-cut, .ed-trim-kept, .ed-trim-handle, .ed-trim-playhead) {
+  transition:
+    left 150ms ease-out,
+    right 150ms ease-out,
+    width 150ms ease-out;
+}
+.ed-trim-track.is-zoomed {
+  box-shadow: 0 0 0 2px var(--c-butter);
+}
+.ed-trim-tick {
+  position: absolute;
+  top: 0;
+  height: 6px;
+  width: 1px;
+  background: var(--stage-muted);
+  pointer-events: none;
+}
+.ed-trim-tick.is-ten {
+  height: 10px;
+  width: 2px;
+  background: var(--c-ice);
+}
+.ed-trim-window {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(100% + 4px);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--space-2);
+  font: 700 11px/1.2 var(--font-body);
+  color: var(--c-ice);
+  pointer-events: none;
+}
+.ed-trim-window > span {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--c-near-black);
+}
+.ed-trim-window-time {
+  font-variant-numeric: tabular-nums;
+}
+.ed-trim-window-note {
+  color: var(--c-butter);
+}
+.ed-trim-tip {
+  color: var(--c-butter);
+}
 .ed-trim-row {
   display: flex;
   align-items: center;

@@ -7,12 +7,29 @@
  * - Click the bar to look at that moment.
  * - The handles are sliders for the keyboard: arrows move 0.1 s, with Shift 1 s.
  * - Start here / End here set an edge to the video's playhead.
+ * - With `fineTune`, on a long video: hold a handle still and the bar zooms
+ *   to a short window around it for precise dragging, scrolling when the
+ *   pointer nears either end; letting go shows the whole video again.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
 import { Button } from "../ui"
 import { formatTime, fractionAt, msAt } from "./timeline-model"
-import { clampTrim, trimLength, type TrimRange } from "./trim-model"
+import {
+  canFineTune,
+  clampTrim,
+  edgePanMs,
+  fineView,
+  HOLD_SLOP_PX,
+  HOLD_STILL_MS,
+  panView,
+  secondTicks,
+  trimLength,
+  viewFraction,
+  viewMsAt,
+  type TrimRange,
+  type TrimView,
+} from "./trim-model"
 
 interface TrimBarProps {
   durationMs: number
@@ -23,34 +40,95 @@ interface TrimBarProps {
   /** The video's playhead in ms, read every frame. */
   now: () => number
   disabled?: boolean
+  /** Hold a handle still to zoom in on a long video. */
+  fineTune?: boolean
 }
 
 const SMALL_STEP_MS = 100
 const BIG_STEP_MS = 1000
+/** How long the bar takes to zoom in or out; matches the transition in editor.css. */
+const ZOOM_ANIMATION_MS = 150
 
-export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = false }: TrimBarProps) {
+export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = false, fineTune = false }: TrimBarProps) {
   const trackRef = useRef<HTMLDivElement>(null)
   const playheadRef = useRef<HTMLDivElement>(null)
   const [dragging, setDragging] = useState<"start" | "end" | null>(null)
+  /** The zoomed window while fine-tuning; null shows the whole video. */
+  const [view, setView] = useState<TrimView | null>(null)
+  const [zooming, setZooming] = useState(false)
+  /** Shown after a drag on a long video that didn't zoom, until one does. */
+  const [showTip, setShowTip] = useState(false)
+  const zoomable = fineTune && canFineTune(durationMs)
+
+  // Read by the per-frame loops, which outlive a render.
+  const viewRef = useRef(view)
+  viewRef.current = view
+  const valueRef = useRef(value)
+  valueRef.current = value
+  const drag = useRef({ pointerX: 0, grabOffset: 0, stillX: 0, zoomed: false })
+  const holdTimer = useRef<number | undefined>(undefined)
+  const zoomTimer = useRef<number | undefined>(undefined)
+  useEffect(() => () => {
+    window.clearTimeout(holdTimer.current)
+    window.clearTimeout(zoomTimer.current)
+  }, [])
+
+  const fraction = (ms: number) => (view ? viewFraction(ms, view) : fractionAt(ms, durationMs))
 
   // The playhead follows the video every frame without re-rendering.
   useEffect(() => {
     let frame = requestAnimationFrame(function tick() {
-      if (playheadRef.current) playheadRef.current.style.left = `${fractionAt(now(), durationMs) * 100}%`
+      if (playheadRef.current) {
+        const v = viewRef.current
+        const f = v ? viewFraction(now(), v) : fractionAt(now(), durationMs)
+        playheadRef.current.style.left = `${f * 100}%`
+        playheadRef.current.style.visibility = f < 0 || f > 1 ? "hidden" : ""
+      }
       frame = requestAnimationFrame(tick)
     })
     return () => cancelAnimationFrame(frame)
   }, [now, durationMs])
 
-  function msFromPointer(e: ReactPointerEvent): number {
+  /** Video time under `clientX`, in the view `v`. */
+  function msAtClientX(clientX: number, v: TrimView | null): number {
     const rect = trackRef.current!.getBoundingClientRect()
-    return msAt(e.clientX - rect.left, rect.width, durationMs)
+    const x = clientX - rect.left
+    return v ? viewMsAt(x, rect.width, v) : msAt(x, rect.width, durationMs)
+  }
+
+  function msFromPointer(e: ReactPointerEvent): number {
+    return msAtClientX(e.clientX, view)
   }
 
   function moveEdge(edge: "start" | "end", ms: number) {
-    const next = clampTrim(edge === "start" ? { ...value, startMs: ms } : { ...value, endMs: ms }, durationMs, edge)
+    const current = valueRef.current
+    const next = clampTrim(edge === "start" ? { ...current, startMs: ms } : { ...current, endMs: ms }, durationMs, edge)
+    valueRef.current = next
     onChange(next)
     onSeek(edge === "start" ? next.startMs : next.endMs)
+  }
+
+  const moveEdgeRef = useRef(moveEdge)
+  moveEdgeRef.current = moveEdge
+
+  /** Zoom in or out, animating the change. */
+  function showView(next: TrimView | null) {
+    setView(next)
+    setZooming(true)
+    window.clearTimeout(zoomTimer.current)
+    zoomTimer.current = window.setTimeout(() => setZooming(false), ZOOM_ANIMATION_MS)
+  }
+
+  /** (Re)starts the wait for a held handle to stay still. */
+  function armHold(edge: "start" | "end") {
+    window.clearTimeout(holdTimer.current)
+    if (!zoomable || drag.current.zoomed) return
+    holdTimer.current = window.setTimeout(() => {
+      drag.current.zoomed = true
+      setShowTip(false)
+      const at = edge === "start" ? valueRef.current.startMs : valueRef.current.endMs
+      showView(fineView(at, durationMs))
+    }, HOLD_STILL_MS)
   }
 
   function onHandleDown(edge: "start" | "end", e: ReactPointerEvent<HTMLButtonElement>) {
@@ -59,7 +137,28 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
     e.stopPropagation()
     e.currentTarget.setPointerCapture(e.pointerId)
     e.currentTarget.focus()
+    // Where on the handle it was grabbed, so dragging doesn't jump the edge to the pointer.
+    const handleRect = e.currentTarget.getBoundingClientRect()
+    drag.current = { pointerX: e.clientX, grabOffset: e.clientX - (handleRect.left + handleRect.width / 2), stillX: e.clientX, zoomed: false }
     setDragging(edge)
+    armHold(edge)
+  }
+
+  function onHandleMove(edge: "start" | "end", e: ReactPointerEvent<HTMLButtonElement>) {
+    if (dragging !== edge) return
+    drag.current.pointerX = e.clientX
+    if (Math.abs(e.clientX - drag.current.stillX) > HOLD_SLOP_PX) {
+      drag.current.stillX = e.clientX
+      armHold(edge)
+    }
+    moveEdge(edge, msAtClientX(e.clientX - drag.current.grabOffset, view))
+  }
+
+  function onHandleUp() {
+    window.clearTimeout(holdTimer.current)
+    if (zoomable && !drag.current.zoomed) setShowTip(true)
+    if (view) showView(null)
+    setDragging(null)
   }
 
   function onHandleKey(edge: "start" | "end", e: KeyboardEvent) {
@@ -80,13 +179,44 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
     moveEdge(edge, target)
   }
 
+  // While zoomed, a pointer near or past either end of the bar scrolls the window.
+  const zoomed = view !== null
+  useEffect(() => {
+    if (!dragging || !zoomed) return
+    let last = performance.now()
+    let frame = requestAnimationFrame(function tick(t) {
+      const elapsed = t - last
+      last = t
+      const v = viewRef.current
+      const track = trackRef.current
+      if (v && track) {
+        const rect = track.getBoundingClientRect()
+        const by = edgePanMs(drag.current.pointerX - rect.left, rect.width, elapsed)
+        if (by !== 0) {
+          const next = panView(v, by, durationMs)
+          if (next.fromMs !== v.fromMs) {
+            viewRef.current = next
+            setView(next)
+            moveEdgeRef.current(dragging, msAtClientX(drag.current.pointerX - drag.current.grabOffset, next))
+          }
+        }
+      }
+      frame = requestAnimationFrame(tick)
+    })
+    return () => cancelAnimationFrame(frame)
+    // msAtClientX reads only the track and durationMs; the loop restarts only when a drag or zoom starts or ends.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dragging, zoomed, durationMs])
+
   const handle = (edge: "start" | "end") => {
     const at = edge === "start" ? value.startMs : value.endMs
+    const f = fraction(at)
     return (
       <button
         type="button"
         className={`ed-trim-handle is-${edge}${dragging === edge ? " is-dragging" : ""}`}
-        style={{ left: `${fractionAt(at, durationMs) * 100}%` }}
+        style={{ left: `${f * 100}%`, visibility: f < 0 || f > 1 ? "hidden" : undefined }}
+        title={zoomable ? "Drag to move · hold still to fine-tune" : undefined}
         role="slider"
         aria-label={edge === "start" ? "Start of the part kept" : "End of the part kept"}
         aria-valuemin={0}
@@ -95,22 +225,23 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
         aria-valuetext={formatTime(at)}
         disabled={disabled}
         onPointerDown={(e) => onHandleDown(edge, e)}
-        onPointerMove={(e) => dragging === edge && moveEdge(edge, msFromPointer(e))}
-        onPointerUp={() => setDragging(null)}
-        onPointerCancel={() => setDragging(null)}
+        onPointerMove={(e) => onHandleMove(edge, e)}
+        onPointerUp={onHandleUp}
+        onPointerCancel={onHandleUp}
         onKeyDown={(e) => onHandleKey(edge, e)}
       />
     )
   }
 
-  const left = fractionAt(value.startMs, durationMs) * 100
-  const right = fractionAt(value.endMs, durationMs) * 100
+  const clamp01 = (f: number) => Math.min(Math.max(f, 0), 1)
+  const left = clamp01(fraction(value.startMs)) * 100
+  const right = clamp01(fraction(value.endMs)) * 100
 
   return (
     <div className={`ed-trim${disabled ? " is-disabled" : ""}`}>
       <div
         ref={trackRef}
-        className="ed-trim-track"
+        className={`ed-trim-track${view ? " is-zoomed" : ""}${zooming ? " is-zooming" : ""}`}
         onPointerDown={(e) => {
           if (!disabled) onSeek(msFromPointer(e))
         }}
@@ -118,7 +249,18 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
         <div className="ed-trim-cut" style={{ left: 0, width: `${left}%` }} />
         <div className="ed-trim-kept" style={{ left: `${left}%`, width: `${right - left}%` }} />
         <div className="ed-trim-cut" style={{ left: `${right}%`, right: 0 }} />
+        {view &&
+          secondTicks(view).map((ms) => (
+            <div key={ms} className={`ed-trim-tick${ms % 10_000 === 0 ? " is-ten" : ""}`} style={{ left: `${viewFraction(ms, view) * 100}%` }} aria-hidden="true" />
+          ))}
         <div ref={playheadRef} className="ed-trim-playhead" aria-hidden="true" />
+        {view && (
+          <div className="ed-trim-window" aria-live="polite">
+            <span className="ed-trim-window-time">{formatTime(view.fromMs)}</span>
+            <span className="ed-trim-window-note">Fine-tuning · release to zoom out</span>
+            <span className="ed-trim-window-time">{formatTime(view.toMs)}</span>
+          </div>
+        )}
         {handle("start")}
         {handle("end")}
       </div>
@@ -131,6 +273,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
           </Button>
         </span>
         <span className="ed-trim-length">
+          {showTip && <span className="ed-trim-tip">Tip: hold a handle still to fine-tune. </span>}
           Keeping <strong>{formatTime(trimLength(value))}</strong> of {formatTime(durationMs)}
         </span>
         <span className="ed-trim-edge is-end">
