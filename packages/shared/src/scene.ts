@@ -37,6 +37,12 @@ export const SCENE_LIMITS = {
   stemDurationToleranceMs: 100,
 } as const
 
+/**
+ * The longest a new scene may be made. Shorter than maxDurationMs, which is
+ * what's read: scenes made before the limit came down still open and play.
+ */
+export const NEW_SCENE_MAX_DURATION_MS = 5 * 60 * 1000
+
 // --- Media ---
 
 /** The only media types a scene may use. */

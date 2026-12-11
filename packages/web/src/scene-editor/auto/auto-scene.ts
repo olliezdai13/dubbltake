@@ -16,7 +16,7 @@
  * once from Hugging Face. The video never leaves the machine.
  */
 
-import { newSceneId, oneLine, SCENE_LIMITS, secondsToMs, sortClips, TEXT_LIMITS, type SceneClip, type SceneRole } from "@dubbltake/shared"
+import { NEW_SCENE_MAX_DURATION_MS, newSceneId, oneLine, SCENE_LIMITS, secondsToMs, sortClips, TEXT_LIMITS, type SceneClip, type SceneRole } from "@dubbltake/shared"
 import { clampClip } from "../clip-bounds"
 import { encodeStem, prepareVideo, type PreparedMedia } from "../convert-media"
 import { detectSpeech } from "../detect-speech"
@@ -121,7 +121,7 @@ export async function readVideo(
   const video = await prepareVideo(file, (done) => onProgress("video", done), trim)
   signal.throwIfAborted()
   const durationSec = await measureVideo(video.bytes, video.type, file.name)
-  if (durationSec * 1000 > SCENE_LIMITS.maxDurationMs) throw new Error(`Scenes can be up to ${SCENE_LIMITS.maxDurationMs / 60_000} minutes long. Trim the video to keep less of it.`)
+  if (durationSec * 1000 > NEW_SCENE_MAX_DURATION_MS) throw new Error(`Scenes can be up to ${NEW_SCENE_MAX_DURATION_MS / 60_000} minutes long. Trim the video to keep less of it.`)
   const mix = await decodeMix(video.bytes, durationSec)
   signal.throwIfAborted()
   return { video, durationSec, mix }

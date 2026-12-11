@@ -10,7 +10,7 @@
  *   MIN_KEPT_LINE_MS, or outside the trim altogether, is dropped.
  */
 
-import { defaultThumbnailMs, SCENE_LIMITS, type SceneClip } from "@dubbltake/shared"
+import { defaultThumbnailMs, NEW_SCENE_MAX_DURATION_MS, type SceneClip } from "@dubbltake/shared"
 
 export interface TrimRange {
   startMs: number
@@ -21,8 +21,8 @@ export interface TrimRange {
 export const MIN_TRIM_MS = 2000
 /** A line cut shorter than this by a trim is dropped: there's nothing left to dub. */
 export const MIN_KEPT_LINE_MS = 300
-/** The longest trim: a second under the scene limit, as a cut video can run a few frames long. */
-export const MAX_TRIM_MS = SCENE_LIMITS.maxDurationMs - 1000
+/** The longest trim: a second under the longest a new scene may be, as a cut video can run a few frames long. */
+export const MAX_TRIM_MS = NEW_SCENE_MAX_DURATION_MS - 1000
 /** Ranges this close to the whole video count as untrimmed, so nothing is cut for a rounding slip. */
 const WHOLE_SLOP_MS = 50
 

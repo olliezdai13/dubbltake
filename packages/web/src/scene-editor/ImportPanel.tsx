@@ -11,7 +11,7 @@
 
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "motion/react"
-import { DUBBL_EXTENSION, oneLine, SCENE_LIMITS, TEXT_LIMITS } from "@dubbltake/shared"
+import { DUBBL_EXTENSION, NEW_SCENE_MAX_DURATION_MS, oneLine, TEXT_LIMITS } from "@dubbltake/shared"
 import { Button, Icon } from "../ui"
 import { makeAutoScene, type AutoSceneDraft, type AutoStep } from "./auto/auto-scene"
 import {
@@ -426,7 +426,7 @@ function StagedVideo({
           {noPreview
             ? "This browser can't preview this video, so the whole video will be used."
             : tooLong
-              ? `Scenes can be up to ${SCENE_LIMITS.maxDurationMs / 60_000} minutes, so only part of this video can be kept. Move the handles to choose which.`
+              ? `Scenes can be up to ${NEW_SCENE_MAX_DURATION_MS / 60_000} minutes, so only part of this video can be kept. Move the handles to choose which.`
               : "Only the part you keep is processed and saved, so trimming close to the lines is quicker."}
         </span>
       </div>
