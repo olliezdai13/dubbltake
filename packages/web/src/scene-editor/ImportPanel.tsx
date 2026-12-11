@@ -24,6 +24,7 @@ import {
 } from "./launcher-model"
 import { ProcessingCard } from "./ProcessingCard"
 import { SpeakerPicker } from "./SpeakerPicker"
+import { useSpaceToPlay } from "./space-to-play"
 import { TrimBar } from "./TrimBar"
 import { initialTrim, isWholeVideo, MAX_TRIM_MS, type TrimRange } from "./trim-model"
 
@@ -383,6 +384,10 @@ function StagedVideo({
     if (at < trim.range.startMs || at >= trim.range.endMs - 50) video.currentTime = trim.range.startMs / 1000
     void video.play()
   }
+
+  useSpaceToPlay(trim !== null && !noPreview, () => {
+    if (!disabled) togglePlay()
+  })
 
   const tooLong = trim !== null && trim.durationMs > MAX_TRIM_MS
 
