@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { canFineTune, EDGE_PAN_MS_PER_S, EDGE_ZONE_PX, edgePanMs, FINE_WINDOW_MS, fineView, panView, viewFraction, viewMsAt } from "./fine-zoom"
+import { canFineTune, EDGE_PAN_WINDOWS_PER_S, EDGE_ZONE_PX, edgePanMs, FINE_WINDOW_MS, fineView, LINE_FINE_WINDOW_MS, panView, viewFraction, viewMsAt } from "./fine-zoom"
 
 describe("fine-tuning", () => {
   it("only zooms on videos long enough to need it", () => {
@@ -13,6 +13,12 @@ describe("fine-tuning", () => {
       expect(view.toMs - view.fromMs).toBe(FINE_WINDOW_MS)
       expect(viewFraction(at, view)).toBeCloseTo(0.5, 9)
     }
+  })
+
+  it("zooms closer in the line editor, and scrolls in step with the smaller window", () => {
+    const view = fineView(42_000, 600_000, LINE_FINE_WINDOW_MS)
+    expect(view).toEqual({ fromMs: 42_000 - LINE_FINE_WINDOW_MS / 2, toMs: 42_000 + LINE_FINE_WINDOW_MS / 2 })
+    expect(edgePanMs(0, 800, 1000, LINE_FINE_WINDOW_MS)).toBe(-EDGE_PAN_WINDOWS_PER_S * LINE_FINE_WINDOW_MS)
   })
 
   it("stops the window at the video's ends, off-centre there", () => {
@@ -31,11 +37,11 @@ describe("fine-tuning", () => {
   it("scrolls only with the pointer near or past an end, faster further out, up to a cap", () => {
     expect(edgePanMs(400, 800, 1000)).toBe(0)
     expect(edgePanMs(EDGE_ZONE_PX, 800, 1000)).toBe(0)
-    expect(edgePanMs(0, 800, 1000)).toBe(-EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(800, 800, 1000)).toBe(EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(800 + EDGE_ZONE_PX, 800, 1000)).toBe(2 * EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(10_000, 800, 1000)).toBe(3 * EDGE_PAN_MS_PER_S)
-    expect(edgePanMs(0, 800, 500)).toBe(-EDGE_PAN_MS_PER_S / 2)
+    expect(edgePanMs(0, 800, 1000)).toBe(-(EDGE_PAN_WINDOWS_PER_S * FINE_WINDOW_MS))
+    expect(edgePanMs(800, 800, 1000)).toBe((EDGE_PAN_WINDOWS_PER_S * FINE_WINDOW_MS))
+    expect(edgePanMs(800 + EDGE_ZONE_PX, 800, 1000)).toBe(2 * (EDGE_PAN_WINDOWS_PER_S * FINE_WINDOW_MS))
+    expect(edgePanMs(10_000, 800, 1000)).toBe(3 * (EDGE_PAN_WINDOWS_PER_S * FINE_WINDOW_MS))
+    expect(edgePanMs(0, 800, 500)).toBe(-(EDGE_PAN_WINDOWS_PER_S * FINE_WINDOW_MS) / 2)
   })
 
   it("never scrolls the window off the video", () => {

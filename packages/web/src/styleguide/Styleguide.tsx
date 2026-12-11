@@ -214,7 +214,7 @@ export function Styleguide({ onBack }: { onBack: () => void }) {
         <TrimBarGallery />
       </Section>
 
-      <Section title="Scene timeline" lede="The scene editor's timeline on a five-minute scene. Select a line, drag its edges, and hold an edge still to fine-tune.">
+      <Section title="Scene timeline" lede="The scene editor's timeline on a five-minute scene, with the selected line's close-up from the line editor. Select a line, drag its edges, and hold an edge still to fine-tune.">
         <SceneTimelineGallery />
       </Section>
 

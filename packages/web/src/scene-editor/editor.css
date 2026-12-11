@@ -1716,7 +1716,7 @@
 .ed-tick.is-at-end {
   transform: translateX(-100%);
 }
-/* Fine-tuning a line's edge: the timeline zoomed to a short window around it (SceneTimeline.tsx) */
+/* Fine-tuning a line's edge: the timeline zoomed to a short window around it (SceneTimeline.tsx); .ed-zoom-note is also the close-up's (ZoomWave.tsx) */
 .ed-track.is-zoomed {
   box-shadow: 0 0 0 2px var(--c-butter);
 }
@@ -1725,12 +1725,12 @@
     left 150ms ease-out,
     width 150ms ease-out;
 }
+/* In the top-left corner: the middle is where the edge being fine-tuned sits. */
 .ed-zoom-note {
   position: absolute;
   top: 6px;
-  left: 50%;
+  left: 8px;
   z-index: 5;
-  transform: translateX(-50%);
   padding: 2px 8px;
   border-radius: 4px;
   background: var(--c-near-black);
@@ -1975,6 +1975,15 @@
 }
 .ed-zoom.is-disabled {
   cursor: default;
+}
+/* Fine-tuning in the close-up: zoomed closer still around a held edge (ZoomWave.tsx) */
+.ed-zoom.is-fine {
+  box-shadow: 0 0 0 2px var(--c-butter);
+}
+.ed-zoom.is-zooming .ed-zoom-line {
+  transition:
+    left 150ms ease-out,
+    width 150ms ease-out;
 }
 .ed-zoom.is-disabled .ed-zoom-handle {
   cursor: default;

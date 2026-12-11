@@ -1,9 +1,14 @@
 import { useMemo, useRef, useState } from "react"
 import type { SceneClip, SceneRole } from "@dubbltake/shared"
 import { SceneTimeline } from "../scene-editor/SceneTimeline"
+import { ZoomWave } from "../scene-editor/ZoomWave"
 import "../scene-editor/editor.css"
 
-/** A made-up five-minute scene: two roles taking turns, so dragging a line's edges (and holding one still to zoom) can be tried. */
+/**
+ * A made-up five-minute scene: two roles taking turns, with the selected
+ * line's close-up under the timeline as in the line editor, so dragging a
+ * line's edges (and holding one still to zoom) can be tried on both.
+ */
 const DURATION_MS = 300_000
 const ROLES: SceneRole[] = [
   { id: "a", name: "Captain" },
@@ -37,8 +42,10 @@ export function SceneTimelineGallery() {
   const [selectedId, setSelectedId] = useState<string | null>("l5")
   const voice = useMemo(() => fakeVoice(START_CLIPS), [])
   const playhead = useRef(0)
+  const selected = clips.find((c) => c.id === selectedId) ?? null
+  const onChange = (clip: SceneClip) => setClips((all) => all.map((c) => (c.id === clip.id ? clip : c)))
   return (
-    <div data-theme="dark" className="dt-sg-dark-bg" style={{ paddingTop: 16 }}>
+    <div data-theme="dark" className="dt-sg-dark-bg" style={{ paddingTop: 16, display: "grid", gap: 16 }}>
       <SceneTimeline
         durationMs={DURATION_MS}
         clips={clips}
@@ -53,11 +60,23 @@ export function SceneTimelineGallery() {
         onCreate={() => {}}
         onToggle={(id) => setSelectedId((s) => (s === id ? null : id))}
         onDeselect={() => setSelectedId(null)}
-        onChange={(clip) => setClips((all) => all.map((c) => (c.id === clip.id ? clip : c)))}
+        onChange={onChange}
         thumbnailMs={30_000}
         videoUrl=""
         onPlaceThumbnail={() => {}}
       />
+      {selected && (
+        <ZoomWave
+          clip={selected}
+          voice={voice}
+          durationMs={DURATION_MS}
+          color={COLORS[selected.roleId]}
+          now={() => playhead.current}
+          onChange={onChange}
+          onSeek={(ms) => (playhead.current = ms)}
+          disabled={false}
+        />
+      )}
     </div>
   )
 }
