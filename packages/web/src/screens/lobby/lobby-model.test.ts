@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createInitialState, DEFAULT_AVATAR, MAX_SCENES, type GameState, type Player, type SelectedScene } from "@dubbltake/shared"
-import { describeBlocker, fitSceneFiles, moveItem, plural, sceneReadiness, sceneSummary, skippedNote } from "./lobby-model"
+import { describeBlocker, fitSceneFiles, modeUnfitReason, moveItem, plural, sceneReadiness, sceneSummary, skippedNote } from "./lobby-model"
 
 const scene: SelectedScene = {
   sceneHash: "s1",
@@ -66,6 +66,19 @@ describe("sceneReadiness", () => {
       players: [player("h", { s1: { state: "ready" } }), player("p", { s1: { state: "failed" } }), player("q", {})],
     }
     expect(sceneReadiness(state, "s1")).toEqual({ ready: 1, total: 3, failed: true })
+  })
+})
+
+describe("modeUnfitReason", () => {
+  it("explains why an available mode doesn't fit the room, and is null when it fits or is WIP", () => {
+    expect(modeUnfitReason("solo", 1)).toBeNull()
+    expect(modeUnfitReason("solo", 2)).toBe("1 player only")
+    expect(modeUnfitReason("collaborate", 1)).toBe("2+ players")
+    expect(modeUnfitReason("collaborate", 2)).toBeNull()
+    expect(modeUnfitReason("collaborate", 8)).toBeNull()
+    expect(modeUnfitReason("collaborate", 9)).toBe("8 players max")
+    expect(modeUnfitReason("versus", 1)).toBeNull()
+    expect(modeUnfitReason("team-versus", 2)).toBeNull()
   })
 })
 

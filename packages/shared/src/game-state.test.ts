@@ -12,7 +12,7 @@ import {
   startBlocker,
   type GameState,
 } from "./game-state.js"
-import { MODES } from "./modes.js"
+import { fitModeForPlayers, modeFitsPlayers, MODES } from "./modes.js"
 import { reduce } from "./reducer.js"
 import { testDub, testPlayer, testScene } from "./testing/fixtures.js"
 
@@ -132,6 +132,62 @@ describe("starting a game", () => {
     const many = [..."abcdefg"].map((c) => testScene({ a: ["c1"] }, { hashChar: c }))
     const state = reduce(lobby([], []), { type: "UPDATE_SETTINGS", settings: { scenes: many } })
     expect(state.settings.scenes).toEqual(many.slice(0, MAX_SCENES))
+  })
+})
+
+describe("lobby mode and player count", () => {
+  const host = testPlayer("h", { isHost: true })
+  const soloLobby = () => reduce(createInitialState(), { type: "JOIN_LOBBY", player: host })
+
+  it("checks whether a player count fits a mode and picks a fitting playable mode", () => {
+    expect(modeFitsPlayers("solo", 1)).toBe(true)
+    expect(modeFitsPlayers("solo", 2)).toBe(false)
+    expect(modeFitsPlayers("collaborate", 1)).toBe(false)
+    expect(modeFitsPlayers("collaborate", 2)).toBe(true)
+    expect(modeFitsPlayers("collaborate", 8)).toBe(true)
+    expect(modeFitsPlayers("collaborate", 9)).toBe(false)
+
+    expect(fitModeForPlayers("solo", 1)).toBe("solo")
+    expect(fitModeForPlayers("solo", 2)).toBe("collaborate")
+    expect(fitModeForPlayers("collaborate", 1)).toBe("solo")
+    // No playable mode fits 0 or 9+ players, so the mode stays put.
+    expect(fitModeForPlayers("solo", 0)).toBe("solo")
+    expect(fitModeForPlayers("collaborate", 9)).toBe("collaborate")
+  })
+
+  it("switches from Solo to Collaborate when a 2nd player joins, updating recording time to the mode's default", () => {
+    let state = reduce(soloLobby(), { type: "UPDATE_SETTINGS", settings: { roleAssignment: "random" } })
+    expect(state.settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited", roleAssignment: "random" })
+    state = reduce(state, { type: "JOIN_LOBBY", player: testPlayer("p1") })
+    expect(state.settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal", roleAssignment: "random" })
+    // Staying in Collaborate keeps the host's chosen recording time when more players join.
+    state = reduce(state, { type: "UPDATE_SETTINGS", settings: { dubbingTime: "unlimited" } })
+    state = reduce(state, { type: "JOIN_LOBBY", player: testPlayer("p2") })
+    expect(state.settings).toMatchObject({ mode: "collaborate", dubbingTime: "unlimited" })
+  })
+
+  it("switches back to Solo (and untimed) when players leave or drop in the lobby, or on return to lobby, but never mid-game", () => {
+    let state = reduce(soloLobby(), { type: "JOIN_LOBBY", player: testPlayer("p1") })
+    expect(state.settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+
+    expect(reduce(state, { type: "LEAVE_ROOM", playerId: "p1" }).settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+    expect(reduce(state, { type: "PLAYER_LEFT", playerId: "p1" }).settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+
+    // Mid-game drops and leaves keep the round's mode until returning to the lobby.
+    const midGame: GameState = { ...state, phase: "dubbing" }
+    const afterDrop = reduce(midGame, { type: "PLAYER_LEFT", playerId: "p1" })
+    expect(afterDrop.settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+    expect(reduce(midGame, { type: "LEAVE_ROOM", playerId: "p1" }).settings).toMatchObject({ mode: "collaborate", dubbingTime: "normal" })
+    expect(reduce(afterDrop, { type: "RETURN_TO_LOBBY" }).settings).toMatchObject({ mode: "solo", dubbingTime: "unlimited" })
+  })
+
+  it("rejects UPDATE_SETTINGS when the requested mode doesn't fit the room's player count or isn't playable", () => {
+    const alone = soloLobby()
+    expect(reduce(alone, { type: "UPDATE_SETTINGS", settings: { mode: "collaborate", pace: "fast" } })).toBe(alone)
+    expect(reduce(alone, { type: "UPDATE_SETTINGS", settings: { mode: "versus" } })).toBe(alone)
+
+    const two = reduce(alone, { type: "JOIN_LOBBY", player: testPlayer("p1") })
+    expect(reduce(two, { type: "UPDATE_SETTINGS", settings: { mode: "solo", pace: "fast" } })).toBe(two)
   })
 })
 

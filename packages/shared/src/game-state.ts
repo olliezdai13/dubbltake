@@ -16,7 +16,7 @@
 
 import type { AvatarSpec } from "./avatar.js"
 
-import { MODES, type GameMode } from "./modes.js"
+import { defaultDubbingTime, MODES, type GameMode } from "./modes.js"
 import type { DubbingTime, PaceLevel } from "./pace.js"
 import { sortClips, type SceneClip, type SceneManifest } from "./scene.js"
 import type { Trophy } from "./trophies.js"
@@ -268,8 +268,9 @@ export interface GameSettings {
    */
   pace: PaceLevel
   /**
-   * The lobby offers Timed (the default length) or Untimed ("unlimited"):
-   * no deadline, so dubbing lasts until every dubber presses Finish.
+   * The lobby offers Timed ("normal") or Untimed ("unlimited"): no deadline,
+   * so dubbing lasts until every dubber presses Finish. Solo defaults to
+   * Untimed; group modes default to Timed.
    */
   dubbingTime: DubbingTime
 }
@@ -353,13 +354,13 @@ export function emptyGame(): Pick<
   }
 }
 
-/** A new room's settings. The lobby marks these as the defaults. */
+/** A new room's settings. */
 export const DEFAULT_SETTINGS: Readonly<GameSettings> = {
   mode: "solo",
   scenes: [],
   roleAssignment: "vote",
   pace: "normal",
-  dubbingTime: "normal",
+  dubbingTime: defaultDubbingTime("solo"),
 }
 
 export function createInitialState(): GameState {

@@ -204,7 +204,7 @@
 .lb-mode-text {
   display: contents;
 }
-/* How many players the mode takes, e.g. "2-8" and a person. */
+/* How many players the mode takes, e.g. "2-8" and a person, or why it can't be picked for this room. */
 .lb-mode-players {
   display: inline-flex;
   align-items: center;
@@ -212,6 +212,9 @@
   font: 800 0.72rem/1 var(--font-body);
   white-space: nowrap;
   opacity: 0.75;
+}
+.lb-mode-players.is-reason {
+  opacity: 1;
 }
 .lb-mode.is-on {
   background: var(--c-mint);
@@ -224,7 +227,7 @@
 .lb-mode:disabled {
   cursor: not-allowed;
 }
-/* Still to come: the same outlined button, muted, with no shadow to press into. */
+/* Unavailable (WIP or doesn't fit the room's player count): the same outlined button, muted, with no shadow to press into. */
 .lb-mode:disabled:not(.is-on) {
   color: var(--c-paper-muted);
   border-color: color-mix(in srgb, var(--c-ink) 30%, var(--c-white));
