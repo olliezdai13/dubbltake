@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { isPlainSpace, isTyping } from "./space-to-play"
+import { dropsFocusOnKey, isPlainSpace, isTyping } from "./space-to-play"
 
 describe("isTyping", () => {
   it("is typing in text fields, text areas and editable text", () => {
@@ -30,5 +30,18 @@ describe("isPlainSpace", () => {
     expect(isPlainSpace(key(" ", { metaKey: true }))).toBe(false)
     expect(isPlainSpace(key(" ", { ctrlKey: true }))).toBe(false)
     expect(isPlainSpace(key(" ", { altKey: true }))).toBe(false)
+  })
+})
+
+describe("dropsFocusOnKey", () => {
+  it("takes focus off a control the pointer focused, so no focus ring appears", () => {
+    expect(dropsFocusOnKey(true, { tagName: "BUTTON" })).toBe(true)
+    expect(dropsFocusOnKey(true, { tagName: "INPUT", type: "checkbox" })).toBe(true)
+  })
+
+  it("leaves focus reached with Tab, text fields and the page alone", () => {
+    expect(dropsFocusOnKey(false, { tagName: "BUTTON" })).toBe(false)
+    expect(dropsFocusOnKey(true, { tagName: "INPUT", type: "text" })).toBe(false)
+    expect(dropsFocusOnKey(true, { tagName: "BODY" })).toBe(false)
   })
 })

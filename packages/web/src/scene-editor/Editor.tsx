@@ -63,7 +63,7 @@ import { RoleBar } from "./RoleBar"
 import { SceneTimeline } from "./SceneTimeline"
 import { captureThumbnail } from "./thumbnail"
 import { formatTime } from "./timeline-model"
-import { useSpaceToPlay, isTypingIn } from "./space-to-play"
+import { useSpaceToPlay } from "./space-to-play"
 import { ExportToast, type ExportStatus } from "./ExportToast"
 import { TrimBar } from "./TrimBar"
 import { describeTrimEffect, initialTrim, isWholeVideo, trimLength, trimLines, trimProblem, trimThumbnailMs, type TrimRange } from "./trim-model"
@@ -483,25 +483,24 @@ export function Editor() {
     playerRef.current?.stop()
   }
 
-  // Keyboard: Space plays or pauses (see space-to-play.ts), Escape deselects, Delete removes the selected line.
-  useSpaceToPlay(scene !== null, () => (playing ? stop() : togglePlay()))
-  const keys = useRef({ deleteLine, selectedId, busy })
-  keys.current = { deleteLine, selectedId, busy }
-  useEffect(() => {
-    if (!scene) return
-    const onKey = (e: KeyboardEvent) => {
-      const target = e.target as HTMLElement
-      if (isTypingIn(target) || target.closest("select")) return
-      const k = keys.current
-      if (e.key === "Escape") setSelectedId(null)
-      else if ((e.key === "Delete" || e.key === "Backspace") && k.selectedId && !k.busy) {
-        e.preventDefault()
-        k.deleteLine(k.selectedId)
+  // Keyboard: Space plays or pauses, Escape deselects, Delete removes the selected line (see space-to-play.ts).
+  useSpaceToPlay(
+    scene !== null,
+    () => (playing ? stop() : togglePlay()),
+    (e) => {
+      if (e.target instanceof HTMLElement && e.target.closest("select")) return false
+      if (e.key === "Escape") {
+        setSelectedId(null)
+        return true
       }
-    }
-    window.addEventListener("keydown", onKey)
-    return () => window.removeEventListener("keydown", onKey)
-  }, [scene])
+      if ((e.key === "Delete" || e.key === "Backspace") && selectedId && !busy) {
+        e.preventDefault()
+        deleteLine(selectedId)
+        return true
+      }
+      return false
+    },
+  )
 
   // --- Render ---
 
