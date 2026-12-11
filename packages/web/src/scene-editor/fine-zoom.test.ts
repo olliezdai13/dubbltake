@@ -7,15 +7,17 @@ describe("fine-tuning", () => {
     expect(canFineTune(120_000)).toBe(true)
   })
 
-  it("zooms to a fixed window, keeping the handle at the same spot on the bar", () => {
-    const duration = 600_000
-    for (const at of [0, 90_000, 300_000, 599_000, duration]) {
-      const view = fineView(at, duration)
+  it("zooms to a fixed window centred on the edge", () => {
+    for (const at of [90_000, 300_000, 589_000]) {
+      const view = fineView(at, 600_000)
       expect(view.toMs - view.fromMs).toBe(FINE_WINDOW_MS)
-      expect(view.fromMs).toBeGreaterThanOrEqual(0)
-      expect(view.toMs).toBeLessThanOrEqual(duration)
-      expect(viewFraction(at, view)).toBeCloseTo(at / duration, 9)
+      expect(viewFraction(at, view)).toBeCloseTo(0.5, 9)
     }
+  })
+
+  it("stops the window at the video's ends, off-centre there", () => {
+    expect(fineView(3_000, 600_000)).toEqual({ fromMs: 0, toMs: FINE_WINDOW_MS })
+    expect(fineView(599_000, 600_000)).toEqual({ fromMs: 600_000 - FINE_WINDOW_MS, toMs: 600_000 })
   })
 
   it("reads pointer positions in the zoomed window", () => {

@@ -10,8 +10,8 @@
  * - The handles are sliders for the keyboard: arrows move 0.1 s, with Shift 1 s.
  * - Start here / End here set an edge to the video's playhead.
  * - With `fineTune`, on a long video: hold a handle still and the bar zooms
- *   to a short window around it for precise dragging, scrolling when the
- *   pointer nears either end; letting go shows the whole video again.
+ *   to a short window centred on it for precise dragging, scrolling when
+ *   the handle nears either end; letting go shows the whole video again.
  */
 
 import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent as ReactPointerEvent } from "react"
@@ -132,7 +132,11 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
       drag.current.zoomed = true
       setShowTip(false)
       const at = edge === "start" ? valueRef.current.startMs : valueRef.current.endMs
-      showView(fineView(at, durationMs))
+      const next = fineView(at, durationMs)
+      // The handle moves to the middle; keep it that far from the pointer, so it doesn't jump back under it.
+      const rect = trackRef.current!.getBoundingClientRect()
+      drag.current.grabOffset = drag.current.pointerX - (rect.left + viewFraction(at, next) * rect.width)
+      showView(next)
     }, HOLD_STILL_MS)
   }
 
@@ -211,7 +215,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
     moveEdge(edge, target)
   }
 
-  // While zoomed, a pointer near or past either end of the bar scrolls the window.
+  // While zoomed, the handle near or past either end of the bar scrolls the window.
   const zoomed = view !== null
   useEffect(() => {
     if (!dragging || dragging === "move" || !zoomed) return
@@ -223,7 +227,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
       const track = trackRef.current
       if (v && track) {
         const rect = track.getBoundingClientRect()
-        const by = edgePanMs(drag.current.pointerX - rect.left, rect.width, elapsed)
+        const by = edgePanMs(drag.current.pointerX - drag.current.grabOffset - rect.left, rect.width, elapsed)
         if (by !== 0) {
           const next = panView(v, by, durationMs)
           if (next.fromMs !== v.fromMs) {

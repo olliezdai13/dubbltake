@@ -12,7 +12,7 @@
  *   video scrubs along with the pointer.
  * - Drag a selected line's edges to fine-tune it, scrubbing as you go. On a
  *   long scene, hold an edge still and the timeline zooms to a short window
- *   around it (see fine-zoom.ts), scrolling when the pointer nears either
+ *   centred on it (see fine-zoom.ts), scrolling when the edge nears either
  *   end; letting go shows the whole scene again.
  * Dragging that starts on an unlocked line does nothing, so a slip while
  * selecting never makes or moves anything.
@@ -63,7 +63,7 @@ const RULER_EDGE_PX = 20
 type Drag =
   | { kind: "scrub"; pointerId: number }
   | { kind: "create"; pointerId: number; anchorMs: number; startX: number; moved: boolean; hit: string | null }
-  | { kind: "edge"; pointerId: number; clip: SceneClip; edge: "start" | "end"; pointerX: number; stillX: number; zoomed: boolean }
+  | { kind: "edge"; pointerId: number; clip: SceneClip; edge: "start" | "end"; pointerX: number; stillX: number; zoomed: boolean; offsetX: number }
 
 export function SceneTimeline(props: SceneTimelineProps) {
   const { durationMs, clips, roles, colorFor, selectedId, locked, voice, now, disabled } = props
@@ -152,7 +152,11 @@ export function SceneTimeline(props: SceneTimelineProps) {
       if (current?.kind !== "edge") return
       current.zoomed = true
       const atMs = current.edge === "start" ? current.clip.startMs : current.clip.endMs
-      showZoom(fineView(atMs, durationMs))
+      const next = fineView(atMs, durationMs)
+      // The edge moves to the middle; keep it that far from the pointer, so it doesn't jump back under it.
+      const rect = trackRef.current!.getBoundingClientRect()
+      current.offsetX = current.pointerX - (rect.left + viewFraction(atMs, next) * rect.width)
+      showZoom(next)
     }, HOLD_STILL_MS)
   }
 
@@ -160,7 +164,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
   function dragEdgeTo(clientX: number, v: ZoomView) {
     const drag = dragRef.current
     if (drag?.kind !== "edge") return
-    const moved = moveEdge(drag.clip, drag.edge, pointerMs({ clientX }, v), durationMs)
+    const moved = moveEdge(drag.clip, drag.edge, pointerMs({ clientX: clientX - drag.offsetX }, v), durationMs)
     drag.clip = moved
     props.onChange(moved)
     props.onSeek(drag.edge === "start" ? moved.startMs : moved.endMs)
@@ -170,7 +174,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
     dragEdgeRef.current = dragEdgeTo
   })
 
-  // While zoomed, a pointer near or past either end of the timeline scrolls the window.
+  // While zoomed, the edge near or past either end of the timeline scrolls the window.
   const zoomed = zoom !== null
   useEffect(() => {
     if (!zoomed) return
@@ -182,7 +186,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
       const track = trackRef.current
       if (drag?.kind === "edge" && track) {
         const rect = track.getBoundingClientRect()
-        const by = edgePanMs(drag.pointerX - rect.left, rect.width, elapsed)
+        const by = edgePanMs(drag.pointerX - drag.offsetX - rect.left, rect.width, elapsed)
         const v = viewRef.current
         if (by !== 0) {
           const next = panView(v, by, durationMs)
@@ -214,7 +218,7 @@ export function SceneTimeline(props: SceneTimelineProps) {
     // A field being typed in lets go, so Space and Escape work on the timeline again.
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     if (edge && selected) {
-      dragRef.current = { kind: "edge", pointerId: e.pointerId, clip: selected, edge, pointerX: e.clientX, stillX: e.clientX, zoomed: false }
+      dragRef.current = { kind: "edge", pointerId: e.pointerId, clip: selected, edge, pointerX: e.clientX, stillX: e.clientX, zoomed: false, offsetX: 0 }
       props.onSeek(edge === "start" ? selected.startMs : selected.endMs)
       armHold()
       return

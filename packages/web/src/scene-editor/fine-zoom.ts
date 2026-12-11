@@ -1,9 +1,10 @@
 /**
  * Fine-tuning an edge on a long video or scene, for the trim bar and the
  * scene timeline. Holding a dragged edge still zooms the bar to a
- * FINE_WINDOW_MS window around it, keeping the edge where it is on screen;
- * with the pointer near or past either end of the bar the window scrolls
- * that way. Letting go shows the whole length again. Pure, so it's tested.
+ * FINE_WINDOW_MS window centred on it; from then on the edge follows the
+ * pointer's movement rather than its position, so it doesn't jump back
+ * under the pointer. With the edge near or past either end of the bar the
+ * window scrolls that way. Letting go shows the whole length again. Pure, so it's tested.
  */
 
 /** The part of the video the bar shows. */
@@ -36,13 +37,12 @@ export function canFineTune(durationMs: number): boolean {
 }
 
 /**
- * The fine-tuning window around `atMs`, placed so `atMs` stays at the same
- * spot on the bar as on the whole-video bar: no jump when zooming in.
+ * The fine-tuning window centred on `atMs`, so there's as much room to
+ * either side; near the start or end it stops at that end instead.
  */
 export function fineView(atMs: number, durationMs: number): ZoomView {
   if (durationMs <= FINE_WINDOW_MS) return wholeView(durationMs)
-  const at = Math.min(Math.max(atMs, 0), durationMs)
-  const fromMs = (at / durationMs) * (durationMs - FINE_WINDOW_MS)
+  const fromMs = Math.min(Math.max(atMs - FINE_WINDOW_MS / 2, 0), durationMs - FINE_WINDOW_MS)
   return { fromMs, toMs: fromMs + FINE_WINDOW_MS }
 }
 
