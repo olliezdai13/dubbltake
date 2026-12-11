@@ -380,9 +380,11 @@
   bottom: 6px;
 }
 .ed-trim-cut {
+  left: 0;
+  right: 0;
   background: repeating-linear-gradient(135deg, var(--c-near-black) 0 6px, var(--c-slate) 6px 12px);
-  border-radius: 4px;
   opacity: 0.8;
+  pointer-events: none;
 }
 .ed-trim-kept {
   top: 2px;
@@ -441,7 +443,8 @@
   transition:
     left 150ms ease-out,
     right 150ms ease-out,
-    width 150ms ease-out;
+    width 150ms ease-out,
+    clip-path 150ms ease-out;
 }
 .ed-trim-track.is-zoomed {
   box-shadow: 0 0 0 2px var(--c-butter);

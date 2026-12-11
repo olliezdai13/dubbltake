@@ -294,7 +294,8 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
           if (!disabled) onSeek(msFromPointer(e))
         }}
       >
-        <div className="ed-trim-cut" style={{ left: 0, width: `${left}%` }} />
+        {/* Each cut part spans the whole bar, clipped to its side, so the stripes stay put as the handles move. */}
+        <div className="ed-trim-cut" style={{ clipPath: `inset(0 ${100 - left}% 0 0 round 4px)` }} />
         <div
           className={`ed-trim-kept${dragging === "move" ? " is-moving" : ""}`}
           style={{ left: `${left}%`, width: `${right - left}%` }}
@@ -304,7 +305,7 @@ export function TrimBar({ durationMs, value, onChange, onSeek, now, disabled = f
           onPointerUp={onKeptUp}
           onPointerCancel={() => setDragging(null)}
         />
-        <div className="ed-trim-cut" style={{ left: `${right}%`, right: 0 }} />
+        <div className="ed-trim-cut" style={{ clipPath: `inset(0 0 0 ${right}% round 4px)` }} />
         <div ref={playheadRef} className="ed-trim-playhead" aria-hidden="true" />
         {view && (
           <div className="ed-trim-window" aria-live="polite">
